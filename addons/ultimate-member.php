@@ -1,9 +1,9 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
-if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
+if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
 
-    class BP_Better_Messages_Ultimate_Member
+    class Better_Messages_Ultimate_Member
     {
 
         public static function instance()
@@ -12,7 +12,7 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
             static $instance = null;
 
             if (null === $instance) {
-                $instance = new BP_Better_Messages_Ultimate_Member();
+                $instance = new Better_Messages_Ultimate_Member();
             }
 
             return $instance;
@@ -23,299 +23,199 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
 
             add_action( 'um_profile_content_messages_default', array( $this, 'um_content_messages' ), 1 );
 
-            if( BP_Better_Messages()->settings['chatPage'] === '0' ) {
+            if( Better_Messages()->settings['chatPage'] === '0' ) {
                 add_filter('bp_better_messages_page', array($this, 'um_message_page_url'), 10, 2);
             }
 
-            if( BP_Better_Messages()->settings['umProfilePMButton'] === '1' ) {
+            if( Better_Messages()->settings['umProfilePMButton'] === '1' ) {
                 add_action('um_profile_navbar', array($this, 'um_profile_message_button'), 5);
             }
 
-            if( BP_Better_Messages()->settings['userListButton'] == '1' ) {
+            if( Better_Messages()->settings['UMuserListButton'] == '1' ) {
                 add_action('um_members_just_after_name_tmpl', array($this, 'um_pm_link'), 10);
                 add_action('um_members_list_just_after_actions_tmpl', array( $this, 'um_pm_link' ), 10);
             }
 
-            add_filter( 'bp_core_get_userlink', array( $this, 'um_member_link' ), 10, 2 );
+            if(  class_exists('UM_Friends_API') ) {
+                add_filter( 'better_messages_friends_active', array($this, 'enabled') );
+                add_filter( 'better_messages_get_friends', array($this, 'get_friends'), 10, 2 );
+                add_filter( 'better_messages_is_friends', array( $this, 'is_friends' ), 10, 3 );
+                if (Better_Messages()->settings['umOnlyFriendsMode'] === '1') {
+                    add_filter('better_messages_can_send_message', array($this, 'disable_non_friends_reply'), 10, 3);
+                    add_action('better_messages_before_new_thread', array($this, 'disable_start_thread_for_non_friends'), 10, 2);
+                    add_filter( 'better_messages_only_friends_mode', array($this, 'enabled') );
+                }
 
-            if( BP_Better_Messages()->settings['umOnlyFriendsMode'] === '1' && class_exists('UM_Friends_API') ) {
-                add_filter('bp_better_messages_can_send_message',  array($this, 'disable_non_friends_reply'), 10, 3);
-                add_action('bp_better_messages_before_new_thread', array($this, 'disable_start_thread_for_non_friends'), 10, 2);
+                add_filter('better_messages_search_friends', array( $this, 'search_friends'), 10, 3 );
             }
 
-            if( BP_Better_Messages()->settings['umOnlyFollowersMode'] === '1' && class_exists('UM_Followers_API') ) {
-                add_filter('bp_better_messages_can_send_message',  array($this, 'disable_non_followers_reply'), 10, 3);
-                add_action('bp_better_messages_before_new_thread', array($this, 'disable_start_thread_for_non_followers'), 10, 2);
+            if( class_exists('UM_Followers_API') ){
+                add_filter( 'better_messages_followers_active', array($this, 'enabled') );
+                add_filter( 'better_messages_is_followers', array($this, 'is_followers' ), 10, 3);
+
+                if( Better_Messages()->settings['umOnlyFollowersMode'] === '1' ) {
+                    add_filter( 'better_messages_only_followers_mode', array($this, 'enabled') );
+                    add_filter( 'better_messages_can_send_message',  array($this, 'disable_non_followers_reply'), 10, 3);
+                    add_action( 'better_messages_before_new_thread', array($this, 'disable_start_thread_for_non_followers'), 15, 2);
+                }
             }
 
             add_action( 'wp_head', array( $this, 'um_counter_in_profile' ) );
 
-            /*
-             * Mini Widgets
-             */
-            add_filter('bp_better_messages_bottom_widgets',    array( $this, 'bottom_widgets' ), 20, 1 );
-            add_action('bp_better_messages_mini_tabs_head',    array( $this, 'bottom_widgets_head_html' ), 10, 1 );
-            add_action('bp_better_messages_mini_tabs_content', array( $this, 'bottom_widgets_content_html' ), 10, 1 );
-
-            /**
-             * Side Widgets
-             */
-            add_filter('bp_better_messages_side_extra_widgets',      array( $this, 'side_extra_widgets' ), 20, 1 );
-            add_action('bp_better_messages_side_extra_tabs_head',    array( $this, 'side_extra_tabs_head_html'), 10, 1 );
-            add_action('bp_better_messages_side_extra_tabs_content', array( $this, 'side_extra_tabs_content_html'), 10, 1 );
-
-            /**
-             * Mobile Widgets
-             */
-            add_filter('bp_better_messages_mobile_extra_widgets',   array( $this, 'mobile_extra_widgets' ), 20, 1 );
-            add_action('bp_better_messages_mobile_extra_tabs_head',    array( $this, 'mobile_extra_tabs_head_html'), 10, 1 );
-            add_action('bp_better_messages_mobile_extra_tabs_content', array( $this, 'mobile_extra_tabs_content_html'), 10, 1 );
-
-            add_action( 'wp_ajax_bp_messages_load_um_friends_list', array( $this, 'load_friends_list' ) );
-
-
             if( class_exists('UM_Groups') ){
-                require_once BP_Better_Messages()->path . 'addons/ultimate-member-groups.php';
+                require_once Better_Messages()->path . 'addons/ultimate-member-groups.php';
                 Better_Messages_Ultimate_Member_Groups::instance();
-
-                add_action( 'wp_ajax_bp_messages_load_um_groups_list', array( $this, 'load_groups_list' ) );
             }
 
+            add_filter( 'bp_better_messages_script_variable', array( $this, 'script_variables' ) );
+            add_action( 'um_theme_header_profile_before', array( $this, 'um_theme_header' ), 10 );
+
+            add_action('better_messages_rest_user_item', array( $this, 'um_user_info' ), 20, 3 );
         }
 
-        public function load_groups_list(){
-            if( ! wp_verify_nonce( $_POST[ 'nonce' ], 'bpbm_edit_nonce' ) ){
-                exit;
+        public function um_user_info( $item, $user_id, $include_personal ){
+            if( function_exists('um_user_profile_url') ) {
+                $item['url'] = um_user_profile_url($user_id);
             }
 
-            if( ! class_exists('UM_Groups') ) {
-                exit;
+            if( function_exists('um_get_user_avatar_url') ) {
+                $item['avatar'] = um_get_user_avatar_url($user_id);
             }
 
-            $is_mini = isset($_REQUEST['mini']);
-
-            $groups = [];
-            $user_groups = UM()->Groups()->member()->get_groups_joined();
-
-            if( count( $user_groups ) > 0 ) {
-                foreach ($user_groups as $user_group) {
-                    $groups[] = get_post($user_group->group_id);
-                }
-            }
-
-            $return = '';
-
-            if( ! $is_mini ) $return .= '<div class="bp-messages-group-list">';
-
-            if( count( $groups ) > 0 ) {
-                foreach ($groups as $group) {
-                    if( $group->id === NULL ) continue;
-
-                    $return .= $this->render_group($group);
-                }
-                if( ! $is_mini ) $return .= '</div>';
-            } else {
-                $return .= '<div class="bp-messages-user-list empty">';
-                $return .= '<div class="bpbm-empty-icon"><i class="fas fa-users"></i></div>';
-                $return .= '<div class="bpbm-empty-text">' . _x('No groups added yet', 'Combined view - Empty groups list', 'bp-better-messages') . '</div>';
-                $return .= '</div>';
-            }
-
-            wp_send_json( $return );
+            return $item;
         }
 
-        public function render_group( $group ){
-            $group_id = $group->ID;
-            ob_start();
+        public function um_theme_header(){
+            if( ! is_user_logged_in() ) return false;
+            ?>
 
-            $messages_enabled = 'bpbm-messages-' . Better_Messages_Ultimate_Member_Groups::instance()->is_group_messages_enabled( $group_id );
-            $thread_id = Better_Messages_Ultimate_Member_Groups::instance()->get_group_thread_id( $group_id );
-            ?><div class="group <?php echo $messages_enabled; ?>" data-url="<?php echo add_query_arg(['tab' => 'messages', 'scrollToContainer' => ''], get_permalink( $group_id )); ?>" data-group-id="<?php esc_attr_e($group_id); ?>" data-thread-id="<?php esc_attr_e($thread_id); ?>">
-            <?php $avatar = UM()->Groups()->api()->get_group_image( $group->ID, 'default', 50, 50, false );
-            if( !! $avatar ){ ?>
-                <div class="pic">
-                    <?php echo $avatar; ?>
+            <div id="bm-um-header" class="header-messenger-box">
+                <div class="dropdown msg-drop">
+
+                    <i class="um-msg-tik-ico far fa-envelope dropdown-togglu" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"></i>
+
+                    <span class="um-message-live-count" style="display:none">0</span>
+                    <ul class="dropdown-menu msg-drop-menu" aria-labelledby="dropdownMenuButton">
+                        <div class="bp-messages-wrap bm-threads-list" style="height:400px"></div>
+                    </ul>
                 </div>
-            <?php } ?>
-            <div class="name"><?php echo esc_html($group->post_title); ?></div>
-            <div class="actions">
-                <a title="<?php _e('Group homepage', 'bp-better-messages'); ?>" href="<?php echo get_permalink( $group_id ); ?>" class="open-group"><i class="fas fa-home"></i></a>
             </div>
-            <div class="loading">
-                <div class="bounce1"></div>
-                <div class="bounce2"></div>
-                <div class="bounce3"></div>
-            </div>
-            </div>
-            <?php
+            <script type="text/javascript">
+                jQuery(document).trigger("bp-better-messages-init-scrollers");
+                jQuery(document).on('bp-better-messages-update-unread', function( event ) {
+                    var unread = parseInt(event.detail.unread);
+                    var private_messages = jQuery('#bm-um-header .um-message-live-count');
 
-            return ob_get_clean();
+                    if( private_messages.length > 0 ){
+                        if( unread > 0 ){
+                            private_messages.text(unread);
+                            private_messages.show();
+                        } else {
+                            private_messages.text(0).hide();
+                        }
+                    }
+                });
+            </script>
+            <style type="text/css">
+                .um-msg-tik-ico:hover {
+                    color: #bbbbbb;
+                }.um-msg-tik-ico {
+                     color: #cccccc;
+                 }</style>
+            <?php
         }
 
-        public function load_friends_list(){
-            if( ! wp_verify_nonce( $_POST[ 'nonce' ], 'bpbm_edit_nonce' ) ){
-                exit;
-            }
-
-            if( ! class_exists('UM_Friends_API') ) {
-                exit;
-            }
-
-            $user_id = (int) get_current_user_id();
+        public function search_friends( $result, $search, $user_id  ){
             $friends = UM()->Friends_API()->api()->friends( $user_id );
 
-            $is_mini = isset($_REQUEST['mini']);
-
-            $return = '';
             if( !! $friends && count( $friends ) > 0 ) {
-                if( ! $is_mini ) $return .= '<div class="bp-messages-user-list">';
-                 foreach($friends as $index => $users){
-                    if( $user_id === (int) $users['user_id1'] ) {
-                        $friend_id = (int) $users['user_id2'];
+                $friend_ids = [];
+                foreach($friends as $index => $_users) {
+                    if ($user_id === (int)$_users['user_id1']) {
+                        $friend_id = (int)$_users['user_id2'];
                     } else {
-                        $friend_id = (int) $users['user_id1'];
+                        $friend_id = (int)$_users['user_id1'];
+                    }
+
+                    $friend_ids[] = $friend_id;
+                }
+
+                global $wpdb;
+
+                $sql = $wpdb->prepare("
+                SELECT ID FROM `{$wpdb->users}`
+                WHERE ( `user_nicename` LIKE %s OR `display_name` LIKE %s )
+                AND `ID` IN (" . implode(',', array_map( 'intval', $friend_ids ) ) . ")
+                LIMIT 0, 10
+                ", '%' . $search . '%', '%' . $search . '%', $user_id);
+
+                $matched_friends = $wpdb->get_col($sql);
+
+                if( count( $matched_friends ) > 0 ){
+                    foreach( $matched_friends as $friend ){
+                        $result[] = intval( $friend );
+                    }
+                }
+            }
+
+            return $result;
+        }
+
+
+        public function is_friends( $bool, $user_id_1, $user_id_2 ){
+            return UM()->Friends_API()->api()->is_friend( $user_id_1, $user_id_2 );
+        }
+
+        public function get_friends( $friends, $user_id ){
+            $user_id = (int) Better_Messages()->functions->get_current_user_id();
+            $friends = UM()->Friends_API()->api()->friends( $user_id );
+
+            $users = [];
+
+            if( !! $friends && count( $friends ) > 0 ) {
+                foreach($friends as $index => $_users){
+                    if( $user_id === (int) $_users['user_id1'] ) {
+                        $friend_id = (int) $_users['user_id2'];
+                    } else {
+                        $friend_id = (int) $_users['user_id1'];
                     }
 
                     $user = get_userdata($friend_id);
                     if( ! $user ) continue;
-                    $return .= BP_Better_Messages()->functions->render_user( $user );
-                }
-                $return .= '</div>';
-            } else {
-                $return .= '<div class="bp-messages-user-list empty">';
-                $return .= '<div class="bpbm-empty-icon"><i class="fas fa-user-friends"></i></div>';
-                $return .= '<div class="bpbm-empty-text">' . _x('No friends added yet', 'Combined view - Empty friends list', 'bp-better-messages') . '</div>';
-                $return .= '</div>';
-            }
 
-            wp_send_json( $return );
-        }
-
-        public function side_extra_tabs_content_html( $tab ){
-            if( $tab === 'um_friends' && BP_Better_Messages()->settings['UMcombinedFriendsEnable'] === '1' && class_exists('UM_Friends_API') ) {
-                echo '<div class="bpbm-um-friends-list" style="display: none"><div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div></div>';
-            }
-
-            if( $tab === 'bmum_groups' && BP_Better_Messages()->settings['UMcombinedGroupsEnable'] === '1' && class_exists('UM_Groups') ) {
-                echo '<div class="bpbm-bmum-groups-list" style="display: none"><div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div></div>';
-            }
-        }
-
-        public function side_extra_tabs_head_html( $tab ){
-            if( $tab === 'um_friends' && BP_Better_Messages()->settings['UMcombinedFriendsEnable'] === '1' && class_exists('UM_Friends_API') ){
-                echo '<div data-tab="bpbm-um-friends-list"><i class="fas fa-user-friends"></i> ' . _x('Friends', 'Combined View Tabs', 'bp-better-messages') . '</div>';
-            }
-
-            if( $tab === 'bmum_groups' && BP_Better_Messages()->settings['UMcombinedGroupsEnable'] === '1' && class_exists('UM_Groups') ){
-                echo '<div data-tab="bpbm-bmum-groups-list"><i class="fas fa-users"></i> ' . _x('Groups', 'Combined View Tabs', 'bp-better-messages') . '</div>';
-            }
-        }
-
-        public function side_extra_widgets( $tabs ){
-            if( BP_Better_Messages()->settings['UMcombinedFriendsEnable'] === '1' && class_exists('UM_Friends_API') ){
-                $tabs[] = 'um_friends';
-            }
-
-            if( BP_Better_Messages()->settings['UMcombinedGroupsEnable'] === '1' && class_exists('UM_Groups') ) {
-                $tabs[] = 'bmum_groups';
-            }
-
-            return $tabs;
-        }
-
-        public function mobile_extra_widgets( $tabs ){
-            if( BP_Better_Messages()->settings['UMmobileFriendsEnable'] === '1' && class_exists('UM_Friends_API') ) {
-                $tabs['um_friends'] = 'um_friends';
-            }
-
-            if( BP_Better_Messages()->settings['UMmobileGroupsEnable'] === '1' && class_exists('UM_Groups') ) {
-                $tabs[] = 'bmum_groups';
-            }
-
-            return $tabs;
-        }
-
-
-        public function mobile_extra_tabs_content_html( $tab ){
-            if( $tab === 'um_friends' && BP_Better_Messages()->settings['UMmobileFriendsEnable'] === '1' && class_exists('UM_Friends_API') ) {
-                echo '<div class="bpbm-um-friends-list" style="display: none"><div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div></div>';
-            }
-
-            if( $tab === 'bmum_groups' && BP_Better_Messages()->settings['UMmobileGroupsEnable'] === '1' &&  class_exists('UM_Groups') ) {
-                echo '<div class="bpbm-bmum-groups-list" style="display: none"><div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div></div>';
-            }
-        }
-
-        public function mobile_extra_tabs_head_html( $tab ){
-            if( $tab === 'um_friends' && BP_Better_Messages()->settings['UMmobileFriendsEnable'] === '1' && class_exists('UM_Friends_API') ){
-                echo '<div data-tab="bpbm-um-friends-list"><i class="fas fa-user-friends"></i> ' . _x('Friends', 'Combined View Tabs', 'bp-better-messages') . '</div>';
-            }
-
-            if( $tab === 'bmum_groups' && BP_Better_Messages()->settings['UMmobileGroupsEnable'] === '1' && class_exists('UM_Groups') ){
-                echo '<div data-tab="bpbm-bmum-groups-list"><i class="fas fa-users"></i> ' . _x('Groups', 'Combined View Tabs', 'bp-better-messages') . '</div>';
-            }
-        }
-
-        public function bottom_widgets( $tabs ){
-            if( BP_Better_Messages()->settings['UMminiFriendsEnable'] === '1' && class_exists('UM_Friends_API') ) {
-                $tabs['um_friends'] = 'um_friends';
-            }
-
-            if( BP_Better_Messages()->settings['UMminiGroupsEnable'] === '1' && class_exists('UM_Groups') ) {
-                $user_groups = UM()->Groups()->member()->get_groups_joined();
-                if( count( $user_groups ) > 0 ) {
-                    $tabs['um_groups'] = 'um_groups';
+                    $users[] = Better_Messages()->functions->rest_user_item( $user->ID );
                 }
             }
 
-            return $tabs;
+            return $users;
         }
 
-        public function bottom_widgets_head_html( $key ){
-            if( $key === 'um_friends' && BP_Better_Messages()->settings['UMminiFriendsEnable'] === '1' && class_exists('UM_Friends_API') ) {
-                $user_id = (int) get_current_user_id();
-                $friends = (int) UM()->Friends_API()->api()->count_friends_plain( $user_id );
-
-                if( $friends > 0 ){
-                    echo '<div data-tab="um-friends"><i class="fas fa-user-friends"></i> ' . _x('Friends', 'Ultimate Member Mini Widget', 'bp-better-messages') . '</div>';
-                }
-            }
-
-            if( $key === 'um_groups' && BP_Better_Messages()->settings['UMminiGroupsEnable'] === '1' && defined('um_groups_plugin') ) {
-                echo '<div data-tab="bmum-groups"><i class="fas fa-users"></i> ' . _x('Groups', 'Ultimate Member Mini Widget', 'bp-better-messages') . '</div>';
-            }
+        public function enabled(){
+            return true;
         }
 
-        public function bottom_widgets_content_html( $chat_footer ){
-            if( BP_Better_Messages()->settings['UMminiFriendsEnable'] === '1' && class_exists('UM_Friends_API') ){
-            ?><div class="um-friends">
-                <div class="scroller scrollbar-inner">
-                    <div class="bpbm-search-in-list">
-                        <input title="<?php _e('Search...', 'bp-better-messages'); ?>" type="text" name="bpbm-search" value="" placeholder="<?php _e('Search...', 'bp-better-messages'); ?>">
-                    </div>
-                    <div class="bp-messages-user-list">
-                        <div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div>
-                    </div>
-                </div>
-                <?php echo $chat_footer; ?>
-            </div>
-            <?php
+        public function script_variables( $script_variables ){
+            if( Better_Messages()->settings['UMminiGroupsEnable'] === '1' ) {
+                $script_variables['miniGroups'] = '1';
+            }
+            if( Better_Messages()->settings['UMcombinedGroupsEnable'] === '1' ) {
+                $script_variables['combinedGroups'] = '1';
+            }
+            if( Better_Messages()->settings['UMmobileGroupsEnable'] === '1' ) {
+                $script_variables['mobileGroups'] = '1';
             }
 
-            if( BP_Better_Messages()->settings['UMminiGroupsEnable'] === '1' && defined('um_groups_plugin') ){
-                ?><div class="bmum-groups">
-                <div class="scroller scrollbar-inner">
-                    <div class="bpbm-search-in-list">
-                        <input title="<?php _e('Search...', 'bp-better-messages'); ?>" type="text" name="bpbm-search" value="" placeholder="<?php _e('Search...', 'bp-better-messages'); ?>">
-                    </div>
-                    <div class="bp-messages-group-list">
-                        <div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div>
-                    </div>
-                </div>
-                <?php echo $chat_footer; ?>
-                </div>
-            <?php
+            if( Better_Messages()->settings['UMminiFriendsEnable'] === '1' ) {
+                $script_variables['miniFriends'] = '1';
             }
+            if( Better_Messages()->settings['UMcombinedFriendsEnable'] === '1' ) {
+                $script_variables['combinedFriends'] = '1';
+            }
+            if( Better_Messages()->settings['UMmobileFriendsEnable'] === '1' ) {
+                $script_variables['mobileFriends'] = '1';
+            }
+
+            return $script_variables;
         }
 
         public function um_counter_in_profile(){
@@ -349,7 +249,20 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
             <?php
             $script = ob_get_clean();
 
-            echo BP_Better_Messages()->functions->minify_js( $script );
+            echo Better_Messages()->functions->minify_js( $script );
+        }
+
+
+
+
+        public function is_followers($bool, $user_id_1, $user_id_2){
+            $followed = UM()->Followers_API()->api()->followed( $user_id_1, $user_id_2 );
+
+            if( ! $followed ) {
+                $followed = UM()->Followers_API()->api()->followed( $user_id_1, $user_id_2 );
+            }
+
+            return $followed;
         }
 
         public function disable_start_thread_for_non_followers(&$args, &$errors){
@@ -361,6 +274,10 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
                 return null;
             }
 
+            if( count( $errors ) > 0 ) {
+                return null;
+            }
+
             $recipients = $args['recipients'];
 
             if( ! is_array( $recipients ) ) $recipients = [ $recipients ];
@@ -368,16 +285,12 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
             $notFollowed = array();
 
             foreach($recipients as $recipient){
-                $user = get_user_by('slug', $recipient);
+                $user = get_userdata($recipient);
 
-                $allowed = UM()->Followers_API()->api()->followed( get_current_user_id(), $user->ID );
-
-                if( ! $allowed ) {
-                    $allowed = UM()->Followers_API()->api()->followed($user->ID, get_current_user_id() );
-                }
+                $allowed = Better_Messages()->functions->is_followers( Better_Messages()->functions->get_current_user_id(), $user->ID );
 
                 if( ! $allowed ) {
-                    $notFollowed[] = BP_Better_Messages()->functions->get_name($user->ID);
+                    $notFollowed[] = Better_Messages()->functions->get_name($user->ID);
                 }
             }
 
@@ -393,12 +306,12 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
                 return $allowed;
             }
 
-            $participants = BP_Better_Messages()->functions->get_participants($thread_id);
-            if( count($participants['users']) !== 2) return $allowed;
-            unset($participants['users'][$user_id]);
-            reset($participants['users']);
+            $participants = Better_Messages()->functions->get_participants($thread_id);
+            if( count($participants['recipients']) !== 1) return $allowed;
 
-            $user_id_2 = key($participants['users']);
+            reset($participants['recipients']);
+
+            $user_id_2 = key($participants['recipients']);
             /**
              * Allow users reply to admins even if not friends
              */
@@ -406,11 +319,7 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
                 return $allowed;
             }
 
-            $allowed = UM()->Followers_API()->api()->followed( $user_id, $user_id_2 );
-
-            if( ! $allowed ) {
-                $allowed = UM()->Followers_API()->api()->followed($user_id_2, $user_id);
-            }
+            $allowed = Better_Messages()->functions->is_followers( $user_id, $user_id_2 );
 
             if( ! $allowed ){
                 global $bp_better_messages_restrict_send_message;
@@ -436,10 +345,10 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
             $notFriends = array();
 
             foreach($recipients as $recipient){
-                $user = get_user_by('slug', $recipient);
+                $user = get_userdata($recipient);
 
-                if( ! UM()->Friends_API()->api()->is_friend( get_current_user_id(), $user->ID ) ) {
-                    $notFriends[] = BP_Better_Messages()->functions->get_name($user->ID);
+                if( ! UM()->Friends_API()->api()->is_friend( Better_Messages()->functions->get_current_user_id(), $user->ID ) ) {
+                    $notFriends[] = Better_Messages()->functions->get_name($user->ID);
                 }
             }
 
@@ -455,12 +364,11 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
                 return $allowed;
             }
 
-            $participants = BP_Better_Messages()->functions->get_participants($thread_id);
-            if( count($participants['users']) !== 2) return $allowed;
-            unset($participants['users'][$user_id]);
-            reset($participants['users']);
+            $participants = Better_Messages()->functions->get_participants($thread_id);
+            if( count($participants['recipients']) !== 1) return $allowed;
+            reset($participants['recipients']);
 
-            $friend_id = key($participants['users']);
+            $friend_id = key($participants['recipients']);
             /**
              * Allow users reply to admins even if not friends
              */
@@ -485,7 +393,7 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
 
         public function um_add_profile_tab( $tabs ) {
             $user_id  = (int) um_profile_id();
-            $can_view = is_user_logged_in() && get_current_user_id() === $user_id;
+            $can_view = is_user_logged_in() && Better_Messages()->functions->get_current_user_id() === $user_id;
 
             if( $can_view ) {
                 $tabs['messages'] = array(
@@ -499,39 +407,45 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
         }
 
         public function um_content_messages( $args ) {
-            echo BP_Better_Messages()->functions->get_page( true );
+            echo Better_Messages()->functions->get_page( true );
         }
 
 
         public function um_pm_link( $args ){
             if ( ! is_user_logged_in() ) return;
 
-            $base_url = BP_Better_Messages()->functions->get_link(get_current_user_id());
+            $base_url = Better_Messages()->functions->get_link(Better_Messages()->functions->get_current_user_id());
 
             $args = [
-                'new-message' => '',
                 'to' => '{{{user.id}}}'
             ];
 
-            if( BP_Better_Messages()->settings['fastStart'] == '1'){
-                $args['fast'] = '1';
+            if( Better_Messages()->settings['fastStart'] == '1'){
+                $args['bm-fast-start'] = '1';
             }
 
-            $url = add_query_arg( $args, $base_url );
+            if( isset( $args['bm-fast-start'] ) ){
+                $url = add_query_arg( $args, $base_url );
+            } else {
+                $url = Better_Messages()->functions->add_hash_arg('new-conversation', $args, $base_url);
+            }
 
-            $class = 'um-members-bpbm-btn';
+            $class      = 'um-members-bpbm-btn';
+            $link_class = 'um-button um-alt';
+            $link_attr  = '';
+
+            if( Better_Messages()->settings['umForceMiniChat'] === '1' ){
+                $link_class .= ' bpbm-pm-button open-mini-chat ';
+                $link_attr .= ' data-user-id="{{{user.id}}}"';
+            }
 
             if( doing_action('um_members_list_just_after_actions_tmpl') ){
-                $class .= ' um-members-list-footer-button-wrapper';
+                $class .= ' um-members-list-footer-button-wrapper bpbm-pm-button';
             }
-            echo '<div class="' . $class . '">';
-            echo '<a href="' . $url . '" class="um-button um-alt" target="_self">' . __('Private Message', 'bp-better-messages') . '</a>';
-            echo '</div>';
-        }
 
-        public function um_member_link($link, $user_id){
-            $um_profile_url = um_user_profile_url( $user_id );
-            return $um_profile_url;
+            echo '<div class="' . $class . '">';
+            echo '<a href="' . $url . '" class="' . $link_class . '" target="_self" ' . $link_attr . '><span class="bm-button-text">' . __('Private Message', 'bp-better-messages') . '</span></a>';
+            echo '</div>';
         }
 
         public function um_profile_message_button( $args ){
@@ -539,18 +453,21 @@ if ( !class_exists( 'BP_Better_Messages_Ultimate_Member' ) ){
             $user_id = um_profile_id();
 
             if ( is_user_logged_in() ) {
-                if ( get_current_user_id() == $user_id ) {
+                if ( Better_Messages()->functions->get_current_user_id() == $user_id ) {
                     return;
                 }
             }
             ?>
             <div class="um-messaging-btn">
-                <?php echo do_shortcode( '[bp_better_messages_pm_button text="' . __('Private Message', 'bp-better-messages') . '" target="_self" fast_start="1" user_id="' . $user_id . '"]' ) ?>
+                <?php
+                if( Better_Messages()->settings['umForceMiniChat'] === '1' ){
+                    echo do_shortcode( '[better_messages_mini_chat_button text="' . __('Private Message', 'bp-better-messages') . '" target="_self" fast_start="1" user_id="' . $user_id . '"]' );
+                } else {
+                    echo do_shortcode( '[better_messages_pm_button text="' . __('Private Message', 'bp-better-messages') . '" target="_self" fast_start="1" user_id="' . $user_id . '"]' );
+                } ?>
             </div>
             <?php
         }
 
-
     }
 }
-

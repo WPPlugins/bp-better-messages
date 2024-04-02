@@ -60,7 +60,7 @@ class BP_Members_Suggestions extends BP_Suggestions {
 		$this->args                 = apply_filters( 'bp_members_suggestions_args', $this->args, $this );
 
 		// Check for invalid or missing mandatory parameters.
-		if ( $this->args['only_friends'] && ( ! bp_is_active( 'friends' ) || ! is_user_logged_in() ) ) {
+		if ( $this->args['only_friends'] && ( ! bm_bp_is_active( 'friends' ) || ! is_user_logged_in() ) ) {
 			return new WP_Error( 'missing_requirement' );
 		}
 

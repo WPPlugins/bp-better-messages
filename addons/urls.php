@@ -1,9 +1,9 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
-if ( !class_exists( 'BP_Better_Messages_Urls' ) ):
+if ( !class_exists( 'Better_Messages_Urls' ) ):
 
-    class BP_Better_Messages_Urls
+    class Better_Messages_Urls
     {
 
         public $user_agent = 'Mozilla/5.0 (Windows; U; Windows NT 5.1; de; rv:1.9.2.3) Gecko/20100401 Firefox/3.6.3';
@@ -14,7 +14,7 @@ if ( !class_exists( 'BP_Better_Messages_Urls' ) ):
             static $instance = null;
 
             if ( null === $instance ) {
-                $instance = new BP_Better_Messages_Urls();
+                $instance = new Better_Messages_Urls();
             }
 
             return $instance;
@@ -40,7 +40,7 @@ if ( !class_exists( 'BP_Better_Messages_Urls' ) ):
         }
 
         public function is_url_allowed( $url ){
-            $valid_url = sanitize_url( $url, ['http', 'https'] );
+            $valid_url = esc_url_raw( $url, ['http', 'https'] );
 
             if( empty( $valid_url ) ) return false;
 
@@ -50,7 +50,7 @@ if ( !class_exists( 'BP_Better_Messages_Urls' ) ):
                 if( $parts['port'] !== 443 && $parts['port'] !== 80 ){
                     return false;
                 }
-        }
+            }
 
             $blacklist = [
                 '127.0.0.1',
@@ -78,6 +78,7 @@ if ( !class_exists( 'BP_Better_Messages_Urls' ) ):
 
             $links = array();
 
+
             $message = preg_replace_callback('~(<a .*?>.*?</a>|<.*?>)~i', function ($match) use (&$links) { return '<' . array_push($links, $match[1]) . '>'; }, $message);
 
             $regex = '/\b(https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|$!:,.;]*[A-Z0-9+&@#\/%=~_|$]/i';
@@ -103,8 +104,8 @@ if ( !class_exists( 'BP_Better_Messages_Urls' ) ):
 
                     $url_md5 = md5( $url );
 
-                    if( BP_Better_Messages()->settings['enableNiceLinks'] === '1' ) {
-                        $cache = bp_messages_get_meta($message_id, 'url_info_' . $url_md5, true);
+                    if( Better_Messages()->settings['enableNiceLinks'] === '1' ) {
+                        $cache = Better_Messages()->functions->get_message_meta($message_id, 'url_info_' . $url_md5, true);
 
                         if (!empty($cache)) {
                             $link = $this->render_nice_link($message_id, $url, $cache);
@@ -117,17 +118,17 @@ if ( !class_exists( 'BP_Better_Messages_Urls' ) ):
                             }
 
                             if ($info !== false) {
-                                bp_messages_update_meta($message_id, 'url_info_' . $url_md5, $info);
+                                Better_Messages()->functions->update_message_meta($message_id, 'url_info_' . $url_md5, $info);
                                 $link = $this->render_nice_link($message_id, $url, $info);
                             } else {
-                                bp_messages_update_meta($message_id, 'url_info_' . $url_md5, '404');
+                                Better_Messages()->functions->update_message_meta($message_id, 'url_info_' . $url_md5, '404');
                                 $link = $this->render_nice_link($message_id, $url, '404');
                             }
 
                         }
                     }
 
-                    if( BP_Better_Messages()->settings['oEmbedEnable'] === '1' ){
+                    if( Better_Messages()->settings['oEmbedEnable'] === '1' ){
 
                         /*
                          * https://wordpress.org/support/article/embeds/
@@ -182,29 +183,36 @@ if ( !class_exists( 'BP_Better_Messages_Urls' ) ):
                         if( $is_excluded ){
                             $embed = false;
                         } else {
-                            $cache = bp_messages_get_meta( $message_id, 'media_info_' . $url_md5, true );
+                            $cache = Better_Messages()->functions->get_message_meta( $message_id, 'media_info_' . $url_md5, true );
                             if ( ! empty( $cache ) ) {
                                 $embed  = $cache;
                             } else {
                                 $embed  = $oembed->get_data( $url, ['height' => '200', 'discover' => false] );
-                                bp_messages_update_meta( $message_id, 'media_info_' . $url_md5, $embed );
+                                Better_Messages()->functions->update_message_meta( $message_id, 'media_info_' . $url_md5, $embed );
                             }
                         }
 
                         if( $embed !== false ){
-                            if( in_array( strtolower($embed->provider_name), $video_providers ) ){
+                            $html = false;
+                            if( isset($embed->provider_name) && in_array( strtolower($embed->provider_name), $video_providers ) ){
                                 $html = '<span class="bp-messages-iframe-container">' . $embed->html . '</span>';
-                            } else {
+                            } else if( isset($embed->html) ) {
                                 $html = $embed->html;
                             }
 
-                            if( in_array( strtolower($embed->provider_name), $hide_link ) ){
+                            if( isset($embed->provider_name) && in_array( strtolower($embed->provider_name), $hide_link ) ){
                                 $link = $html;
-                            } else {
+                            } else if( isset( $link ) )  {
                                 $link = $html . $link;
+                            } else {
+                                $link = $html;
                             }
 
-                            $message = str_replace( $_url, '', $message );
+                            if( $html ) {
+                                $message = str_replace($_url, '', $message);
+                            } else {
+                                $message = str_replace($_url, '<a target="_blank" href="' . $_url . '">' . $_url . '</a>', $message);
+                            }
                         } else {
                             $message = str_replace( $_url, '<a target="_blank" href="' . $_url . '">' . $_url . '</a>', $message );
                         }
@@ -240,7 +248,7 @@ if ( !class_exists( 'BP_Better_Messages_Urls' ) ):
                     <span class="url-image" style="background-image: url(<?php echo esc_attr( $info[ 'image' ] ); ?>)"></span>
                 <?php }*/?>
                 <span class="url-description">
-                    <span class="url-title"><i class="fas fa-external-link-alt" aria-hidden="true"></i> <?php echo esc_attr( $info[ 'title' ] ); ?></span>
+                    <span class="url-title"><?php echo esc_attr( $info[ 'title' ] ); ?></span>
                     <span class="url-site"><?php echo esc_attr( $info[ 'site' ] ); ?></span>
                 </span>
             </a>
@@ -333,7 +341,7 @@ if ( !class_exists( 'BP_Better_Messages_Urls' ) ):
 endif;
 
 
-function BP_Better_Messages_Urls()
+function Better_Messages_Urls()
 {
-    return BP_Better_Messages_Urls::instance();
+    return Better_Messages_Urls::instance();
 }

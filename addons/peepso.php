@@ -1,9 +1,9 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
-if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
+if ( !class_exists( 'Better_Messages_Peepso' ) ){
 
-    class BP_Better_Messages_Peepso
+    class Better_Messages_Peepso
     {
 
         public static function instance()
@@ -12,7 +12,7 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
             static $instance = null;
 
             if (null === $instance) {
-                $instance = new BP_Better_Messages_Peepso();
+                $instance = new Better_Messages_Peepso();
             }
 
             return $instance;
@@ -32,120 +32,148 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
             add_filter('peepso_member_buttons', array(&$this, 'member_buttons'), 20, 2);
 
             add_action('wp_head', array($this, 'counter_in_header'));
-            add_filter('bp_core_get_userlink', array($this, 'member_link'), 10, 2);
 
-            add_filter('get_avatar_url', array($this, 'get_avatar_data'), 10, 3);
+            add_action('wp_footer', array( $this, 'messages_list_popup' ) );
 
-            if ( BP_Better_Messages()->settings['peepsoHeader'] === '1' && !wp_doing_ajax()) {
+            //add_filter('get_avatar_url', array($this, 'get_avatar_data'), 10, 3);
+
+            if (Better_Messages()->settings['peepsoHeader'] === '1' && !wp_doing_ajax()) {
                 add_action('bp_better_messages_before_main_template_rendered', array($this, 'before_main_template_rendered'));
                 add_action('bp_better_messages_after_main_template_rendered', array($this, 'after_main_template_rendered'));
             }
 
-            if ( BP_Better_Messages()->settings['PSonlyFriendsMode'] === '1' && class_exists('PeepSoFriendsPlugin') ) {
-                add_filter('bp_better_messages_can_send_message', array($this, 'disable_non_friends_reply'), 10, 3);
-                add_action('bp_better_messages_before_new_thread', array($this, 'disable_start_thread_for_non_friends'), 10, 2);
+            if ( class_exists('PeepSoFriendsPlugin') ) {
+                add_filter('better_messages_friends_active', array($this, 'enabled'));
+                add_filter('better_messages_get_friends', array($this, 'get_friends'), 10, 2);
+                add_filter('better_messages_is_friends', array($this, 'is_friends'), 10, 3);
+                add_filter('better_messages_search_friends', array( $this, 'search_friends'), 10, 3 );
+
+                if (Better_Messages()->settings['PSonlyFriendsMode'] === '1') {
+                    add_filter( 'better_messages_only_friends_mode', array($this, 'enabled') );
+                    add_filter( 'better_messages_can_send_message', array($this, 'disable_non_friends_reply'), 10, 3 );
+                    add_action( 'better_messages_before_new_thread', array($this, 'disable_start_thread_for_non_friends'), 15, 2 );
+                }
             }
-
-            /*
-             * Mini Widgets
-             */
-            add_filter('bp_better_messages_bottom_widgets', array($this, 'bottom_widgets'), 20, 1);
-            add_action('bp_better_messages_mini_tabs_head', array($this, 'bottom_widgets_head_html'), 10, 1);
-            add_action('bp_better_messages_mini_tabs_content', array($this, 'bottom_widgets_content_html'), 10, 1);
-
-            /**
-             * Side Widgets
-             */
-            add_filter('bp_better_messages_side_extra_widgets', array($this, 'side_extra_widgets'), 20, 1);
-            add_action('bp_better_messages_side_extra_tabs_head', array($this, 'side_extra_tabs_head_html'), 10, 1);
-            add_action('bp_better_messages_side_extra_tabs_content', array($this, 'side_extra_tabs_content_html'), 10, 1);
-
-            /**
-             * Mobile Widgets
-             */
-            add_filter('bp_better_messages_mobile_extra_widgets', array($this, 'mobile_extra_widgets'), 20, 1);
-            add_action('bp_better_messages_mobile_extra_tabs_head', array($this, 'mobile_extra_tabs_head_html'), 10, 1);
-            add_action('bp_better_messages_mobile_extra_tabs_content', array($this, 'mobile_extra_tabs_content_html'), 10, 1);
-
-            add_action('wp_ajax_bp_messages_load_ps_friends_list', array($this, 'load_friends_list'));
 
             if ( class_exists('PeepSoGroupsPlugin') ) {
-                require_once BP_Better_Messages()->path . 'addons/peepso-groups.php';
-                BP_Better_Messages_Peepso_Groups::instance();
-                add_action( 'wp_ajax_bp_messages_load_ps_groups_list', array( $this, 'load_groups_list' ) );
+                require_once Better_Messages()->path . 'addons/peepso-groups.php';
+                Better_Messages_Peepso_Groups::instance();
             }
 
+            add_filter('bp_better_messages_script_variable', array( $this, 'script_variables' ) );
 
-            add_filter('bp_better_messages_display_name', array( $this, 'display_name_override' ), 10, 2 );
+            add_filter('better_messages_is_verified', array( $this, 'user_verified' ), 20, 2 );
+            add_filter('better_messages_rest_user_item', array( $this, 'rest_user_item'), 20, 3 );
         }
 
-        public function display_name_override( $display_name, $user_id ){
+        function rest_user_item( $item, $user_id, $include_personal ){
+            if( $user_id <= 0 ) return $item;
+
             $user = PeepSoUser::get_instance( $user_id );
-            return $user->get_fullname();
-        }
 
-        public function load_groups_list(){
-            if( ! wp_verify_nonce( $_POST[ 'nonce' ], 'bpbm_edit_nonce' ) ){
-                exit;
-            }
+            if( $user ){
+                $item['name'] = $user->get_fullname();
+                $item['url']  = $user->get_profileurl();
+                $avatar = $user->get_avatar();
 
-            if( ! class_exists('PeepSoGroups') ) {
-                exit;
-            }
-
-            $is_mini = isset($_REQUEST['mini']);
-
-            $PeepSoGroups = new PeepSoGroups();
-            $groups = $PeepSoGroups->get_groups(0, -1, 'post_title', 'ASC', '', get_current_user_id() );
-
-            $return = '';
-            if( ! $is_mini ) $return .= '<div class="bp-messages-group-list">';
-
-            if( count( $groups ) > 0 ) {
-                foreach ($groups as $group) {
-                    if( $group->id === NULL ) continue;
-
-                    $return .= $this->render_group($group);
+                if( $avatar ) {
+                    $item['avatar'] = $avatar;
                 }
-                if( ! $is_mini ) $return .= '</div>';
-            } else {
-                $return .= '<div class="bp-messages-user-list empty">';
-                $return .= '<div class="bpbm-empty-icon"><i class="fas fa-users"></i></div>';
-                $return .= '<div class="bpbm-empty-text">' . _x('No groups added yet', 'Combined view - Empty groups list', 'bp-better-messages') . '</div>';
-                $return .= '</div>';
             }
 
-            wp_send_json( $return );
+            return $item;
         }
 
-        public function render_group( $group ){
-            $group_id = $group->id;
-            ob_start();
+        function user_verified( $is_verified, $user_id ){
+            $icons = get_the_author_meta( 'peepso_vip_user_icon', $user_id ) ;
 
-            $messages_enabled = 'bpbm-messages-' . BP_Better_Messages_Peepso_Groups::instance()->is_group_messages_enabled( $group_id );
-            $thread_id = BP_Better_Messages_Peepso_Groups::instance()->get_group_thread_id( $group->id );
-            ?><div class="group <?php echo $messages_enabled; ?>" data-url="<?php echo $group->get_url(); ?>messages/?scrollToContainer" data-group-id="<?php esc_attr_e($group->id); ?>" data-thread-id="<?php esc_attr_e($thread_id); ?>">
-            <?php $avatar = $group->get_avatar_url();
-            if( !! $avatar ){ ?>
-                <div class="pic">
-                    <img loading="lazy" src="<?php echo $avatar; ?>" class="avatar avatar-50 photo" width="50" height="50" alt="<?php esc_attr_e($group->name); ?>">
-                </div>
-            <?php } ?>
-            <div class="name"><?php esc_attr_e($group->name); ?></div>
-            <div class="actions">
-                <a title="<?php _e('Group homepage', 'bp-better-messages'); ?>" href="<?php echo $group->get_url(); ?>" class="open-group"><i class="fas fa-home"></i></a>
-            </div>
-            <div class="loading">
-                <div class="bounce1"></div>
-                <div class="bounce2"></div>
-                <div class="bounce3"></div>
-            </div>
-            </div>
-            <?php
+            if( ! empty($icons) ) {
+                return true;
+            }
 
-            return ob_get_clean();
+            // Otherwise return previous var
+            return $is_verified;
         }
 
+        public function search_friends( $result, $search, $user_id  ){
+            if( ! class_exists('PeepSoFriendsModel') ) return $result;
+
+            $friends = PeepSoFriendsModel::get_instance()->get_friends_ids( $user_id );
+
+            if( count( $friends ) > 0 ){
+                global $wpdb;
+
+                $sql = $wpdb->prepare("
+                SELECT ID FROM `{$wpdb->users}`
+                WHERE ( `user_nicename` LIKE %s OR `display_name` LIKE %s )
+                AND `ID` IN (" . implode(',', array_map( 'intval', $friends ) ) . ")
+                LIMIT 0, 10
+                ", '%' . $search . '%', '%' . $search . '%', $user_id);
+
+                $matched_friends = $wpdb->get_col($sql);
+
+                if( count( $matched_friends ) > 0 ){
+                    foreach( $matched_friends as $friend ){
+                        $result[] = intval( $friend );
+                    }
+                }
+            }
+
+            return $result;
+        }
+
+        public function enabled( $var ){
+            return true;
+        }
+
+        public function is_friends( $bool, $user_id_1, $user_id_2 ){
+            if( ! class_exists('PeepSoFriendsModel') ) return false;
+            return !! ( PeepSoFriendsModel::get_instance()->are_friends( $user_id_1, $user_id_2 ) );
+        }
+
+        public function get_friends( $friends, $user_id ){
+            if( ! class_exists('PeepSoFriendsModel') ) return [];
+
+            $friends = PeepSoFriendsModel::get_instance()->get_friends_ids( $user_id );
+
+            $users = [];
+
+            if( !! $friends && count( $friends ) > 0 ) {
+                foreach($friends as $index => $friend_id){
+                    $user = get_userdata($friend_id);
+                    if( ! $user ) continue;
+
+                    $users[] = Better_Messages()->functions->rest_user_item( $user->ID );
+                }
+            }
+
+            return $users;
+        }
+
+
+        public function script_variables( $script_variables ){
+            if( Better_Messages()->settings['PSminiGroupsEnable'] === '1' ) {
+                $script_variables['miniGroups'] = '1';
+            }
+            if( Better_Messages()->settings['PScombinedGroupsEnable'] === '1' ) {
+                $script_variables['combinedGroups'] = '1';
+            }
+            if( Better_Messages()->settings['PSmobileGroupsEnable'] === '1' ) {
+                $script_variables['mobileGroups'] = '1';
+            }
+
+            if( Better_Messages()->settings['PSminiFriendsEnable'] === '1' ) {
+                $script_variables['miniFriends'] = '1';
+            }
+            if( Better_Messages()->settings['PScombinedFriendsEnable'] === '1' ) {
+                $script_variables['combinedFriends'] = '1';
+            }
+            if( Better_Messages()->settings['PSmobileFriendsEnable'] === '1' ) {
+                $script_variables['mobileFriends'] = '1';
+            }
+
+            return $script_variables;
+        }
 
         public function disable_start_thread_for_non_friends(&$args, &$errors){
             if( ! class_exists('PeepSoFriendsModel') ) {
@@ -156,6 +184,12 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
                 return null;
             }
 
+            if( ! is_array( $errors) ) {
+                $errors = [];
+            }
+
+            if( count( $errors ) > 0 ) return null;
+
             $recipients = $args['recipients'];
 
             if( ! is_array( $recipients ) ) $recipients = [ $recipients ];
@@ -163,10 +197,10 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
             $notFriends = array();
 
             foreach($recipients as $recipient){
-                $user = get_user_by('slug', $recipient);
+                $user = get_userdata( $recipient );
 
                 if( ! PeepSoFriendsModel::get_instance()->are_friends( get_current_user_id(), $user->ID ) ) {
-                    $notFriends[] = BP_Better_Messages()->functions->get_name($user->ID);
+                    $notFriends[] = Better_Messages()->functions->get_name($user->ID);
                 }
             }
 
@@ -182,12 +216,12 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
                 return $allowed;
             }
 
-            $participants = BP_Better_Messages()->functions->get_participants($thread_id);
-            if( count($participants['users']) !== 2) return $allowed;
-            unset($participants['users'][$user_id]);
-            reset($participants['users']);
+            $participants = Better_Messages()->functions->get_participants($thread_id);
+            if( count($participants['recipients']) !== 1) return $allowed;
+            reset($participants['recipients']);
 
-            $friend_id = key($participants['users']);
+            $friend_id = key($participants['recipients']);
+
             /**
              * Allow users reply to admins even if not friends
              */
@@ -204,174 +238,6 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
 
             return $allowed;
         }
-
-        public function load_friends_list(){
-            if( ! wp_verify_nonce( $_POST[ 'nonce' ], 'bpbm_edit_nonce' ) ){
-                exit;
-            }
-
-            if( ! class_exists('PeepSoFriendsModel') ) {
-                exit;
-            }
-
-            $is_mini = isset($_REQUEST['mini']);
-            $user_id = (int) get_current_user_id();
-            $friends = PeepSoFriendsModel::get_instance()->get_friends_ids( $user_id );
-
-            $return = '';
-            if( count( $friends ) > 0 ) {
-                if( ! $is_mini ) $return .= '<div class="bp-messages-user-list">';
-                foreach($friends as $index => $friend_id){
-                    $user = get_userdata($friend_id);
-                    if( ! $user ) continue;
-                    $return .= BP_Better_Messages()->functions->render_user( $user );
-                }
-                if( ! $is_mini ) $return .= '</div>';
-            } else {
-                $return .= '<div class="bp-messages-user-list empty">';
-                $return .= '<div class="bpbm-empty-icon"><i class="fas fa-user-friends"></i></div>';
-                $return .= '<div class="bpbm-empty-text">' . _x('No friends added yet', 'Combined view - Empty friends list', 'bp-better-messages') . '</div>';
-                $return .= '</div>';
-            }
-
-            wp_send_json( $return );
-        }
-
-        public function mobile_extra_widgets( $tabs ){
-            if( BP_Better_Messages()->settings['PSmobileFriendsEnable'] === '1' && class_exists('PeepSoFriendsPlugin') ) {
-                $tabs['ps_friends'] = 'ps_friends';
-            }
-
-            if( BP_Better_Messages()->settings['PSmobileGroupsEnable'] === '1' && class_exists('PeepSoGroups') ) {
-                $tabs[] = 'ps_groups';
-            }
-
-            return $tabs;
-        }
-
-        public function mobile_extra_tabs_content_html( $tab )
-        {
-            if ($tab === 'ps_friends' && BP_Better_Messages()->settings['PSmobileFriendsEnable'] === '1' && class_exists('PeepSoFriendsPlugin')) {
-                echo '<div class="bpbm-ps-friends-list" style="display: none"><div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div></div>';
-            }
-
-            if( $tab === 'ps_groups' && BP_Better_Messages()->settings['PSmobileGroupsEnable'] === '1' && class_exists('PeepSoGroups') ) {
-                echo '<div class="bpbm-ps-groups-list" style="display: none"><div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div></div>';
-            }
-        }
-
-        public function mobile_extra_tabs_head_html( $tab ){
-            if( $tab === 'ps_friends' && BP_Better_Messages()->settings['PSmobileFriendsEnable'] === '1' && class_exists('PeepSoFriendsPlugin') ){
-                echo '<div data-tab="bpbm-ps-friends-list"><i class="fas fa-user-friends"></i> ' . _x('Friends', 'Combined View Tabs', 'bp-better-messages') . '</div>';
-            }
-
-            if( $tab === 'ps_groups' && BP_Better_Messages()->settings['PSmobileGroupsEnable'] === '1' && class_exists('PeepSoGroups') ){
-                echo '<div data-tab="bpbm-ps-groups-list"><i class="fas fa-users"></i> ' . _x('Groups', 'Combined View Tabs', 'bp-better-messages') . '</div>';
-            }
-        }
-
-        public function side_extra_tabs_content_html( $tab ){
-            if( $tab === 'ps_friends' && BP_Better_Messages()->settings['PScombinedFriendsEnable'] === '1' && class_exists('PeepSoFriendsPlugin') ) {
-                echo '<div class="bpbm-ps-friends-list" style="display: none"><div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div></div>';
-            }
-
-            if( $tab === 'ps_groups' && BP_Better_Messages()->settings['PScombinedGroupsEnable'] === '1' && class_exists('PeepSoGroups') ) {
-                echo '<div class="bpbm-ps-groups-list" style="display: none"><div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div></div>';
-            }
-        }
-
-        public function side_extra_tabs_head_html( $tab ){
-            if( $tab === 'ps_friends' && BP_Better_Messages()->settings['PScombinedFriendsEnable'] === '1' && class_exists('PeepSoFriendsPlugin') ){
-                echo '<div data-tab="bpbm-ps-friends-list"><i class="fas fa-user-friends"></i> ' . _x('Friends', 'Combined View Tabs', 'bp-better-messages') . '</div>';
-            }
-
-            if( $tab === 'ps_groups' && BP_Better_Messages()->settings['PScombinedGroupsEnable'] === '1' && class_exists('PeepSoGroups') ){
-                echo '<div data-tab="bpbm-ps-groups-list"><i class="fas fa-users"></i> ' . _x('Groups', 'Combined View Tabs', 'bp-better-messages') . '</div>';
-            }
-        }
-        public function side_extra_widgets( $tabs ){
-            if( BP_Better_Messages()->settings['PScombinedFriendsEnable'] === '1' && class_exists('PeepSoFriendsPlugin') ){
-                $tabs[] = 'ps_friends';
-            }
-
-            if( BP_Better_Messages()->settings['PScombinedGroupsEnable'] === '1' && class_exists('PeepSoGroups') ) {
-                $tabs[] = 'ps_groups';
-            }
-
-            return $tabs;
-        }
-
-        public function bottom_widgets( $tabs ){
-            if( BP_Better_Messages()->settings['PSminiFriendsEnable'] === '1' && class_exists('PeepSoFriendsPlugin') ) {
-                $user_id = (int) get_current_user_id();
-
-                if( PeepSoFriends::get_instance()->has_friends( $user_id ) ){
-                    $tabs['ps_friends'] = 'ps_friends';
-                }
-            }
-
-            if( BP_Better_Messages()->settings['PSminiGroupsEnable'] === '1' && class_exists('PeepSoGroups') ) {
-                $PeepSoGroups = new PeepSoGroups();
-                $groups = $PeepSoGroups->get_groups(0, 1, 'post_title', 'ASC', '', get_current_user_id());
-                if( count( $groups ) > 0 ){
-                    $tabs['ps_groups'] = 'ps_groups';
-                }
-            }
-
-            return $tabs;
-        }
-
-        public function bottom_widgets_head_html( $key ){
-            if( $key === 'ps_friends' && BP_Better_Messages()->settings['PSminiFriendsEnable'] === '1' && class_exists('PeepSoFriendsPlugin') ) {
-                echo '<div data-tab="ps-friends"><i class="fas fa-user-friends"></i> ' . _x('Friends', 'PeepSo Mini Widget', 'bp-better-messages') . '</div>';
-            }
-
-            if( $key === 'ps_groups' && BP_Better_Messages()->settings['PSminiGroupsEnable'] === '1' && class_exists('PeepSoGroups') ) {
-                echo '<div data-tab="ps-groups"><i class="fas fa-users"></i> ' . _x('Groups', 'PeepSo Mini Widget', 'bp-better-messages') . '</div>';
-            }
-        }
-
-        public function bottom_widgets_content_html( $chat_footer ){
-            if( BP_Better_Messages()->settings['PSminiFriendsEnable'] === '1' && class_exists('PeepSoFriendsModel') ){
-
-                $user_id = (int) get_current_user_id();
-                $friends = PeepSoFriendsModel::get_instance()->get_friends_ids( $user_id );
-
-                if( $friends ) {
-                    if( count( $friends ) > 0 ) {
-                        ?><div class="ps-friends">
-                        <div class="scroller scrollbar-inner">
-                            <div class="bpbm-search-in-list">
-                                <input title="<?php _e('Search...', 'bp-better-messages'); ?>" type="text" name="bpbm-search" value="" placeholder="<?php _e('Search...', 'bp-better-messages'); ?>">
-                            </div>
-                            <div class="bp-messages-user-list">
-                                <div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div>
-                            </div>
-                        </div>
-                        <?php echo $chat_footer; ?>
-                        </div>
-                        <?php
-                    }
-                }
-            }
-
-            if( BP_Better_Messages()->settings['PSminiGroupsEnable'] === '1' && class_exists('PeepSoGroups') ){
-                ?><div class="ps-groups">
-                <div class="scroller scrollbar-inner">
-                    <div class="bpbm-search-in-list">
-                        <input title="<?php _e('Search...', 'bp-better-messages'); ?>" type="text" name="bpbm-search" value="" placeholder="<?php _e('Search...', 'bp-better-messages'); ?>">
-                    </div>
-                    <div class="bp-messages-group-list">
-                        <div class="bpbm-loader-icon"><i class="fas fa-spinner fa-spin"></i></div>
-                    </div>
-                </div>
-                <?php echo $chat_footer; ?>
-                </div>
-                <?php
-            }
-
-        }
-
 
         public function before_main_template_rendered(){
             if( ! is_page() ) return;
@@ -420,11 +286,6 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
             return $avatar;
         }
 
-        public function member_link( $link, $user_id ){
-            $user = PeepSoUser::get_instance( $user_id );
-            return $user->get_profileurl();
-        }
-
         /**
          * Add the send message button when a user is viewing the friends list
          * @param  array $options
@@ -434,7 +295,7 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
         {
             $options['bm_message'] = array(
                 'label' => _x('Send Message', 'PeepSo Integration', 'bp-better-messages'),
-                'click'    => 'BPBMOpenUrlOrNewTab("' . BP_Better_Messages()->hooks->pm_link( $user_id ) . '"); event.preventDefault()',
+                'click'    => 'BPBMOpenUrlOrNewTab("' . Better_Messages()->functions->pm_link( $user_id ) . '"); event.preventDefault()',
                 'icon' => 'comment',
                 'loading' => FALSE,
             );
@@ -453,12 +314,23 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
             $current_user = intval(get_current_user_id());
 
             if ($current_user !== $user_id ) {
-                $options['bm_message'] = array(
-                    'class' => 'ps-member__action ps-member__action--message',
-                    'click'    => 'BPBMOpenUrlOrNewTab("' . BP_Better_Messages()->hooks->pm_link( $user_id ) . '"); event.preventDefault()',
-                    'icon' => 'gcir gci-envelope',
-                    'loading' => FALSE,
-                );
+
+                if( Better_Messages()->settings['psForceMiniChat'] === '0' ) {
+                    $options['bm_message'] = array(
+                        'class' => 'ps-member__action ps-member__action--message',
+                        'click' => 'BPBMOpenUrlOrNewTab("' . Better_Messages()->functions->pm_link($user_id) . '"); event.preventDefault()',
+                        'icon' => 'gcir gci-envelope',
+                        'loading' => FALSE,
+                    );
+                } else {
+                    $options['bm_message'] = array(
+                        'class' => 'ps-member__action ps-member__action--message bpbm-pm-button open-mini-chat bm-no-style bm-no-loader',
+                        'click' => 'event.preventDefault()',
+                        'icon' => 'gcir gci-envelope',
+                        'loading' => FALSE,
+                        'extra' => 'data-user-id="' . $user_id . '"'
+                    );
+                }
             }
             return ($options);
         }
@@ -469,18 +341,29 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
             $current_user = intval( get_current_user_id() );
 
             if ($current_user !== $user_id ) {
-                $act['bm_message'] = array(
-                    'icon'    => 'gcir gci-envelope',
-                    'class'   => 'ps-focus__cover-action',
-                    'title'   => _x('Start a conversation', 'PeepSo Integration', 'bp-better-messages'),
-                    'click'    => 'BPBMOpenUrlOrNewTab("' . BP_Better_Messages()->hooks->pm_link( $user_id ) . '"); event.preventDefault()',
-                    'loading' => FALSE,
-                    'extra' => 'data-user-id="' . $user_id . '"'
-                );
+                if( Better_Messages()->settings['psForceMiniChat'] === '0' ) {
+                    $act['bm_message'] = array(
+                        'icon' => 'gcir gci-envelope',
+                        'class' => 'ps-focus__cover-action',
+                        'title' => _x('Start a conversation', 'PeepSo Integration', 'bp-better-messages'),
+                        'click' => 'BPBMOpenUrlOrNewTab("' . Better_Messages()->functions->pm_link($user_id) . '"); event.preventDefault()',
+                        'loading' => FALSE,
+                        'extra' => 'data-user-id="' . $user_id . '"'
+                    );
+                } else {
+                    $act['bm_message'] = array(
+                        'icon' => 'gcir gci-envelope',
+                        'class' => 'ps-focus__cover-action bpbm-pm-button open-mini-chat bm-no-style bm-no-loader',
+                        'title' => _x('Start a conversation', 'PeepSo Integration', 'bp-better-messages'),
+                        'click' => 'event.preventDefault()',
+                        'loading' => FALSE,
+                        'extra' => 'data-user-id="' . $user_id . '"'
+                    );
+                }
 
-                $base_link = BP_Better_Messages()->functions->get_link( get_current_user_id() );
+                $base_link = Better_Messages()->functions->get_link( get_current_user_id() );
 
-                if( BP_Better_Messages()->settings['peepsoProfileVideoCall'] === '1') {
+                if( Better_Messages()->settings['peepsoProfileVideoCall'] === '1') {
                     $link = add_query_arg([
                         'fast-call' => '',
                         'to' => $user_id,
@@ -489,7 +372,7 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
 
                     $act['bm_video_call'] = array(
                         'icon' => 'gci gci-video',
-                        'class' => 'ps-focus__cover-action bpbm-video-call',
+                        'class' => 'ps-focus__cover-action bpbm-pm-button video-call bm-no-style bm-no-loader',
                         'title' => _x('Video Call', 'PeepSo Integration', 'bp-better-messages'),
                         'click' => 'event.preventDefault();',
                         'loading' => FALSE,
@@ -497,8 +380,7 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
                     );
                 }
 
-
-                if( BP_Better_Messages()->settings['peepsoProfileAudioCall'] === '1') {
+                if( Better_Messages()->settings['peepsoProfileAudioCall'] === '1') {
                     $link = add_query_arg([
                         'fast-call' => '',
                         'to' => $user_id,
@@ -507,7 +389,7 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
 
                     $act['bm_audio_call'] = array(
                         'icon' => 'gci gci-phone',
-                        'class' => 'ps-focus__cover-action bpbm-audio-call',
+                        'class' => 'ps-focus__cover-action bpbm-pm-button audio-call bm-no-style bm-no-loader',
                         'title' => _x('Audio Call', 'PeepSo Integration', 'bp-better-messages'),
                         'click' => 'event.preventDefault();',
                         'loading' => FALSE,
@@ -523,12 +405,12 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
         {
 
             $received = array(
-                'href' => BP_Better_Messages()->functions->get_link(),
-                'icon' => 'gcis gci-envelope',
-                'class' => 'ps-notif--better-messages',
-                'title' => _x('New Messages', 'PeepSo Integration', 'bp-better-messages'),
-                'label' => _x('Messages', 'Peepso Integration', 'bp-better-messages'),
-                'count' => 0,
+                'href'              => Better_Messages()->functions->get_link(),
+                'icon'              => 'gcis gci-envelope',
+                'class'             => 'ps-notif--better-messages',
+                'title'             => _x('Messages', 'PeepSo Integration', 'bp-better-messages'),
+                'label'             => _x('Messages', 'Peepso Integration', 'bp-better-messages'),
+                'count'             => 0,
                 'primary'           => FALSE,
                 'secondary'         => TRUE,
                 'mobile-primary'    => FALSE,
@@ -541,6 +423,47 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
             $navigation['better-messages-notification'] = $received;
 
             return ($navigation);
+        }
+
+        public function messages_list_popup(){
+            if( ! is_user_logged_in() ) return false;
+
+            $inbox_url = Better_Messages()->functions->get_user_messages_url( get_current_user_id() );
+            ob_start(); ?>
+            <script type="text/javascript">
+                var headerButton = document.querySelector('.ps-navbar__notifications .ps-notif--better-messages');
+                if( headerButton ){
+                    var html =
+                        '<div class="ps-notif__box" style="display:none;">' +
+                        '<div class="ps-notif__box-header">' +
+                        '<div class="ps-notif__box-title"><?php echo esc_attr_x('Messages', 'PeepSo Integration', 'bp-better-messages'); ?></div>' +
+                        '<div class="ps-notif__box-actions">' +
+                        '<a href="#" onclick="event.preventDefault();BetterMessages.openNewConversationWidget();"><?php echo esc_attr_x('New message', 'PeepSo Integration', 'bp-better-messages'); ?></a>' +
+                        '</div>' +
+                        '</div>' +
+                        '<div class="ps-notifications ps-notifications--empty" style="max-height: 40vh; overflow: auto;">' +
+                        '<div class="bp-messages-wrap bm-threads-list" style="height:400px"></div>' +
+                        '</div>' +
+                        '<div class="ps-notif__box-footer"><a href="<?php echo $inbox_url; ?>"><?php echo esc_attr_x('View All', 'PeepSo Integration', 'bp-better-messages'); ?></a>' +
+                        '</div>' +
+                        '</div>';
+
+                    headerButton.innerHTML += html;
+
+                    var popup = headerButton.querySelector('.ps-notif__box');
+                    var link = headerButton.querySelector('.ps-navbar__menu-link');
+                    link.onclick = function( event ){
+                        event.preventDefault();
+                        jQuery(popup).slideToggle();
+                    };
+
+                    jQuery(document).trigger("bp-better-messages-init-scrollers");
+                }
+            </script>
+            <?php
+            $script = ob_get_clean();
+
+            echo Better_Messages()->functions->minify_js( $script );
         }
 
         public function counter_in_header(){
@@ -564,8 +487,7 @@ if ( !class_exists( 'BP_Better_Messages_Peepso' ) ){
             <?php
             $script = ob_get_clean();
 
-            echo BP_Better_Messages()->functions->minify_js( $script );
+            echo Better_Messages()->functions->minify_js( $script );
         }
     }
 }
-

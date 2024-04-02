@@ -1,9 +1,9 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
-if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
+if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
-    class BP_Better_Messages_Hooks
+    class Better_Messages_Hooks
     {
 
         public static function instance()
@@ -12,7 +12,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             static $instance = null;
 
             if ( null === $instance ) {
-                $instance = new BP_Better_Messages_Hooks();
+                $instance = new Better_Messages_Hooks();
             }
 
             return $instance;
@@ -21,111 +21,106 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         public function __construct()
         {
             add_action( 'admin_init',     array( $this, 'update_db_if_needed' ) );
-            add_action( 'bp_init',        array( $this, 'redirect_standard_component' ) );
-            add_action( 'admin_bar_menu', array( $this, 'remove_standard_topbar' ), 999 );
-
-            add_filter( 'bp_nouveau_get_members_buttons',   array( $this, 'pm_link_nouveau' ), 20, 3);
-            add_filter( 'bp_get_send_private_message_link', array( $this, 'pm_link' ), 20, 1 );
-            add_filter( 'yz_get_send_private_message_url',  array( $this, 'pm_link' ), 20, 1 );
-            add_filter( 'bp_get_send_message_button_args',  array( $this, 'pm_link_args'), 20, 1 );
-
-            add_filter( 'bp_nouveau_get_members_buttons',   array( $this, 'bp_nouveau_get_members_buttons'), 10, 3 );
-
-
-            if( BP_Better_Messages()->settings['userListButton'] == '1' ) {
-                add_action('bp_directory_members_actions', array($this, 'pm_link_legacy'), 10);
-            }
-
-            add_filter( 'bp_get_message_thread_view_link',  array( $this, 'thread_link' ), 20, 2 );
 
             add_filter( 'cron_schedules', array( $this, 'cron_intervals' ) );
 
             add_action('pre_get_posts', array($this, 'exclude_attachments_global'));
 
-            if( BP_Better_Messages()->settings['attachmentsHide'] === '1' ) {
+            if( Better_Messages()->settings['attachmentsHide'] === '1' ) {
                 add_action('ajax_query_attachments_args', array($this, 'exclude_attachments'));
             }
 
             add_action( 'wp_head', array( $this, 'themes_adaptation' ) );
 
-            if( BP_Better_Messages()->settings['chatPage'] !== '0' ){
+            if( Better_Messages()->settings['chatPage'] !== '0' ){
                 add_filter( 'the_content', array( $this, 'chat_page' ), 12 );
             }
 
             add_action( 'admin_notices', array( $this, 'admin_notice') );
-            if( BP_Better_Messages()->settings['fastStart'] == '1' ) {
-                add_action('template_redirect', array($this, 'catch_fast_thread'));
+
+            //if( Better_Messages()->settings['fastStart'] == '1' ) {
+            add_action('template_redirect', array($this, 'catch_fast_thread'));
+            //}
+
+            if( Better_Messages()->settings['friendsMode'] == '1' && function_exists('friends_check_friendship') ) {
+                add_filter( 'better_messages_can_send_message', array( $this, 'disable_non_friends_reply' ), 10, 3);
+                add_action( 'better_messages_before_new_thread', array( $this, 'disable_start_thread_for_non_friends' ), 10, 2 );
             }
 
-            if( BP_Better_Messages()->settings['friendsMode'] == '1' && function_exists('friends_check_friendship') ) {
-                add_filter( 'bp_better_messages_can_send_message', array( $this, 'disable_non_friends_reply' ), 10, 3);
-                add_action( 'bp_better_messages_before_new_thread', array( $this, 'disable_start_thread_for_non_friends' ), 10, 2 );
+            if( Better_Messages()->settings['allowUsersRestictNewThreads'] === '1' ){
+                add_filter( 'better_messages_before_new_thread', array( $this, 'disable_start_thread_if_user_restricted' ), 9, 2);
             }
 
-            if( BP_Better_Messages()->settings['allowUsersRestictNewThreads'] === '1' ){
-                add_filter( 'bp_better_messages_before_new_thread', array( $this, 'disable_start_thread_if_user_restricted' ), 10, 2);
-            }
+            add_filter( 'better_messages_can_send_message', array( $this, 'disable_archived_reply' ), 10, 3);
 
             /*
              * Block, Suspend, Report for BuddyPress integration
              */
-            add_filter('bp_better_messages_can_send_message',         array($this, 'disable_message_for_blocked_user'), 10, 3);
-            #add_filter('bp_better_messages_thread_expanding_buttons', array($this, 'block_user_button'), 20, 5);
+            add_filter('better_messages_can_send_message',         array($this, 'disable_message_for_blocked_user'), 10, 3);
 
-            if( isset(BP_Better_Messages()->settings['restrictNewReplies'])
-                && is_array(BP_Better_Messages()->settings['restrictNewReplies'])
-                && count(BP_Better_Messages()->settings['restrictNewReplies']) > 0
+            if( isset(Better_Messages()->settings['restrictNewReplies'])
+                && is_array(Better_Messages()->settings['restrictNewReplies'])
+                && count(Better_Messages()->settings['restrictNewReplies']) > 0
             ) {
-                add_filter( 'bp_better_messages_can_send_message', array( $this, 'disable_message_for_blocked_restricted_role' ), 10, 3);
+                add_filter( 'better_messages_can_send_message', array( $this, 'disable_message_for_blocked_restricted_role' ), 10, 3);
             }
 
-            if( isset(BP_Better_Messages()->settings['restrictNewThreads'])
-                && is_array(BP_Better_Messages()->settings['restrictNewThreads'])
-                && count(BP_Better_Messages()->settings['restrictNewThreads']) > 0
+            if( isset(Better_Messages()->settings['restrictNewThreads'])
+                && is_array(Better_Messages()->settings['restrictNewThreads'])
+                && count(Better_Messages()->settings['restrictNewThreads']) > 0
             ) {
-                add_action( 'bp_better_messages_before_new_thread', array( $this, 'disable_thread_for_blocked_restricted_role' ), 10, 2);
+                add_action( 'better_messages_before_new_thread', array( $this, 'disable_thread_for_blocked_restricted_role' ), 10, 2);
 
-                if( BP_Better_Messages()->settings['restrictNewThreadsRemoveNewThreadButton'] === '1' ){
+                if( Better_Messages()->settings['restrictNewThreadsRemoveNewThreadButton'] === '1' ){
                     $this->disable_new_thread_button_if_needed();
                 }
             }
 
-            if( isset(BP_Better_Messages()->settings['restrictViewMessages'])
-                && is_array(BP_Better_Messages()->settings['restrictViewMessages'])
-                && count(BP_Better_Messages()->settings['restrictViewMessages']) > 0
+            if( isset(Better_Messages()->settings['restrictViewMessages'])
+                && is_array(Better_Messages()->settings['restrictViewMessages'])
+                && count(Better_Messages()->settings['restrictViewMessages']) > 0
             ) {
                 add_filter( 'bp_better_messages_after_format_message', array( $this, 'hide_message_for_restricted_role' ), 10, 4 );
                 add_filter( 'bp_better_messages_fast', array( $this, 'disable_fast_mode' ), 10, 1 );
             }
 
-            if( isset(BP_Better_Messages()->settings['restrictRoleBlock'])
-                && is_array(BP_Better_Messages()->settings['restrictRoleBlock'])
-                && count(BP_Better_Messages()->settings['restrictRoleBlock']) > 0
+            if(
+                Better_Messages()->settings['restrictRoleType'] === 'allow' &&
+                isset(Better_Messages()->settings['restrictRoleBlock'])
+                && is_array(Better_Messages()->settings['restrictRoleBlock'])
+                && count(Better_Messages()->settings['restrictRoleBlock']) > 0
+                && ! current_user_can('manage_options')
             ) {
-                add_filter( 'bp_better_messages_can_send_message',  array( $this, 'disable_replied_role_to_role_block' ), 10, 3);
-                add_filter( 'bp_better_messages_before_new_thread', array( $this, 'disable_start_thread_role_to_role_block' ), 10, 2);
+                add_filter( 'better_messages_can_send_message',          array( $this, 'disable_replied_role_to_role_block' ), 10, 3 );
+                add_filter( 'better_messages_before_new_thread',         array( $this, 'disable_start_thread_role_to_role_block' ), 10, 2 );
+                add_filter( 'better_messages_search_user_sql_condition', array( $this, 'role_to_role_block_search_user_sql_condition'), 10, 4 );
             }
 
 
-            if( BP_Better_Messages()->settings['singleThreadMode'] == '1' ) {
-                add_action( 'bp_better_messages_before_new_thread', array( $this, 'disable_start_thread_if_thread_exist' ), 10, 2 );
+            if(  Better_Messages()->settings['restrictRoleType'] === 'disallow' && ! current_user_can('manage_options') ){
+                add_filter( 'better_messages_can_send_message',          array( $this, 'disable_replied_role_to_role_allow' ), 10, 3 );
+                add_filter( 'better_messages_before_new_thread',         array( $this, 'disable_start_thread_role_to_role_allow' ), 10, 2 );
+                add_filter( 'better_messages_search_user_sql_condition', array( $this, 'role_to_role_allow_search_user_sql_condition'), 10, 4 );
+
+                if( Better_Messages()->settings['restrictNewThreadsRemoveNewThreadButton'] === '1' ){
+                    $this->disable_new_thread_button_if_disallowed();
+                }
             }
 
-            if( BP_Better_Messages()->settings['disableGroupThreads'] == '1' ) {
-                add_action( 'bp_better_messages_before_new_thread', array( $this, 'disable_group_threads' ), 10, 2 );
+            if( Better_Messages()->settings['singleThreadMode'] == '1' ) {
+                add_action( 'better_messages_before_new_thread', array( $this, 'disable_start_thread_if_thread_exist' ), 10, 2 );
             }
 
-            if( BP_Better_Messages()->settings['mechanism'] == 'websocket' && BP_Better_Messages()->settings['messagesStatus'] == '0'){
+            if( Better_Messages()->settings['disableGroupThreads'] == '1' ) {
+                add_action( 'better_messages_before_new_thread', array( $this, 'disable_group_threads' ), 10, 2 );
+            }
+
+            if( Better_Messages()->settings['mechanism'] == 'websocket' && Better_Messages()->settings['messagesStatus'] == '0'){
                 add_action( 'wp_head', array( $this, 'disableStatuses'), 1 );
                 add_action( 'bm_app_head', array( $this, 'disableStatuses' ) );
             }
 
             add_action( 'template_redirect', array( $this, 'update_last_activity' ) );
-
-            // I have 0 idea why this fixes messages link when using Youzer plugin
-            add_action( 'init', array( $this, 'fix_youzer' ) );
-
-            add_action( 'bp_screens', array( $this, 'fix_404' ) );
 
             /*
              * BuddyBoss trying to fix
@@ -141,19 +136,14 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             */
             add_action('wp_head', array( $this, 'beehive_theme_integration' ), 100 );
             add_action('wp_head', array( $this, 'max_height_css' ), 100 );
-
-            add_action( 'bp_core_user_updated_last_activity', array( $this, 'override_last_activity_2' ), 10, 2 );
             add_filter( 'update_user_metadata', array( $this, 'override_last_activity' ), 1, 5 );
-
-            add_action( 'wp_head', array( $this, 'css_customizations' ) );
-            add_action( 'bm_app_head', array( $this, 'css_customizations' ) );
 
             /**
              * PMPRO Access
              */
             if( defined('PMPROBP_DIR') && function_exists('pmpro_bp_user_can') ){
-                add_action( 'bp_better_messages_before_new_thread', array( $this, 'disable_thread_for_pmpro_restricted_role' ), 10, 2);
-                add_filter( 'bp_better_messages_can_send_message', array( $this, 'disable_messages_for_pmpro_restricted_role' ), 10, 3);
+                add_action( 'better_messages_before_new_thread', array( $this, 'disable_thread_for_pmpro_restricted_role' ), 10, 2);
+                add_filter( 'better_messages_can_send_message', array( $this, 'disable_messages_for_pmpro_restricted_role' ), 10, 3);
             }
 
 
@@ -161,7 +151,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
             add_filter( 'bp_messages_allowed_tags', array($this, 'allow_additional_tags'), 10, 1 );
 
-            add_filter( 'bp_better_messages_can_send_message', array( $this, 'disable_message_to_deleted_users' ), 10, 3);
+            add_filter( 'better_messages_can_send_message', array( $this, 'disable_message_to_deleted_users' ), 10, 3);
 
             /**
              * https://wordpress.org/plugins/asgaros-forum/
@@ -181,37 +171,12 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
              * BBPress
              */
             if( class_exists('bbPress') ){
-                if( BP_Better_Messages()->settings['bbPressAuthorDetailsLink'] === '1' ) {
+                if( Better_Messages()->settings['bbPressAuthorDetailsLink'] === '1' ) {
                     add_action('bbp_theme_after_reply_author_details', array($this, 'pm_link_bbpress'));
                 }
-                #add_action( 'bbp_template_after_user_details_menu_items', array( $this, 'show_in_bbpress_profile' ) );
             }
 
-            /**
-             * BP_Verified_Member
-             */
-            if( class_exists('BP_Verified_Member') ){
-                add_filter('bp_better_messages_full_chat_username', array( $this, 'verified_member_badge' ), 10, 3 );
-                add_filter('bp_better_messages_mini_chat_username', array( $this, 'verified_member_badge' ), 10, 3 );
-                add_filter('bp_better_messages_thread_displayname', array( $this, 'verified_member_badge' ), 10, 3 );
-            }
-
-            if ( class_exists( 'myCRED_BP_Charge_Messaging' ) ){
-                add_filter( 'bp_better_messages_can_send_message',  array( $this, 'mycred_bp_charge_message'), 10, 3);
-                add_action( 'messages_message_sent',                array( $this, 'mycred_bp_charge_for_message' ) );
-                add_action( 'bp_better_messages_before_new_thread', array( $this, 'mycred_bp_charge_for_new_thread' ), 10, 2 );
-            }
-
-            if ( class_exists( 'myCRED_Core' ) ){
-                add_filter( 'bp_better_messages_can_send_message',  array( $this, 'mycred_core_charge_message'), 10, 3);
-                add_action( 'messages_message_sent',                array( $this, 'mycred_core_charge_for_message' ) );
-                add_action( 'bp_better_messages_new_thread_created', array( $this, 'mycred_core_charge_new_thread_created'), 10, 2 );
-                add_action( 'bp_better_messages_before_new_thread', array( $this, 'mycred_core_charge_for_new_thread' ), 10, 2 );
-            }
-
-            if( BP_Better_Messages()->settings['allowMuteThreads'] === '1' ) {
-                add_filter('bp_better_messages_thread_expanding_buttons', array($this, 'mute_thread_button'), 10, 5);
-
+            if( Better_Messages()->settings['allowMuteThreads'] === '1' ) {
                 /**
                  * Remove standard Email & Notifications
                  */
@@ -219,130 +184,330 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
                 add_action('bp_notification_after_save', array( $this, 'mute_thread_delete_notification'), 10, 1 );
             }
 
-            if( BP_Better_Messages()->settings['rateLimitNewThread'] > 0 ){
-                add_action( 'bp_better_messages_before_new_thread',  array( $this, 'new_thread_rate_limit' ), 10, 2 );
+            if( Better_Messages()->settings['rateLimitNewThread'] > 0 ){
+                add_action( 'better_messages_before_new_thread',  array( $this, 'new_thread_rate_limit' ), 10, 2 );
                 add_action( 'bp_better_messages_new_thread_created', array( $this, 'new_thread_record_last_thread_time' ), 10, 2 );
             }
 
-            add_action( 'bp_better_messages_before_message_send',  array( $this, 'new_replies_rate_limit' ), 10, 2 );
-            add_filter( 'bp_better_messages_can_send_message', array( $this, 'disable_message_for_new_replies_rate_limited' ), 10, 3 );
+            add_action( 'better_messages_before_message_send',  array( $this, 'new_replies_rate_limit' ), 10, 2 );
+            add_filter( 'better_messages_can_send_message', array( $this, 'disable_message_for_new_replies_rate_limited' ), 10, 3 );
 
-            add_filter( 'bp_better_messages_thread_expanding_buttons', array( $this, 'group_thread_buttons' ), 10, 5 );
-
-            if( BP_Better_Messages()->settings['enableReplies'] === '1' ) {
+            if( Better_Messages()->settings['enableReplies'] === '1' ) {
                 add_filter('bp_better_messages_after_format_message', array($this, 'reply_message_formatting'), 101, 4);
             }
 
-            if( ! empty( BP_Better_Messages()->settings['badWordsList'] ) ){
-                add_action( 'bp_better_messages_before_new_thread',  array( $this, 'disable_new_thread_with_bad_word' ), 10, 2 );
-                add_filter( 'bp_better_messages_before_message_send', array( $this, 'disable_reply_with_bad_word' ), 10, 2 );
+            if( ! empty( Better_Messages()->settings['badWordsList'] ) ){
+                add_action( 'better_messages_before_new_thread',  array( $this, 'disable_new_thread_with_bad_word' ), 10, 2 );
+                add_action( 'better_messages_before_message_send', array( $this, 'disable_reply_with_bad_word' ), 10, 2 );
             }
 
-            add_filter('bp_better_messages_thread_expanding_buttons', array($this, 'delete_thread_button'), 11, 5);
-            add_filter('bp_better_messages_thread_expanding_buttons', array($this, 'clear_thread_button'), 10, 5);
-
-            if( class_exists('WooCommerce') && BP_Better_Messages()->settings['chatPage'] === 'woocommerce' ) {
+            if( class_exists('WooCommerce') && Better_Messages()->settings['chatPage'] === 'woocommerce' ) {
                 add_action( 'init', array( $this, 'woocommerce_add_messages_endpoint' ) );
                 add_filter( 'query_vars', array( $this, 'woocommerce_messages_query_vars' ), 0 );
 
-                $slug = BP_Better_Messages()->settings['bpProfileSlug'];
+                $slug = Better_Messages()->settings['bpProfileSlug'];
                 add_filter( 'woocommerce_account_menu_items', array( $this, 'woocommerce_add_messages_link_my_account' ) );
                 add_action( 'woocommerce_account_' . $slug . '_endpoint', array( $this, 'woocommerce_messages_content' ) );
             }
 
-            /**
-             * Youzify button
-             */
-            add_filter( 'youzify_get_send_message_button', array( $this, 'modify_youzify_button' ) );
-
-            /**
-             * Smart caching hooks
-             */
-            add_action( 'messages_message_sent', array( $this, 'on_message_sent' ), 1000 );
-            add_action( 'profile_update', array( $this, 'on_user_update' ), 1000, 2 );
-            add_action( 'bp_better_chat_settings_updated', array( $this, 'settings_updated' ), 1000, 1 );
-
-            add_action('bp_better_messages_thread_pre_header', array( $this, 'full_screen_button' ), 10, 4);
-
             if( defined('ultimatemember_version') ){
-                require_once BP_Better_Messages()->path . 'addons/ultimate-member.php';
-                BP_Better_Messages_Ultimate_Member::instance();
+                require_once Better_Messages()->path . 'addons/ultimate-member.php';
+                Better_Messages_Ultimate_Member::instance();
             }
 
-            if( BP_Better_Messages()->settings['allowUsersBlock'] === '1' ) {
-                require_once BP_Better_Messages()->path . 'addons/users-block.php';
-                BP_Better_Messages_Block_Users::instance();
+            if( Better_Messages()->settings['allowUsersBlock'] === '1' ) {
+                require_once Better_Messages()->path . 'addons/users-block.php';
+                Better_Messages_Block_Users::instance();
             }
 
-            if( BP_Better_Messages()->settings['enableReactions'] === '1' ) {
-                BP_Better_Messages_Reactions::instance();
+            if( Better_Messages()->settings['enableReactions'] === '1' ) {
+                Better_Messages_Reactions::instance();
             }
 
-            #if( BP_Better_Messages()->settings['enablePinnedMessage'] === '1' ) {
-                #require_once BP_Better_Messages()->path . 'addons/pinned-message.php';
-                #BP_Better_Messages_Pinned_Message::instance();
-            #}
+            if( Better_Messages()->settings['pinnedThreads'] === '1' ) {
+                require_once Better_Messages()->path . 'addons/pinned-conversations.php';
+                Better_Messages_Pinned_Conversations::instance();
+            }
+
+
+            if ( class_exists( 'myCRED_Core' ) ){
+                require_once Better_Messages()->path . 'addons/mycred.php';
+                Better_Messages_MyCred::instance();
+            }
+
+            if ( class_exists( 'GamiPress' ) ) {
+                require_once Better_Messages()->path . 'addons/gamipress.php';
+                Better_Messages_GamiPress::instance();
+            }
+
+            if( Better_Messages()->settings['pinnedMessages'] === '1' ) {
+                require_once Better_Messages()->path . 'addons/pinned-message.php';
+                Better_Messages_Pinned_Message::instance();
+            }
 
             if( class_exists( 'PeepSo' ) ) {
-                require_once BP_Better_Messages()->path . 'addons/peepso.php';
-                BP_Better_Messages_Peepso::instance();
+                require_once Better_Messages()->path . 'addons/peepso.php';
+                Better_Messages_Peepso::instance();
+            }
+
+            if( class_exists('WP_User_Manager') ){
+                require_once Better_Messages()->path . 'addons/wp-user-manager.php';
+                Better_Messages_WP_User_Manager::instance();
+            }
+
+            if( class_exists('WP_Job_Manager') ){
+                require_once Better_Messages()->path . 'addons/wp-job-manager.php';
+                Better_Messages_WP_Job_Manager::instance();
+            }
+
+            if( defined('PROGRID_PLUGIN_VERSION') ){
+                require_once Better_Messages()->path . 'addons/profile-grid.php';
+                Better_Messages_Profile_Grid::instance();
+            }
+
+            if( defined('USERSWP_VERSION') ){
+                require_once Better_Messages()->path . 'addons/userswp.php';
+                Better_Messages_UsersWP::instance();
+            }
+
+            if( defined('WPFORO_VERSION') ){
+                require_once Better_Messages()->path . 'addons/wpforo.php';
+                Better_Messages_wpForo::instance();
+            }
+
+            if( class_exists( 'WooCommerce' ) ){
+                require_once Better_Messages()->path . 'addons/woocommerce.php';
+                Better_Messages_WooCommerce::instance();
+            }
+
+            if( class_exists( 'WooCommerce' ) && class_exists('WeDevs_Dokan') ){
+                require_once Better_Messages()->path . 'addons/dokan.php';
+                Better_Messages_Dokan::instance();
+            }
+
+            if( defined('MVX_PLUGIN_VERSION') ){
+                require_once Better_Messages()->path . 'addons/multi-vendor-x.php';
+                Better_Messages_MultiVendorX::instance();
+            }
+
+            if( function_exists('hivepress') ){
+                require_once Better_Messages()->path . 'addons/hivepress.php';
+                Better_Messages_HivePress::instance();
             }
 
             add_action('init', array( $this, 'flush_rewrite_rules' ) );
 
-            if( defined('AUTOPTIMIZE_PLUGIN_VERSION') ) {
-                add_filter('autoptimize_filter_js_exclude', array($this, 'autoptimize_filter_js_exclude'), 10, 1);
+            add_action( 'better_messages_thread_updated', array( $this, 'thread_updated' ), 10, 1 );
+
+            if( function_exists('buddypress') && apply_filters( 'better_messages_replace_buddypress', true ) ) {
+                require_once Better_Messages()->path . 'addons/buddypress.php';
+                Better_Messages_BuddyPress::instance();
             }
 
-            add_action('bp_better_messages_thread_pre_header', array( $this, 'participants_counter' ), 10, 4);
-
-
-            if( defined('BP_PLATFORM_VERSION') ) {
-                require_once BP_Better_Messages()->path . 'addons/buddyboss.php';
+            if( defined('BP_PLATFORM_VERSION') && apply_filters( 'better_messages_replace_buddyboss', true ) ) {
+                require_once Better_Messages()->path . 'addons/buddyboss.php';
                 Better_Messages_BuddyBoss::instance();
             }
 
+            if( defined('ONESIGNAL_PLUGIN_URL') ) {
+                require_once Better_Messages()->path . 'addons/onesignal.php';
+                Better_Messages_OneSignal::instance();
+            }
+
             add_action('template_redirect', array( $this, 'redirect_to_messages') );
+
+            if( Better_Messages()->settings['redirectUnlogged'] === '1' ){
+                add_filter( 'template_redirect', array( $this, 'redirect_unlogged') );
+            }
+
+            if( Better_Messages()->settings['enableReplies'] === '1' ){
+                add_filter( 'better_messages_rest_message_meta', array( $this, 'reply_message_meta'), 10, 4 );
+            }
+
+            if( function_exists('jet_engine') ){
+                require_once Better_Messages()->path . 'addons/jet-engine.php';
+                Better_Messages_Jet_Engine::instance();
+            }
+
+            add_filter('bp_better_messages_script_variable', array( $this, 'script_variables'), 10, 1 );
+
+            add_filter( 'better_messages_message_content_before_save', 'bp_messages_filter_kses', 1 );
+
+            add_action( 'deleted_user', array( $this, 'wp_on_deleted_user' ), 10, 3 );
+            add_action( 'better_messages_on_deleted_user', array( $this, 'bm_on_deleted_user'), 10, 1 );
+
+            add_filter('bp_better_messages_after_format_message', array($this, 'system_message_formatting'), 101, 4);
+        }
+
+        public function system_message_formatting( $message, $message_id, $context, $user_id )
+        {
+            if( $message !== '<!-- BM-SYSTEM-MESSAGE -->' ) return $message;
+
+            $message = 'User iphone joined';
+            return $message;
+        }
+        public function wp_on_deleted_user( $user_id, $reassign, $user ){
+            if( Better_Messages()->settings['deleteMessagesOnUserDelete'] === '1' && ! wp_get_scheduled_event( 'better_messages_on_deleted_user', [ $user_id ] ) ){
+                wp_schedule_single_event( time(), 'better_messages_on_deleted_user', [ $user_id ] );
+            }
+        }
+
+        public function bm_on_deleted_user( $user_id ){
+            global $wpdb;
+            ignore_user_abort(true);
+            set_time_limit(0);
+
+            $messages = $wpdb->get_results( $wpdb->prepare("SELECT id, thread_id FROM `" . bm_get_table('messages') . "` WHERE `sender_id` = %d", $user_id) );
+
+            $thread_ids = [];
+
+            if( count( $messages ) > 0 ) {
+                foreach ($messages as $message) {
+                    Better_Messages()->functions->delete_message($message->id, $message->thread_id, false, 'replace');
+                    $thread_ids[] = $message->thread_id;
+                }
+
+                $thread_ids = array_unique($thread_ids);
+
+                foreach ($thread_ids as $thread_id) {
+                    do_action('better_messages_thread_updated', $thread_id);
+                }
+            }
+        }
+
+        public function update_db_if_needed(){
+            if( current_user_can('manage_options') ) {
+                Better_Messages_Rest_Api_DB_Migrate()->install_tables();
+                Better_Messages_Rest_Api_DB_Migrate()->migrations();
+            }
+        }
+
+        public function css_customizations(){
+            $rules = [];
+
+            if( ! empty( BP_Better_Messages()->settings['mobilePopupLocationBottom'] ) && BP_Better_Messages()->settings['mobilePopupLocationBottom'] !== 20 ){
+                $bottom  = (int) BP_Better_Messages()->settings['mobilePopupLocationBottom'];
+                $rules[] = '#bp-better-messages-mini-mobile-open{bottom:' . $bottom . 'px!important}';
+            }
+
+            ob_start();
+
+            if( count( $rules ) > 0 ) {
+                echo implode('', $rules);
+            }
+
+            return ob_get_clean();
+        }
+
+        public function script_variables( $script_variables ){
+            $user_id = Better_Messages()->functions->get_current_user_id();
+            $roles = Better_Messages()->functions->get_user_roles( $user_id );
+
+            if( isset($script_variables['miniMessages']) && $script_variables['miniMessages'] === '1' ){
+                $restricted_roles = Better_Messages()->settings['restrictViewMiniThreads'];
+                $is_restricted = false;
+
+                if( count( $restricted_roles ) > 0 ) {
+                    foreach( $restricted_roles as $restricted_role ){
+                        if( in_array( $restricted_role, $roles ) ){
+                            $is_restricted = true;
+                        }
+                    }
+                }
+
+                if( $is_restricted ) {
+                    $script_variables['miniMessages'] = '0';
+                }
+            }
+
+            if( isset($script_variables['miniFriends']) && $script_variables['miniFriends'] === '1' ){
+                $restricted_roles = Better_Messages()->settings['restrictViewMiniFriends'];
+                $is_restricted = false;
+
+                if( count( $restricted_roles ) > 0 ) {
+                    foreach( $restricted_roles as $restricted_role ){
+                        if( in_array( $restricted_role, $roles ) ){
+                            $is_restricted = true;
+                        }
+                    }
+                }
+
+                if( $is_restricted ) {
+                    $script_variables['miniFriends'] = '0';
+                }
+            }
+
+            if( isset($script_variables['miniGroups']) && $script_variables['miniGroups'] === '1' ){
+                $restricted_roles = Better_Messages()->settings['restrictViewMiniGroups'];
+                $is_restricted = false;
+
+                if( count( $restricted_roles ) > 0 ) {
+                    foreach( $restricted_roles as $restricted_role ){
+                        if( in_array( $restricted_role, $roles ) ){
+                            $is_restricted = true;
+                        }
+                    }
+                }
+
+                if( $is_restricted ) {
+                    $script_variables['miniGroups'] = '0';
+                }
+            }
+
+            return $script_variables;
+        }
+
+        public function reply_message_meta( $meta, $message_id, $thread_id, $content ){
+            $reply_to = Better_Messages()->functions->get_message_meta( $message_id, 'reply_to', true );
+
+            if( $reply_to ){
+                $meta['replyTo'] = (int) $reply_to;
+            }
+
+            return $meta;
         }
 
         public function redirect_to_messages(){
-            if( isset($_GET['bm-redirect-to-messages']) && is_user_logged_in() ) {
-                $link = BP_Better_Messages()->functions->get_link();
-                if( isset( $_GET['thread-id'] ) ){
-                    $link = add_query_arg( ['thread_id' => intval( $_GET['thread-id'] ) ], $link );
-                }
+            if( isset( $_GET['bm-redirect-to-messages'] ) ) {
+                if(  is_user_logged_in() ) {
+                    $link = Better_Messages()->functions->get_user_messages_url(get_current_user_id());
 
-                wp_redirect( $link );
-                exit;
-            }
-        }
+                    if ( isset( $_GET['thread-id'] ) ) {
+                        $link = Better_Messages()->functions->get_user_messages_url(get_current_user_id(), intval($_GET['thread-id']));
+                    }
 
-        public function participants_counter( $thread_id, $participants, $is_mini, $type = 'thread' ){
-            if( $is_mini ) return false;
-            if( $type !== 'thread' ) return false;
+                    wp_redirect($link);
 
-            $showParticipants = false;
-
-            if( $participants['count'] > 2 ) {
-                $showParticipants = true;
-            } else {
-                if( current_user_can('manage_options') && ! isset( $participants['users'][ get_current_user_id() ] ) ){
-                    $showParticipants = true;
+                    exit;
                 }
             }
+        }
 
-            if( $showParticipants ) {
-                echo ' <a href="#" class="participants" title="' . __('Participants', 'bp-better-messages') . '"><i class="fas fa-users"></i> ' . $participants['count'] . '</a>';
+        public function redirect_unlogged()
+        {
+            if( Better_Messages()->guests->guest_access_enabled() ) return;
+
+            $page_id = Better_Messages()->settings['chatPage'];
+
+            if( is_numeric( $page_id ) && (int) $page_id > 0 ) {
+                if ( ! is_user_logged_in() && is_page( $page_id ) ) {
+                    $link = add_query_arg('redirect', urlencode( get_permalink($page_id) ), apply_filters( 'better_messages_login_url', wp_login_url( add_query_arg([]) ) ) );
+                    wp_redirect( $link );
+                    exit;
+                }
             }
         }
 
-        public function autoptimize_filter_js_exclude( $exclude ){
-            return $exclude . ", bpbm-livekit";
-        }
+        public function thread_updated( $thread_id ){
+            global $wpdb;
 
-        public function modify_youzify_button($args){
-            $args['link_href'] = $this->pm_link();
-            return $args;
+            $wpdb->update( bm_get_table('recipients'),
+                [ 'last_update' => Better_Messages()->functions->get_microtime() ],
+                [ 'thread_id' => $thread_id ],
+                ['%d'], ['%d']
+            );
+
+            Better_Messages()->hooks->clean_thread_cache( $thread_id );
         }
 
         public function flush_rewrite_rules(){
@@ -358,29 +523,95 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             }
         }
 
+        public function role_to_role_allow_search_user_sql_condition( $sql_array, $user_ids, $search, $user_id )
+        {
+            global $wpdb;
+
+            $restrict_to = Better_Messages()->functions->get_restrict_to_roles( $user_id );
+
+            if( count( $restrict_to ) > 0 ){
+                $roles = array_keys( $restrict_to );
+
+                $arguments = [];
+
+                foreach( $roles as $role ){
+                    $arguments[] = $wpdb->prepare('%s', $role );
+                }
+
+                $sql = "AND `ID` IN(SELECT DISTINCT(user_id) FROM `" . bm_get_table('roles')  . "` WHERE role IN (". implode(',', $arguments ) .") )";
+
+                $sql_array[] = $sql;
+            } else {
+                $sql_array[] = "AND `ID` IS NULL";
+            }
+
+            return $sql_array;
+        }
+
+        public function role_to_role_block_search_user_sql_condition( $sql_array, $user_ids, $search, $user_id ){
+            global $wpdb;
+
+            $restrict_to = Better_Messages()->functions->get_restrict_to_roles( $user_id );
+
+            if( count( $restrict_to ) > 0 ){
+                $roles = array_keys( $restrict_to );
+
+                $arguments = [];
+
+                foreach( $roles as $role ){
+                    $arguments[] = $wpdb->prepare('%s', $role );
+                }
+
+                $sql = "AND `ID` NOT IN(SELECT DISTINCT(user_id) FROM `" . bm_get_table('roles')  . "` WHERE role IN (". implode(',', $arguments ) .") )";
+
+                $sql_array[] = $sql;
+            }
+
+            return $sql_array;
+        }
+
+        public function disable_start_thread_role_to_role_allow(&$args, &$errors){
+            $recipients = $args['recipients'];
+            if( ! is_array( $recipients ) ) return false;
+            if( count($recipients) === 0 ) return false;
+
+            $restrict_to = Better_Messages()->functions->get_restrict_to_roles( get_current_user_id() );
+
+            $is_restricted = true;
+            $restricted_message = Better_Messages()->settings['restrictRoleMessage'];
+
+            if( count( $restrict_to ) > 0 ) {
+                foreach ($recipients as $recipient) {
+                    $recipient_roles = Better_Messages()->functions->get_user_roles( $recipient );
+
+                    foreach( $recipient_roles as $recipient_role ){
+                        if( isset( $restrict_to[$recipient_role] ) ){
+                            $is_restricted = false;
+                            $restricted_message = $restrict_to[$recipient_role];
+                        }
+                    }
+                }
+            }
+
+            if( $is_restricted ) {
+                $errors[] = $restricted_message;
+            }
+
+        }
+
         public function disable_start_thread_role_to_role_block(&$args, &$errors){
             $recipients = $args['recipients'];
             if( ! is_array( $recipients ) ) return false;
             if( count($recipients) === 0 ) return false;
 
-            $restricted_roles = (array) BP_Better_Messages()->settings['restrictRoleBlock'];
-            $user             = wp_get_current_user();
-            $user_roles       = (array) $user->roles;
-
-            $restrict_to = [];
-            foreach( $restricted_roles as $restricted_role ){
-                if( in_array($restricted_role['from'], $user_roles) ){
-                    $restrict_to[ $restricted_role['to'] ] = $restricted_role['message'];
-                }
-            }
+            $restrict_to = Better_Messages()->functions->get_restrict_to_roles( get_current_user_id() );
 
             $is_restricted = false;
             $restricted_message = false;
 
             if( count( $restrict_to ) > 0 ) {
                 foreach ($recipients as $recipient) {
-                    $recipient_userdata = get_user_by('slug', $recipient);
-                    $recipient_roles = $recipient_userdata->roles;
+                    $recipient_roles = Better_Messages()->functions->get_user_roles( $recipient );
 
                     foreach( $recipient_roles as $recipient_role ){
                         if( isset( $restrict_to[$recipient_role] ) ){
@@ -398,22 +629,15 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         }
 
         public function disable_replied_role_to_role_block( $allowed, $user_id, $thread_id ){
-            $restricted_roles = (array)  BP_Better_Messages()->settings['restrictRoleBlock'];
-            $user             = wp_get_current_user();
-            $user_roles       = (array) $user->roles;
+            $user_id = Better_Messages()->functions->get_current_user_id();
 
-            $restrict_to = [];
-            foreach( $restricted_roles as $restricted_role ){
-                if( in_array($restricted_role['from'], $user_roles) ){
-                    $restrict_to[ $restricted_role['to'] ] = $restricted_role['message'];
-                }
-            }
+            $restrict_to = Better_Messages()->functions->get_restrict_to_roles( $user_id );
 
             $is_restricted = false;
             $restricted_message = false;
 
             if( count( $restrict_to ) > 0 ){
-                $group_id = BP_Better_Messages()->functions->get_thread_meta( $thread_id, 'group_id');
+                $group_id = Better_Messages()->functions->get_thread_meta( $thread_id, 'group_id');
 
                 /**
                  * Disable restrictions for group threads
@@ -425,20 +649,23 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
                 /**
                  * Disable restrictions for chat threads
                  */
-                $chat_id = BP_Better_Messages()->functions->get_thread_meta( $thread_id, 'chat_id' );
+                $chat_id = Better_Messages()->functions->get_thread_meta( $thread_id, 'chat_id' );
                 if( ! empty( $chat_id ) ) {
                     return $allowed;
                 }
 
-                $recipients = BP_Messages_Thread::get_recipients_for_thread( $thread_id );
+                $recipients = Better_Messages()->functions->get_recipients( $thread_id );
+
+                if( count( $recipients ) > 2 ){
+                    return $allowed;
+                }
 
                 foreach( $recipients as $recipient ){
-                    if( $recipient->user_id === $user->ID ) continue;
+                    if( $recipient->user_id === $user_id ) continue;
 
-                    $recipient_userdata = get_userdata( $recipient->user_id );
-                    if( ! $recipient_userdata ) continue;
+                    if( ! Better_Messages()->functions->is_valid_user_id( $recipient->user_id ) ) continue;
 
-                    $recipient_roles = $recipient_userdata->roles;
+                    $recipient_roles = Better_Messages()->functions->get_user_roles( $recipient->user_id );
 
                     foreach( $recipient_roles as $recipient_role ){
                         if( isset( $restrict_to[$recipient_role] ) ){
@@ -459,85 +686,75 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             return $allowed;
         }
 
-        public function full_screen_button( $thread_id, $participants, $is_mini, $type = 'thread' ){
-            if( $is_mini || ! is_user_logged_in() ) return;
-            $full_screen_enabled = BP_Better_Messages()->settings['desktopFullScreen'] === '1';
-            if( ! $full_screen_enabled ) return;
-            echo '<a href="#" class="bpbm-maximize" title="' . __('Maximize', 'bp-better-messages') . '"><i class="fas fa-expand-alt"></i></a>';
-            echo '<a href="#" class="bpbm-minimize" title="' . __('Minimize', 'bp-better-messages') . '" style="display: none"><i class="fas fa-compress-alt"></i></a>';
+        public function disable_replied_role_to_role_allow( $allowed, $user_id, $thread_id ){
+            $user_id = Better_Messages()->functions->get_current_user_id();
+
+            $restrict_to = Better_Messages()->functions->get_restrict_to_roles( $user_id );
+
+            $is_restricted = true;
+            $restricted_message = Better_Messages()->settings['restrictRoleMessage'];
+
+            $group_id = Better_Messages()->functions->get_thread_meta( $thread_id, 'group_id');
+
+            /**
+             * Disable restrictions for group threads
+             */
+            if( ! empty( $group_id ) ) {
+                return $allowed;
+            }
+
+            /**
+             * Disable restrictions for chat threads
+             */
+            $chat_id = Better_Messages()->functions->get_thread_meta( $thread_id, 'chat_id' );
+            if( ! empty( $chat_id ) ) {
+                return $allowed;
+            }
+
+            $recipients = Better_Messages()->functions->get_recipients( $thread_id );
+
+            if( count( $recipients ) > 2 ){
+                return $allowed;
+            }
+
+            if( count( $restrict_to ) > 0 ){
+
+                foreach( $recipients as $recipient ){
+                    if( $recipient->user_id === $user_id ) continue;
+
+                    if( ! Better_Messages()->functions->is_valid_user_id( $recipient->user_id ) ) continue;
+
+                    $recipient_roles = Better_Messages()->functions->get_user_roles( $recipient->user_id );
+
+                    foreach( $recipient_roles as $recipient_role ){
+                        if( isset( $restrict_to[$recipient_role] ) ){
+                            $is_restricted = false;
+                        }
+                    }
+
+                }
+            }
+
+            if( $is_restricted ) {
+                $allowed = false;
+                global $bp_better_messages_restrict_send_message;
+                $bp_better_messages_restrict_send_message['role_block_restricted'] = $restricted_message;
+            }
+
+            return $allowed;
         }
 
         public function clean_thread_cache( $thread_id ){
-            $cache_enabled = BP_Better_Messages()->settings['smartCache'] === '1';
-
-            if( $cache_enabled ) {
-                global $wpdb;
-                $user_ids = $wpdb->get_col($wpdb->prepare("SELECT user_id FROM " . bpbm_get_table('recipients') . " WHERE thread_id = %d AND is_deleted = 0", $thread_id));
-
-                foreach ($user_ids as $user_id) {
-                    delete_user_meta($user_id, 'bpbm_threads_cache');
-                }
-            }
-
-            wp_cache_delete( 'thread_recipients_' . $thread_id, 'bp_messages' );
-            wp_cache_delete( 'bm_thread_recipients_' . $thread_id, 'bp_messages' );
-        }
-
-        public function settings_updated( $settings ){
-            $cache_enabled = $settings['smartCache'] === '1';
-
-            if( ! $cache_enabled ) {
-                global $wpdb;
-                $wpdb->query("DELETE FROM " . bpbm_get_table('threadsmeta') . " WHERE `meta_key` = 'participants_cache'");
-                $wpdb->query("DELETE FROM " . $wpdb->usermeta . " WHERE `meta_key` = 'bpbm_threads_cache'");
-            }
-
-        }
-
-        public function on_user_update( $user_id, $old_user_data = false ){
-            $cache_enabled = BP_Better_Messages()->settings['smartCache'] === '1';
-
-            if( $cache_enabled ) {
-                global $wpdb;
-
-                $wpdb->query($wpdb->prepare("DELETE FROM " . bpbm_get_table('threadsmeta') . "
-                WHERE `bpbm_threads_id` IN(
-                    SELECT `thread_id` 
-                    FROM " . bpbm_get_table('recipients') . " 
-                    WHERE `user_id` = %d
-                )
-                AND `meta_key` = 'participants_cache'", $user_id));
-            }
-        }
-
-        public function on_message_sent( $message ){
-            $cache_enabled = BP_Better_Messages()->settings['smartCache'] === '1';
-
-            if( $cache_enabled ) {
-                // All recipients
-                $dummy_recipients = array();
-
-                foreach ($message->recipients as $recipient) {
-                    if (is_object($recipient)) {
-                        $dummy_recipients[$recipient->user_id] = $recipient->user_id;
-                    } else {
-                        $dummy_recipients[$recipient] = $recipient;
-                    }
-                }
-
-                $dummy_recipients[$message->sender_id] = $message->sender_id;
-
-                foreach ($dummy_recipients as $recipient) {
-                    delete_user_meta($recipient, 'bpbm_threads_cache');
-                }
-            }
+            wp_cache_delete('thread_' . $thread_id, 'bm_messages');
+            wp_cache_delete('thread_' . $thread_id . '_type', 'bm_messages');
+            wp_cache_delete('bm_thread_recipients_' . $thread_id, 'bm_messages');
         }
 
         public function woocommerce_add_messages_endpoint(){
             $page = get_option('woocommerce_myaccount_page_id');
             $page = get_post($page);
 
-            $slug = BP_Better_Messages()->settings['bpProfileSlug'];
+            $slug = Better_Messages()->settings['bpProfileSlug'];
 
             if( !! $page ) {
                 add_rewrite_endpoint($slug, EP_ROOT | EP_PAGES);
@@ -545,17 +762,17 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         }
 
         public function woocommerce_messages_query_vars( $vars ){
-            $slug = BP_Better_Messages()->settings['bpProfileSlug'];
+            $slug = Better_Messages()->settings['bpProfileSlug'];
             $vars[] = $slug;
             return $vars;
         }
 
         public function woocommerce_add_messages_link_my_account( $items ){
-            $slug = BP_Better_Messages()->settings['bpProfileSlug'];
+            $slug = Better_Messages()->settings['bpProfileSlug'];
             $label = __('Messages', 'bp-better-messages');
 
             if( isset( $items['customer-logout']) ) {
-                $items = BP_Better_Messages()->functions->array_insert_before('customer-logout', $items, $slug, $label);
+                $items = Better_Messages()->functions->array_insert_before('customer-logout', $items, $slug, $label);
             } else {
                 $items['bp-messages'] = $label;
             }
@@ -564,7 +781,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         }
 
         public function woocommerce_messages_content(){
-            echo BP_Better_Messages()->functions->get_page( true );
+            echo Better_Messages()->functions->get_page( true );
         }
 
         public function reply_message_formatting( $message, $message_id, $context, $user_id ){
@@ -572,20 +789,20 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             $is_reply = strpos( $message, '<!-- BPBM REPLY -->' ) !== false;
             if( ! $is_reply ) return $message;
 
-            $reply_message_id = (int) bp_messages_get_meta( $message_id, 'reply_to_message_id', true );
+            $reply_message_id = (int) Better_Messages()->functions->get_message_meta( $message_id, 'reply_to_message_id', true );
 
             if( ! $reply_message_id ) return $message;
 
             global $wpdb;
-            $reply_message = $wpdb->get_row($wpdb->prepare("SELECT sender_id, message FROM " . bpbm_get_table('messages') . " WHERE `id` = %d", $reply_message_id));
+            $reply_message = $wpdb->get_row($wpdb->prepare("SELECT sender_id, message FROM " . bm_get_table('messages') . " WHERE `id` = %d", $reply_message_id));
             if( ! $reply_message ) return $message;
 
             $sender_id       = $reply_message->sender_id;
             $message_content = str_replace('<!-- BPBM REPLY -->', '', $reply_message->message);
 
-            #remove_filter( 'bp_better_messages_after_format_message', array( BP_Better_Messages()->urls, 'nice_links' ), 100 );
-            $message_content = BP_Better_Messages()->functions->format_message($message_content, $reply_message_id, 'stack', $user_id);
-            #add_filter( 'bp_better_messages_after_format_message', array( BP_Better_Messages()->urls, 'nice_links' ), 100, 4 );
+            #remove_filter( 'bp_better_messages_after_format_message', array( Better_Messages()->urls, 'nice_links' ), 100 );
+            $message_content = Better_Messages()->functions->format_message($message_content, $reply_message_id, 'stack', $user_id);
+            #add_filter( 'bp_better_messages_after_format_message', array( Better_Messages()->urls, 'nice_links' ), 100, 4 );
 
             $sender = get_userdata( $sender_id );
             if( ! $sender ) {
@@ -604,17 +821,20 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         }
 
         public function new_thread_record_last_thread_time($sent, $bpbm_last_message_id){
-            $user_id = get_current_user_id();
-            update_user_meta( $user_id, 'bpbm_last_thread_created', time() );
+            $user_id = Better_Messages()->functions->get_current_user_id();
+            Better_Messages()->functions->update_user_meta( $user_id, 'bpbm_last_thread_created', time() );
         }
 
         public function new_replies_rate_limit( &$args, &$errors ){
             global $wpdb;
-            $sender_id = (isset($args['sender_id'])) ? $args['sender_id'] : bp_loggedin_user_id();
-            $rate_limit_reply = (array) BP_Better_Messages()->settings['rateLimitReply'];
+            $sender_id = (isset($args['sender_id'])) ? $args['sender_id'] : Better_Messages()->functions->get_current_user_id();
+            $rate_limit_reply = (array) Better_Messages()->settings['rateLimitReply'];
 
-            $sender           = get_userdata( $sender_id );
-            $user_roles       = (array) $sender->roles;
+            $user_roles = Better_Messages()->functions->get_user_roles( $sender_id );
+
+            if( count( $user_roles ) === 0 ){
+                return;
+            }
 
             foreach( $user_roles as $user_role ){
 
@@ -639,13 +859,13 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
                     $count = $wpdb->get_var($wpdb->prepare( "
                         SELECT COUNT(*)
-                        FROM " . bpbm_get_table('messages') . "
+                        FROM " . bm_get_table('messages') . "
                         WHERE `sender_id`  = %d
                         AND   `date_sent`  > %s
-                    ", $sender->ID, $datetime ));
+                    ", $sender_id, $datetime ));
 
                     if( $count >= $value ){
-                        $errors['restrictRateLimitReply'] = BP_Better_Messages()->settings['rateLimitReplyMessage'];
+                        $errors['restrictRateLimitReply'] = Better_Messages()->settings['rateLimitReplyMessage'];
                         break;
                     }
                 }
@@ -654,55 +874,55 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         }
 
         public function disable_new_thread_with_bad_word( &$args, &$errors ){
-            $user_id = get_current_user_id();
-
-            $words_list = array_map('trim', explode("\n", BP_Better_Messages()->settings['badWordsList']));
+            $words_list = array_map('trim', explode("\n", Better_Messages()->settings['badWordsList']));
 
             $contains_word = false;
 
-            $message = strip_tags($args['content']);
+            if( isset( $args['content'] ) ) {
+                $message = strip_tags($args['content']);
 
-            foreach($words_list as $word) {
-                if (stripos($message, $word) !== false) {
-                    $contains_word = true;
-                    break;
+                foreach ($words_list as $word) {
+                    if ( preg_match('/\b' . $word . '\b/i', $message ) ) {
+                        $contains_word = true;
+                        break;
+                    }
                 }
             }
 
             if( $contains_word ) {
-                $errors['restrictBadWord'] = BP_Better_Messages()->settings['restrictBadWordsList'];
+                $errors['restrictBadWord'] = Better_Messages()->settings['restrictBadWordsList'];
             }
         }
 
         public function disable_reply_with_bad_word( &$args, &$errors ){
-            $words_list = array_map('trim', explode("\n", BP_Better_Messages()->settings['badWordsList']));
+            $words_list = array_map('trim', explode("\n", Better_Messages()->settings['badWordsList']));
 
             $contains_word = false;
 
             $message = strip_tags($args['content']);
 
-            foreach($words_list as $word) {
-                if (stripos($message, $word) !== false) {
+            foreach ($words_list as $word) {
+                if ( preg_match('/\b' . $word . '\b/i', $message ) ) {
                     $contains_word = true;
                     break;
                 }
             }
 
             if( $contains_word ) {
-                $errors['restrictBadWord'] = BP_Better_Messages()->settings['restrictBadWordsList'];
+                $errors['restrictBadWord'] = Better_Messages()->settings['restrictBadWordsList'];
             }
         }
 
         public function disable_message_for_new_replies_rate_limited( $allowed, $user_id, $thread_id ){
             global $wpdb;
-            $user             = get_userdata($user_id);
 
-            if( ! $user ) {
+            if( ! Better_Messages()->functions->is_valid_user_id($user_id) ) {
                 return $allowed;
             }
 
-            $rate_limit_reply = (array) BP_Better_Messages()->settings['rateLimitReply'];
-            $user_roles       = (array) $user->roles;
+            $rate_limit_reply = (array) Better_Messages()->settings['rateLimitReply'];
+
+            $user_roles       = Better_Messages()->functions->get_user_roles( $user_id );
 
             $is_restricted = false;
             foreach( $user_roles as $user_role ){
@@ -728,10 +948,10 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
                     $count = $wpdb->get_var($wpdb->prepare( "
                         SELECT COUNT(*)
-                        FROM " . bpbm_get_table('messages') . "
+                        FROM " . bm_get_table('messages') . "
                         WHERE `sender_id`  = %d
                         AND   `date_sent`  > %s
-                    ", $user->ID, $datetime ));
+                    ", $user_id, $datetime ));
 
                     if( $count >= $value ){
                         $is_restricted = true;
@@ -743,7 +963,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             if( $is_restricted ) {
                 $allowed = false;
                 global $bp_better_messages_restrict_send_message;
-                $bp_better_messages_restrict_send_message['restrictRateLimitReply'] = BP_Better_Messages()->settings['rateLimitReplyMessage'];
+                $bp_better_messages_restrict_send_message['restrictRateLimitReply'] = Better_Messages()->settings['rateLimitReplyMessage'];
             }
             return $allowed;
         }
@@ -751,16 +971,16 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         public function new_thread_rate_limit( &$args, &$errors ){
             if( current_user_can('manage_options' ) ) return false;
 
-            $user_id = get_current_user_id();
+            $user_id = Better_Messages()->functions->get_current_user_id();
 
-            $last_thread_created = (int) get_user_meta( $user_id, 'bpbm_last_thread_created', true );
+            $last_thread_created = (int) Better_Messages()->functions->get_user_meta( $user_id, 'bpbm_last_thread_created', true );
 
             if( $last_thread_created !== 0 ){
-                $rateLimit = BP_Better_Messages()->settings['rateLimitNewThread'];
+                $rateLimit = Better_Messages()->settings['rateLimitNewThread'];
                 $last_thread_created_ago = time() - $last_thread_created;
 
                 if( $last_thread_created_ago < $rateLimit ){
-                    $errors['restrictNewThreadsRateLimit'] = sprintf(__('You cant start new thread now. Please wait %s seconds.', 'bp-better-messages'), $rateLimit - $last_thread_created_ago);
+                    $errors['restrictNewThreadsRateLimit'] = sprintf(__('You cant start new conversation now. Please wait %s seconds.', 'bp-better-messages'), $rateLimit - $last_thread_created_ago);
                 }
             }
         }
@@ -773,7 +993,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             $thread_id = intval($_REQUEST['thread_id']);
             $user_id   = $notification->user_id;
 
-            $muted_threads = BP_Better_Messages()->functions->get_user_muted_threads( $user_id );
+            $muted_threads = Better_Messages()->functions->get_user_muted_threads( $user_id );
 
             if( isset( $muted_threads[ $thread_id ] ) ){
                 BP_Notifications_Notification::delete( array( 'id' => $notification->id ) );
@@ -788,283 +1008,15 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
             $user_id = $email->get_to()[0]->get_user()->ID;
             $thread_id = intval($_REQUEST['thread_id']);
-            $muted_threads = BP_Better_Messages()->functions->get_user_muted_threads( $user_id );
+            $muted_threads = Better_Messages()->functions->get_user_muted_threads( $user_id );
 
             if( isset( $muted_threads[ $thread_id ] ) ){
                 $error_code = 'messages_user_muted_thread';
-                $feedback   = __( 'Your message was not sent. User muted this thread.', 'bp-better-messages' );
+                $feedback   =  'Your message was not sent. User muted this thread.';
                 return new WP_Error( $error_code, $feedback );
             }
 
             return $retval;
-        }
-
-        public function delete_thread_button( $buttons, $thread_id, $participants, $is_mini, $type = 'thread'){
-            if( $type !== 'thread' ) return $buttons;
-
-            $can_delete = BP_Better_Messages()->functions->can_delete_thread( get_current_user_id(), $thread_id );
-
-            if( $can_delete ) {
-                $buttons[] = '<span title="' . __('Delete thread and all messages', 'bp-better-messages') . '" class="bpbm-dropdown-item bpbm-delete-thread bpbm-can-be-hidden"><i class="fas fa-trash"></i> ' . __('Delete thread', 'bp-better-messages') . '</span>';
-            }
-
-            return $buttons;
-        }
-
-        public function clear_thread_button( $buttons, $thread_id, $participants, $is_mini, $type = 'thread'){
-            $can_delete = BP_Better_Messages()->functions->can_erase_thread( get_current_user_id(), $thread_id );
-
-            $title = __('Delete all messages in this thread', 'bp-better-messages');
-            if( $type === 'chat-room' ) {
-                $title = __('Delete all messages in this chat', 'bp-better-messages');
-            }
-
-            if( $can_delete ) {
-                $buttons[] = '<span title="' . $title . '" class="bpbm-dropdown-item bpbm-clear-thread bpbm-can-be-hidden"><i class="fas fa-eraser"></i> ' . __('Clear messages', 'bp-better-messages') . '</span>';
-            }
-
-            return $buttons;
-        }
-
-        public function mute_thread_button( $buttons, $thread_id, $participants, $is_mini, $type = 'thread'){
-            if( $type === 'chat-room' ) return $buttons;
-
-            $muted_threads = BP_Better_Messages()->functions->get_user_muted_threads( get_current_user_id() );
-
-            if( isset( $muted_threads[$thread_id] ) ) {
-                $buttons[] = '<span title="' . __('Unmute thread notifications', 'bp-better-messages') . '" class="bpbm-dropdown-item bpbm-unmute-thread bpbm-can-be-hidden"><i class="fas fa-bell"></i> ' . __('Unmute thread', 'bp-better-messages') . '</span>';
-            } else {
-                $buttons[] = '<span title="' . __('Mute thread notifications', 'bp-better-messages') . '" class="bpbm-dropdown-item bpbm-mute-thread bpbm-can-be-hidden"><i class="fas fa-bell-slash"></i> ' . __('Mute thread', 'bp-better-messages') . '</span>';
-            }
-
-            return $buttons;
-        }
-
-
-        public function block_user_button( $buttons, $thread_id, $participants, $is_mini, $type ){
-            if( ! class_exists('BPTK_Block') ) return $buttons;
-            if( $type !== 'thread' ) return $buttons;
-            if( count($participants['recipients']) !== 1 ) return $buttons;
-
-            $buttons['block_user'] = '<span title="' . __('Block user', 'bp-better-messages') . '" class="bpbm-dropdown-item bpbm-block-user bpbm-can-be-hidden"><i class="fas fa-ban"></i> ' . __('Block user', 'bp-better-messages') . '</span>';
-
-            return $buttons;
-        }
-
-        public function group_thread_buttons( $buttons, $thread_id, $participants, $is_mini, $type = 'thread' ){
-            if( $type === 'chat-room' ) return $buttons;
-            if( $type === 'group' ) return $buttons;
-            #if( count($participants['recipients']) < 2 ) return $buttons;
-            $is_moderator = BP_Better_Messages()->functions->is_thread_super_moderator( get_current_user_id(), $thread_id );
-
-            if( count($participants['recipients']) > 1 ) {
-                $allow_invite = (BP_Better_Messages()->functions->get_thread_meta($thread_id, 'allow_invite') === 'yes');
-
-                if (!$is_mini && ($is_moderator || $allow_invite)) {
-                    $buttons['invite_thread'] = '<span title="' . __('Add new participants', 'bp-better-messages') . '" class="bpbm-dropdown-item bpbm-invite-thread bpbm-can-be-hidden"><i class="fas fa-plus"></i> ' . __('Add new participants', 'bp-better-messages') . '</span>';
-                }
-            }
-
-            if( count($participants['recipients']) === 1 ) {
-                $allow_invite = (BP_Better_Messages()->settings['privateThreadInvite'] === '1');
-
-                if (!$is_mini && ($is_moderator || $allow_invite)) {
-                    $buttons['invite_thread'] = '<span title="' . __('Add new participants', 'bp-better-messages') . '" class="bpbm-dropdown-item bpbm-invite-thread bpbm-can-be-hidden"><i class="fas fa-plus"></i> ' . __('Add new participants', 'bp-better-messages') . '</span>';
-                }
-            }
-
-            if( count($participants['recipients']) >= 2 ) {
-                if( BP_Better_Messages()->settings['allowGroupLeave'] === '1' && ! $is_moderator ) {
-                    $buttons['leave_thread'] = '<span title="' . __('Leave thread', 'bp-better-messages') . '" class="bpbm-dropdown-item bpbm-leave-thread bpbm-can-be-hidden"><i class="fas fa-sign-out-alt"></i>' . __('Leave thread', 'bp-better-messages') . '</span>';
-                }
-            }
-
-            return $buttons;
-        }
-
-        public function mycred_bp_charge_for_message( $message ){
-            global $wp_filter;
-
-            $myCRED_BP_Charge_Messaging = false;
-            foreach($wp_filter[ 'mycred_init' ]->callbacks[10] as $callback){
-                if( isset($callback['function'])){
-                    if( isset( $callback['function'][0] ) ){
-                        if( is_a($callback['function'][0], 'myCRED_BP_Charge_Messaging') ){
-                            $myCRED_BP_Charge_Messaging = $callback['function'][0];
-                        }
-                    }
-                }
-            }
-
-            if( $myCRED_BP_Charge_Messaging !== false ){
-                if( doing_action('wp_ajax_bp_messages_new_thread') ){
-                    $myCRED_BP_Charge_Messaging->charge_messages( $message->recipients, (int) $message->thread_id );
-                } else {
-                    $myCRED_BP_Charge_Messaging->charge_new_reply( (int) $message->thread_id );
-                }
-            }
-        }
-
-        public function mycred_bp_charge_for_new_thread( &$args, &$errors ){
-            global $wp_filter;
-
-            if( ! is_array( $args['recipients'] ) ){
-                $args['recipients'] = [$args['recipients']];
-            }
-
-            $myCRED_BP_Charge_Messaging = false;
-            foreach($wp_filter[ 'mycred_init' ]->callbacks[10] as $callback){
-                if( isset($callback['function'])){
-                    if( isset( $callback['function'][0] ) ){
-                        if( is_a($callback['function'][0], 'myCRED_BP_Charge_Messaging') ){
-                            $myCRED_BP_Charge_Messaging = $callback['function'][0];
-                        }
-                    }
-                }
-            }
-
-            if( $myCRED_BP_Charge_Messaging !== false ){
-                $can_afford = $myCRED_BP_Charge_Messaging->current_user_can_afford( 'new_message', count( $args['recipients'] ) );
-
-                if( ! $can_afford ){
-                    $errors['mycred_restricted'] = __('You don\'t have sufficient balance to start new thread', 'bp-better-messages');
-                }
-            }
-        }
-
-        public function mycred_bp_charge_message( $allowed, $user_id, $thread_id ){
-            global $wp_filter;
-
-            $myCRED_BP_Charge_Messaging = false;
-            foreach($wp_filter[ 'mycred_init' ]->callbacks[10] as $callback){
-                if( isset($callback['function'])){
-                    if( isset( $callback['function'][0] ) ){
-                        if( is_a($callback['function'][0], 'myCRED_BP_Charge_Messaging') ){
-                            $myCRED_BP_Charge_Messaging = $callback['function'][0];
-                        }
-                    }
-                }
-            }
-
-            if( $myCRED_BP_Charge_Messaging !== false ){
-                $can_afford = $myCRED_BP_Charge_Messaging->current_user_can_afford( 'new_reply' );
-
-                if( ! $can_afford ){
-                    $allowed = false;
-                    global $bp_better_messages_restrict_send_message;
-                    $bp_better_messages_restrict_send_message['mycred_restricted'] = __('You don\'t have sufficient balance to reply', 'bp-better-messages');
-                }
-            }
-
-            return $allowed;
-        }
-
-        public function mycred_core_charge_new_thread_created( $thread_id, $bpbm_last_message_id ){
-            if( ! function_exists('mycred') ) {
-                return false;
-            }
-
-            $user_id = get_current_user_id();
-
-            $user_charge_rate = BP_Better_Messages()->functions->get_user_mycred_charge_new_thread_rate( $user_id );
-            if( $user_charge_rate === 0 ) return false;
-
-            $amount_to_deduct = 0 - $user_charge_rate;
-            $log_entry = sprintf( _x('Better Messages charge for new thread #%d', 'MyCred Log Entry', 'bp-better-messages'), $thread_id );
-            mycred()->add_creds( 'better_messages_new_thread_' . $thread_id, $user_id, $amount_to_deduct, $log_entry );
-        }
-
-        public function mycred_core_charge_for_message( $message ){
-            if( ! function_exists('mycred') ) {
-                return false;
-            }
-
-            if( trim($message->message) === '<!-- BBPM START THREAD -->' ) return false;
-
-            $user_id = (int) $message->sender_id;
-
-            $user_charge_rate = BP_Better_Messages()->functions->get_user_mycred_charge_rate( $user_id );
-            if( $user_charge_rate === 0 ) return false;
-
-            $amount_to_deduct = 0 - $user_charge_rate;
-            $log_entry = sprintf(_x('Better Messages charge for message #%d', 'MyCred Log Entry', 'bp-better-messages'), $message->id);
-            mycred()->add_creds( 'bm_message_' . $message->id, $user_id, $amount_to_deduct, $log_entry );
-        }
-
-        public function mycred_core_charge_for_new_thread( &$args, &$errors ){
-            if( ! function_exists('mycred') ) {
-                return false;
-            }
-
-            $user_id = get_current_user_id();
-
-            if( ! is_array( $args['recipients'] ) ){
-                $args['recipients'] = [$args['recipients']];
-            }
-
-            $user_charge_rate = BP_Better_Messages()->functions->get_user_mycred_charge_new_thread_rate( $user_id );
-            if( $user_charge_rate === 0 ) return false;
-
-            $balance = mycred()->get_users_balance( $user_id );
-
-            if( $balance >= $user_charge_rate ){
-                $can_afford = true;
-            } else {
-                $can_afford = false;
-            }
-
-            if( ! $can_afford ){
-                $errors['mycred_core_restricted'] = BP_Better_Messages()->settings['myCredNewThreadChargeMessage'];
-            }
-        }
-
-        public function mycred_core_charge_message( $allowed, $user_id, $thread_id ){
-            if( ! function_exists('mycred') ) {
-                return $allowed;
-            }
-
-            $user_charge_rate = BP_Better_Messages()->functions->get_user_mycred_charge_rate( $user_id );
-
-            if( $user_charge_rate === 0 ) return $allowed;
-
-            $balance = mycred()->get_users_balance( $user_id );
-
-            if( $balance >= $user_charge_rate ){
-                $can_afford = true;
-            } else {
-                $can_afford = false;
-            }
-
-            if( ! $can_afford ){
-                $allowed = false;
-                global $bp_better_messages_restrict_send_message;
-                $bp_better_messages_restrict_send_message['mycred_core_restricted'] = BP_Better_Messages()->settings['myCredNewMessageChargeMessage'];
-            }
-
-            return $allowed;
-        }
-
-        public function verified_member_badge($username, $user_id, $thread_id){
-            global $bp_verified_member_admin, $bp_verified_member;
-            if ( empty( get_user_meta( $user_id, $bp_verified_member_admin->meta_box->meta_keys['verified'], true ) ) ) {
-                return $username;
-            }
-
-            $badge = $bp_verified_member->get_verified_badge();
-
-            if( strpos($username, '</a>') !== false ) {
-                return str_replace('</a>', $badge . '</a>', $username);
-            }
-
-            return $username . $badge;
-        }
-
-        public function show_in_bbpress_profile(){
-            $messages_total = BP_Messages_Thread::get_total_threads_for_user( get_current_user_id(), 'inbox', 'unread' );
-            $class = ( 0 === $messages_total ) ? 'no-count' : 'count';
-
-            $title = sprintf( _x( 'Messages <span class="%s bp-better-messages-unread">%s</span>', 'Messages list sub nav', 'bp-better-messages' ), esc_attr( $class ), bp_core_number_format( $messages_total ) );
-            echo '<ul><li><a href="#">' . $title . '</a></li></ul>';
         }
 
         public function pm_link_bbpress(){
@@ -1074,29 +1026,24 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
             $user_id = bbp_get_reply_author_id( $reply_id );
 
-            if( get_current_user_id() === $user_id ) return false;
+            if( Better_Messages()->functions->get_current_user_id() === $user_id ) return false;
             $user = get_userdata($user_id);
-            $nice_name = $user->user_nicename;
+            if( ! $user ) return false;
 
-            $link = add_query_arg([
-                'new-message' => '',
-                'to' => $nice_name
-            ], BP_Better_Messages()->functions->get_link());
+            $link = Better_Messages()->functions->create_conversation_link( $user->ID, '', '', Better_Messages()->settings['fastStart'] === '1' );
 
             echo '<a href="' . $link . '" class="bpbm-private-message-link-buddypress">' . __('Private Message', 'bp-better-messages') . '</a>';
         }
 
         public function asragaros_thread_view($author_id, $author_posts){
             if( ! is_user_logged_in() ) return false;
-            if( get_current_user_id() === intval($author_id) ) return false;
+            if( Better_Messages()->functions->get_current_user_id() === intval($author_id) ) return false;
 
             $view_user = get_userdata( $author_id );
-            $nice_name = $view_user->user_nicename;
 
-            $link = add_query_arg([
-                'new-message' => '',
-                'to' => $nice_name
-            ], BP_Better_Messages()->functions->get_link());
+            $link = Better_Messages()->functions->add_hash_arg('new-conversation', [
+                'to' => $view_user->ID
+            ], Better_Messages()->functions->get_link( Better_Messages()->functions->get_current_user_id() ));
 
             echo '<a href="' . $link .'" class="bpbm-asragaros-messages-link">' . __('Private Message', 'bp-better-messages') . ' </a>';
         }
@@ -1123,7 +1070,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
                     $asgarosforum->profile->show_profile_navigation($userData);
 
                     echo '<div id="profile-content" style="padding: 0">';
-                    echo BP_Better_Messages()->functions->get_page( true );
+                    echo Better_Messages()->functions->get_page( true );
                     echo '</div>';
                 }
             } else {
@@ -1135,20 +1082,19 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             if( ! is_user_logged_in() ) return false;
 
             global $asgarosforum;
-            $user_id = get_current_user_id();
+            $user_id = Better_Messages()->functions->get_current_user_id();
             $view_id = $asgarosforum->current_element;
 
             if( $user_id !== $view_id ) {
                 $view_user = get_userdata( $view_id );
-                $nice_name = $view_user->user_nicename;
 
-                $link = add_query_arg([
-                    'new-message' => '',
-                    'to' => $nice_name
-                ], BP_Better_Messages()->functions->get_link());
+                $link = Better_Messages()->functions->add_hash_arg('new-conversation', [
+                    'to' => $view_user->ID
+                ], Better_Messages()->functions->get_link( Better_Messages()->functions->get_current_user_id() ));
+
                 echo '<a href="' . $link .'">' . __('Private Message', 'bp-better-messages') . ' </a>';
             } else {
-                $messages_total = BP_Messages_Thread::get_total_threads_for_user( $user_id, 'inbox', 'unread' );
+                $messages_total = Better_Messages()->functions->get_total_threads_for_user( $user_id,  'unread' );
                 $class = ( 0 === $messages_total ) ? 'no-count' : 'count';
 
                 $title = sprintf( _x( 'Messages <span class="%s bp-better-messages-unread">%s</span>', 'Messages list sub nav', 'bp-better-messages' ), esc_attr( $class ), bp_core_number_format( $messages_total ) );
@@ -1164,16 +1110,23 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         }
 
         public function disable_message_to_deleted_users( $allowed, $user_id, $thread_id ){
-            $type = BP_Better_Messages()->functions->get_thread_type( $thread_id );
-            if( $type !== 'thread' ) return $allowed;
+            $type = Better_Messages()->functions->get_thread_type( $thread_id );
+            if( $type !== 'thread' ) return $allowed;;
 
-            $thread = new BP_Messages_Thread();
-            $recipients = $thread->get_recipients( $thread_id );
+            $recipients = Better_Messages()->functions->get_recipients( $thread_id );
             unset( $recipients[$user_id] );
 
             if( count( $recipients ) === 1 ){
-                $userdata = get_userdata(array_keys($recipients)[0]);
-                if( ! $userdata ) return false;
+                $user_id = array_keys($recipients)[0];
+                if( $user_id > 0 ){
+                    $userdata = get_userdata(array_keys($recipients)[0]);
+                    if( ! $userdata ) return false;
+                } else {
+                    $guest_user = Better_Messages()->guests->get_guest_user( $user_id );
+                    if( ! $guest_user ){
+                        return false;
+                    }
+                }
             }
 
             return $allowed;
@@ -1192,7 +1145,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         }
 
         public function disable_thread_for_pmpro_restricted_role( &$args, &$errors ){
-            if( ! pmpro_bp_user_can( 'private_messaging', get_current_user_id() ) ) {
+            if( ! pmpro_bp_user_can( 'private_messaging', Better_Messages()->functions->get_current_user_id() ) ) {
                 $errors['pmpro_restricted'] = __('Your membership does not allow to use messages', 'bp-better-messages');
             }
         }
@@ -1207,145 +1160,9 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             return $allowed;
         }
 
-        public function css_customizations( $force_show = false ){
-            if( ! $force_show && doing_action('wp_head') ) {
-                if ( ! is_user_logged_in() ) return false;
-            }
-
-            $rules = array();
-
-            $user_id = get_current_user_id();
-            $rules[] = '.bm-medium-editor-mention-user-' . $user_id .'{font-weight:bold!important}';
-
-            if( ! empty( BP_Better_Messages()->settings['colorGeneral'] ) && BP_Better_Messages()->settings['colorGeneral'] !== '#21759b' ){
-                $main_color     = BP_Better_Messages()->settings['colorGeneral'];
-
-                $rgba_color_75 = BP_Better_Messages()->functions->hex2rgba($main_color, 0.75);
-                $rgba_color_60  = BP_Better_Messages()->functions->hex2rgba($main_color, 0.6);
-                $rgba_color_50  = BP_Better_Messages()->functions->hex2rgba($main_color, 0.5);
-                $rgba_color_03  = BP_Better_Messages()->functions->hex2rgba($main_color, 0.03);
-                $rgba_color_075 = BP_Better_Messages()->functions->hex2rgba($main_color, 0.075);
-                $rgba_color_25  = BP_Better_Messages()->functions->hex2rgba($main_color, 0.25);
-
-                $rules[] = ':root{';
-                $rules[] = '--main-bm-color:' . $main_color . '!important;';
-                $rules[] = '--main-bm-color-75:' . $rgba_color_75 . '!important;';
-                $rules[] = '--main-bm-color-60:' . $rgba_color_60 . '!important;';
-                $rules[] = '--main-bm-color-50:' . $rgba_color_50 . '!important;';
-                $rules[] = '--main-bm-color-25:' . $rgba_color_25 . '!important;';
-                $rules[] = '--main-bm-color-075:' . $rgba_color_075 . '!important;';
-                $rules[] = '--main-bm-color-003:' . $rgba_color_03 . '!important';
-                $rules[] = '}';
-
-                #$rules[] = '.bp-better-messages-list .tabs>div[data-tab=messages] .unread-count, .bp-better-messages-mini .chats .chat .head .unread-count{background:' . $main_color . ' !important}';
-                #$rules[] = '.bp-messages-wrap .chat-header .fas,.bp-messages-wrap .chat-header>a,.bp-messages-wrap .chat-footer .fas,.bp-messages-wrap .chat-footer>a,.bp-messages-wrap:not(.bp-messages-mobile) .reply .send button,.uppy-Dashboard-browse,.bp-messages-wrap.mobile-ready:not(.bp-messages-mobile) .bp-messages-mobile-tap{color:' . $main_color . ' !important}';
-                #$rules[] = '.uppy-Dashboard-close .UppyIcon{fill:' . $main_color . '!important}';
-                #$rules[] = '#bp-better-messages-mini-mobile-open{background:' . $main_color . '}';
-                #$rules[] = '.bp-messages-wrap .bp-emojionearea.focused,.bp-messages-wrap .new-message form>div>input[type="text"]:focus,.bp-messages-wrap .active .taggle_list,.bp-messages-wrap .chat-header .bpbm-search form input:focus{border-color:' . $main_color . '!important;-moz-box-shadow: inset 0 1px 1px '. $rgba_color_075 . ', 0 0 8px ' . $rgba_color_06 . '!important;-webkit-box-shadow: inset 0 1px 1px ' . $rgba_color_075 . ', 0 0 8px ' . $rgba_color_06 . '!important;box-shadow: inset 0 1px 1px ' . $rgba_color_075 . ', 0 0 8px ' . $rgba_color_06 . '!important}';
-                #$rules[] = '.bp-messages-wrap #send-to .ui-autocomplete{border-color: ' . $main_color . ';-moz-box-shadow: inset 0 0 0 ' . $rgba_color_075 . ', 0 3px 3px ' . $rgba_color_06 . ';-webkit-box-shadow: inset 0 0 0 ' . $rgba_color_075 . ', 0 3px 3px ' . $rgba_color_06 . ';box-shadow: inset 0 0 0 ' . $rgba_color_075 . ', 0 3px 3px ' . $rgba_color_06 . '}';
-                #$rules[] = '.bp-messages-wrap .list .messages-stack .content .info .name a{color: ' . $main_color . '}';
-                #$rules[] = '.bp-messages-wrap.bp-messages-mobile .reply .send button[type=submit],.bp-messages-wrap.bp-messages-mobile .reply .send button.bpbm-record-voice-button{background-color: ' . $main_color . '!important}';
-                #$rules[] = '.bp-messages-wrap .threads-list .thread.bp-messages-active-thread{background: ' . $rgba_color_03 . '}';
-                #$rules[] = '.bp-messages-wrap .chat-header .expandingButtons .bpbm-dropdown-menu .bpbm-dropdown-item:hover{background: ' . $rgba_color_003 . '}';
-                #$rules[] = '.bp-better-messages-mini .chats .chat .head .controls div,.bp-better-messages-mini .chats .chat .head .controls span,.bp-better-messages-mini .chats .chat .head .controls a{color:' . $main_color . '}';
-                #$rules[] = '.bpbmuc,.bpbm-join-to-chat-button,.bpbm-join-to-chat-button:hover{background: ' . $main_color . '}';
-                #$rules[] = '.bp-messages-wrap .list .messages-stack .content .messages-list li .status{color: ' . $main_color . '}';
-                #$rules[] = 'a.bpbm-pm-button,a.bpbm-pm-button:hover,a.bpbm-pm-button:focus,.new-message button[type="submit"]{background-color: ' . $main_color . '}';
-                #$rules[] = '.bpbm-replied-message{border-color:' . $main_color . ';background:' . $rgba_color_003 . '}';
-                #$rules[] = '.bpbm-preview-message .bpbm-preview-message-cancel{color: ' . $main_color . '}';
-                #$rules[] = '.bpbm-replied-message .bpbm-replied-message-name,.bpbm-preview-message .bpbm-preview-message-content .bpbm-preview-message-name{color: ' . $main_color . '}';
-                #$rules[] = '.bp-messages-wrap .bp-verified-badge{background-color:' . $main_color . '!important}';
-                #$rules[] = '.bpbm-context-menu-icon.bpbm-context-menu-icon--fa5 i,.bpbm-context-menu-icon.bpbm-context-menu-icon--fa5 svg{color:' . $main_color . '}';
-                #$rules[] = '.bpbm-context-menu-item.bpbm-context-menu-hover{background-color:' . $main_color . '}';
-                #$rules[] = '.bpbm-send-files{background-color:' . $main_color . '}';
-                #$rules[] = '.bp-messages-wrap.bpbm-template-modern .list .messages-stack.incoming .content .messages-list li .message-content{border-color:' . $main_color . ';background:' . $main_color . '}';
-            }
-
-            if( BP_Better_Messages()->settings['template'] === 'modern' ) {
-                $border_radius = BP_Better_Messages()->settings['modernBorderRadius'];
-                if( $border_radius != 2 ){
-                    $rules[] = '.bp-messages-wrap.bpbm-template-modern .list .messages-stack .content .messages-list li .message-content{border-radius:' . $border_radius . 'px}';
-                    $rules[] = '.bp-messages-wrap.bpbm-template-modern .list .messages-stack .content .messages-list li .bpbm-attachments .videos .video video{border-radius:' . $border_radius . 'px}';
-                    $rules[] = '.bp-messages-wrap.bpbm-template-modern .list .messages-stack .content .messages-list li .bpbm-attachments .images a{border-radius:' . $border_radius . 'px}';
-                    $rules[] = '.bp-messages-wrap.bpbm-template-modern .list .messages-stack .content .messages-list li .bpbm-gif{border-radius:' . $border_radius . 'px}';
-                    $rules[] = '.bp-messages-wrap.bpbm-template-modern .list .messages-stack .content .messages-list li .bp-messages-iframe-container{border-radius:' . $border_radius . 'px}';
-                    $rules[] = '.bp-messages-wrap.bpbm-template-modern .list .messages-stack.incoming .content .messages-list li.selected .message-content:before{border-radius:' . $border_radius . 'px}';
-                    $reply_radius = $border_radius;
-                    if( $reply_radius > 10 ) $reply_radius = 10;
-                    $rules[] = '.bpbm-replied-message{border-radius:' . $reply_radius . 'px}';
-                }
-            }
-
-            if( ! empty( BP_Better_Messages()->settings['miniWindowsHeight'] ) && BP_Better_Messages()->settings['miniWindowsHeight'] !== 426 ){
-
-                $change = BP_Better_Messages()->settings['miniWindowsHeight'] - 426;
-
-                $css_1   = 351 + $change;
-                $css_2   = 351 + $change;
-
-                $rules[] = '.bp-messages-wrap.bp-better-messages-list .messages .scroller{max-height:' . $css_1 . 'px!important;}';
-                $rules[] = '.bp-messages-wrap.bp-better-messages-list .messages.no-chat-footer .scroller{max-height:' . $css_2 . 'px!important;}';
-                $rules[] = '.bp-messages-wrap.bp-better-messages-list .friends .scroller,.bp-messages-wrap.bp-better-messages-list .um-friends .scroller,.bp-messages-wrap.bp-better-messages-list .ps-friends .scroller{max-height:' . $css_2 . 'px!important;}';
-                $rules[] = '.bp-messages-wrap.bp-better-messages-list .bpbm-groups .scroller,.bp-messages-wrap.bp-better-messages-list .ps-groups .scroller,.bp-messages-wrap.bp-better-messages-list .bmum-groups .scroller{max-height:' . $css_2 . 'px!important;}';
-            }
-
-            if( ! empty( BP_Better_Messages()->settings['miniChatsHeight'] ) && BP_Better_Messages()->settings['miniChatsHeight'] !== 426 ) {
-                $change = BP_Better_Messages()->settings['miniChatsHeight'] - 426;
-                $css_3   = 395 + $change;
-                $rules[] = '.bp-messages-wrap.bp-better-messages-mini .bp-messages-threads-wrapper{max-height:' . $css_3 . 'px!important;}';
-            }
-
-            if( ! empty( BP_Better_Messages()->settings['miniWindowsOffset'] ) && BP_Better_Messages()->settings['miniWindowsOffset'] !== 70 ){
-                $rules[] = ':root{--bm-mini-widgets-offset:' . BP_Better_Messages()->settings['miniWindowsOffset'] . 'px}';
-            }
-
-            if( ! empty( BP_Better_Messages()->settings['miniWindowsWidth'] ) && BP_Better_Messages()->settings['miniWindowsWidth'] !== 320 ){
-                $rules[] = ':root{--bm-mini-widgets-width:' . BP_Better_Messages()->settings['miniWindowsWidth'] . 'px}';
-            }
-
-            if( ! empty( BP_Better_Messages()->settings['miniChatsWidth'] ) && BP_Better_Messages()->settings['miniChatsWidth'] !== 300 ){
-                $rules[] = ':root{--bm-mini-chats-width:' . BP_Better_Messages()->settings['miniChatsWidth'] . 'px}';
-            }
-
-            if( defined('VIKINGER_VERSION') ){
-                $rules[] = 'body.bp-messages-mobile .bp-messages-wrap .chat-header{border-radius:0!important}';
-                $rules[] = '#bp-better-messages-mini-mobile-container,#bp-better-messages-mobile-view-container{background-color:var(--color-box-background)}';
-                $rules[] = '.bp-better-messages-mini .chats .chat{box-shadow:0 0 3px 1px var(--color-border);font-family:var(--font-secondary);background-color:var(--color-box-background)}';
-                $rules[] = '.bp-better-messages-mini .chats .chat .head,.bp-messages-wrap.bp-better-messages-list .chat-header{background-color:var(--color-box-background);border-color:var(--color-border);color:var(--color-text)}';
-                $rules[] = '.bp-better-messages-list .tabs{border-color:var(--color-border)}';
-                $rules[] = '.bp-better-messages-list .tabs>div.active{background-color:var(--color-box-highlight-background)}';
-                $rules[] = '.bp-better-messages-list .tabs>div,.bp-better-messages-mini .chats .chat .head .controls span,.bp-messages-user-list{background-color:var(--color-box-background);color:var(--color-text)}';
-                $rules[] = '.bp-messages-wrap.mobile-ready:not(.bp-messages-mobile) .bp-messages-mobile-tap{color:var(--color-text);font-family:var(--font-primary)}';
-                $rules[] = '.bp-messages-user-list .user .loading{background-color:var(--color-box-background)}';
-                $rules[] = '.bp-better-messages-mini .chats .chat .head.blink{background:#f1f1f1;background-color:var(--color-box-background-alt)}';
-            }
-
-
-            if( ! empty( BP_Better_Messages()->settings['mobilePopupLocationBottom'] ) && BP_Better_Messages()->settings['mobilePopupLocationBottom'] !== 20 ){
-                $bottom  = (int) BP_Better_Messages()->settings['mobilePopupLocationBottom'];
-                $rules[] = '#bp-better-messages-mini-mobile-open{bottom:' . $bottom . 'px}';
-            }
-
-            $side_width = (int) BP_Better_Messages()->settings['sideThreadsWidth'];
-            if( $side_width !== 320 ){
-                $rules[] = '.bp-messages-wrap .bp-messages-side-threads{width:' . $side_width . 'px}';
-                $rules[] = '.bp-messages-wrap .bp-messages-side-threads > *{width:' . $side_width . 'px}';
-            }
-
-            if( count( $rules ) > 0 ) {
-                echo '<style type="text/css">';
-                echo implode('', $rules);
-                echo '</style>';
-            }
-        }
-
-        public function override_last_activity_2($object_id, $meta_value){
-            update_user_meta($object_id, 'bpbm_last_activity', $meta_value);
-        }
-
         public function override_last_activity($null, $object_id, $meta_key, $meta_value, $prev_value){
             if( $meta_key === 'last_activity' ) {
-                update_user_meta($object_id, 'bpbm_last_activity', $meta_value);
+                Better_Messages()->users->update_last_activity( $object_id, $meta_value );
             }
 
             return $null;
@@ -1353,8 +1170,8 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
         public function max_height_css(){
             if( ! is_user_logged_in() ) return false;
-            $max_height = (int) apply_filters('bp_better_messages_max_height', BP_Better_Messages()->settings['messagesHeight']);
-            $fixed_header_height = (int) BP_Better_Messages()->settings['fixedHeaderHeight'];
+            $max_height = (int) apply_filters('bp_better_messages_max_height', Better_Messages()->settings['messagesHeight']);
+            $fixed_header_height = (int) Better_Messages()->settings['fixedHeaderHeight'];
 
             if( $fixed_header_height > 0 ){
                 $max_height = $max_height - $fixed_header_height;
@@ -1373,8 +1190,8 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
             if( is_array($options) && isset($options['primary'] ) ) {
                 $main_color = $options['primary'];
-                $rgba_color_075 = BP_Better_Messages()->functions->hex2rgba($main_color, 0.075);
-                $rgba_color_06  = BP_Better_Messages()->functions->hex2rgba($main_color, 0.6);
+                $rgba_color_075 = Better_Messages()->functions->hex2rgba($main_color, 0.075);
+                $rgba_color_06  = Better_Messages()->functions->hex2rgba($main_color, 0.6);
                 ?><style type="text/css">
                     body.bp-messages-mobile header{
                         display: none;
@@ -1439,60 +1256,71 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         }
 
         public function update_last_activity(){
+            $user_id = Better_Messages()->functions->get_current_user_id();
             if( is_user_logged_in() ) {
-                $user_id = get_current_user_id();
                 bp_update_user_last_activity($user_id);
+            } else {
+
             }
         }
 
         public function mobile_popup_button(){
-            if( ! is_user_logged_in() || BP_Better_Messages()->settings['mobilePopup'] == '0' ) return '';
+            if( ! is_user_logged_in() && ! Better_Messages()->guests->guest_access_enabled() ) return '';
 
-            $user_id = get_current_user_id();
-            $restricted_roles = BP_Better_Messages()->settings['restrictMobilePopup'];
+            echo '<div id="bp-better-messages-mini-mobile-container"></div>';
+
+            if(  Better_Messages()->settings['mobilePopup'] == '0' ) return '';
+
+            $user_id = Better_Messages()->functions->get_current_user_id();
+            $restricted_roles = Better_Messages()->settings['restrictMobilePopup'];
 
             if( count($restricted_roles) > 0 ) {
-                $user = get_userdata($user_id);
-                $roles = $user->roles;
+                $roles = Better_Messages()->functions->get_user_roles( $user_id );
 
                 $is_restricted = false;
 
-                if (count($restricted_roles) > 0) {
-                    foreach ($restricted_roles as $restricted_role) {
-                        if (in_array($restricted_role, $roles)) {
-                            $is_restricted = true;
-                        }
+                foreach ($restricted_roles as $restricted_role) {
+                    if (in_array($restricted_role, $roles)) {
+                        $is_restricted = true;
                     }
                 }
+
                 if( $is_restricted ) return '';
             }
 
 
-            if( BP_Better_Messages()->settings['mechanism'] === 'websocket') {
+            if( Better_Messages()->settings['mechanism'] === 'websocket') {
                 $count = 0;
             } else {
-                $count = BP_Messages_Thread::get_total_threads_for_user( $user_id, 'inbox', 'unread' );
+                $count = Better_Messages()->functions->get_total_threads_for_user( $user_id,  'unread' );
             }
 
             $class = ($count === 0) ? 'no-count' : '';
 
-            ob_start();
-            BP_Better_Messages()->functions->messages_classes();
-            $classes = ob_get_clean();
+            $positionClass = ( Better_Messages()->settings['mobilePopupLocation'] === 'left' ) ? ' bpbm-mobile-open-left' : '';
 
-            $positionClass = (BP_Better_Messages()->settings['mobilePopupLocation'] === 'left') ? ' bpbm-mobile-open-left' : '';
+            echo '<div id="bp-better-messages-mini-mobile-open" class="' . $positionClass . '">';
+            echo '<span class="bp-better-messages-mini-mobile-open-icon"></span>';
+            echo '<span class="count ' . $class . ' bp-better-messages-unread">' . $count . '</span></div>';
+        }
 
-            echo '<div id="bp-better-messages-mini-mobile-open" class="bp-messages-wrap' . $positionClass . '"><i class="fas fa-comments"></i><span class="count ' . $class . ' bp-better-messages-unread">' . $count . '</span></div>';
-            echo '<div id="bp-better-messages-mini-mobile-container" class="bp-messages-wrap ' . $classes . '"></div>';
+        public function heartbeat_unread_notifications( $response = array() ){
+            if( Better_Messages()->settings['mechanism'] === 'websocket') {
+                if (isset($response['total_unread_messages'])) {
+                    unset($response['total_unread_messages']);
+                }
+            }
+
+            return $response;
         }
 
         public function replace_unread_count( $unread_count, $user_id ){
-            if( BP_Better_Messages()->settings['mechanism'] === 'websocket'){
-                /** Replacing BuddyBoss Messages Count */
-                if( class_exists('BuddyBoss_Theme') || function_exists( 'buddyboss_theme_register_required_plugins' ) ) {
-                    return 0;
-                }
+            /** Replacing BuddyBoss Messages Count */
+            if( class_exists('BuddyBoss_Theme') || function_exists( 'buddyboss_theme_register_required_plugins' ) ) {
+                return 0;
+            }
 
+            if( Better_Messages()->settings['mechanism'] === 'websocket'){
                 /** BuddyX Counter */
                 if( defined('BUDDYX_MINIMUM_WP_VERSION') ){
                     return 0;
@@ -1509,7 +1337,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
                 }
             }
 
-            return BP_Messages_Thread::get_total_threads_for_user( $user_id, 'inbox', 'unread' );
+            return Better_Messages()->functions->get_total_threads_for_user( $user_id,  'unread' );
         }
 
         public function inbox_counter_javascript(){
@@ -1517,8 +1345,8 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             ob_start();
 
             if(class_exists('WooCommerce')){ ?>
-                jQuery(document).ready(function( event ) {
-                    var unread = BP_Messages['total_unread'];
+                jQuery(document).on('bp-better-messages-update-unread', function( event ) {
+                    var unread = parseInt(event.detail.unread);
                     var element = jQuery('.woocommerce-MyAccount-navigation-link--bp-messages a .bp-better-messages-unread');
                     if( element.length === 0 ){
                         jQuery('<span class="bp-better-messages-unread bpbmuc bpbmuc-preserve-space bpbmuc-hide-when-null" data-count="' + unread + '">' + unread + '</span>').appendTo('.woocommerce-MyAccount-navigation-link--bp-messages a');
@@ -1576,8 +1404,17 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             <?php } else if( defined('BUDDYX_MINIMUM_WP_VERSION') || defined('BUDDYXPRO_MINIMUM_WP_VERSION') ){ ?>
                     jQuery(document).on('bp-better-messages-update-unread', function( event ) {
                         var unread = parseInt(event.detail.unread);
-                        var messages_count = jQuery('.buddypress-icons-wrapper .bp-msg sup');
-                        messages_count.text(unread);
+                        var messages_count = jQuery('.buddypress-icons-wrapper .bp-msg .bp-icon-wrap sup');
+
+                        if( unread === 0 ){
+                            messages_count.hide();
+                        } else {
+                            if( messages_count.length === 0 ){
+                                jQuery('.buddypress-icons-wrapper .bp-msg .bp-icon-wrap').append('<sup>' + unread + '</sup>');
+                            } else {
+                                messages_count.text(unread).show();
+                            }
+                        }
                     });
                 <?php
             } else if( defined('GRIMLOCK_BUDDYPRESS_VERSION') ){ ?>
@@ -1618,21 +1455,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
             $js = ob_get_clean();
             if( trim( $js ) !== '' ){
-                wp_add_inline_script( 'bp_messages_js', BP_Better_Messages()->functions->minify_js( $js ), 'before' );
-            }
-        }
-
-
-        public function fix_404(){
-            $slug = BP_Better_Messages()->settings['bpProfileSlug'];
-            if ( function_exists('bp_core_no_access') && bm_bp_is_current_component( $slug ) && ! is_user_logged_in() ) {
-                bp_core_no_access();
-            }
-        }
-
-        public function fix_youzer(){
-            if( function_exists('bp_nav_menu_get_item_url') ){
-                $messages_link = bp_nav_menu_get_item_url( 'messages' );
+                wp_add_inline_script( 'better-messages', Better_Messages()->functions->minify_js( $js ), 'before' );
             }
         }
 
@@ -1659,7 +1482,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             if( ! is_array($args['recipients']) ) return false;
             $recipients = $args['recipients'];
             if(count($recipients) > 1) {
-                $message = __('You can start conversation only with 1 user per thread', 'bp-better-messages');
+                $message = _x('You can start conversation only with 1 user per time', 'Error message when group threads are disabled', 'bp-better-messages');
                 $errors[] = $message;
             }
         }
@@ -1667,7 +1490,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         public function disable_message_for_blocked_user( $allowed, $user_id, $thread_id ){
             if( ! class_exists('BPTK_Block') ) return $allowed;
 
-            $participants = BP_Better_Messages()->functions->get_participants($thread_id);
+            $participants = Better_Messages()->functions->get_participants($thread_id);
 
             if( ! isset( $participants['recipients'] ) ) {
                 return $allowed;
@@ -1680,7 +1503,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             }
 
             foreach( $participants['recipients'] as $recipient_user_id ){
-                $list = get_user_meta( $recipient_user_id, 'bptk_block', true );
+                $list = Better_Messages()->functions->get_user_meta( $recipient_user_id, 'bptk_block', true );
                 if ( empty($list) ) {
                     $list = array();
                 }
@@ -1699,9 +1522,9 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         }
 
         public function disable_message_for_blocked_restricted_role( $allowed, $user_id, $thread_id ){
-            $user             = wp_get_current_user();
-            $restricted_roles = (array)  BP_Better_Messages()->settings['restrictNewReplies'];
-            $user_roles       = (array) $user->roles;
+            $user_id = Better_Messages()->functions->get_current_user_id();
+            $restricted_roles = (array)  Better_Messages()->settings['restrictNewReplies'];
+            $user_roles       = Better_Messages()->functions->get_user_roles( $user_id );
 
             $is_restricted = false;
             foreach( $user_roles as $user_role ){
@@ -1713,16 +1536,16 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             if( $is_restricted ) {
                 $allowed = false;
                 global $bp_better_messages_restrict_send_message;
-                $bp_better_messages_restrict_send_message['role_reply_restricted'] = BP_Better_Messages()->settings['restrictNewRepliesMessage'];
+                $bp_better_messages_restrict_send_message['role_reply_restricted'] = Better_Messages()->settings['restrictNewRepliesMessage'];
             }
 
             return $allowed;
         }
 
         public function disable_fast_mode( $enabled ){
-            $user             = wp_get_current_user();
-            $restricted_roles = (array) BP_Better_Messages()->settings['restrictViewMessages'];
-            $user_roles       = (array) $user->roles;
+            $user_id          = Better_Messages()->functions->get_current_user_id();
+            $restricted_roles = (array) Better_Messages()->settings['restrictViewMessages'];
+            $user_roles       = Better_Messages()->functions->get_user_roles( $user_id );
 
             $is_restricted = false;
             foreach( $user_roles as $user_role ){
@@ -1739,9 +1562,13 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
         }
 
         public function hide_message_for_restricted_role( $message, $message_id, $context, $user_id ){
-            $user             = get_userdata( $user_id );
-            $restricted_roles = (array) BP_Better_Messages()->settings['restrictViewMessages'];
-            $user_roles       = (array) $user->roles;
+            if( ! Better_Messages()->functions->is_valid_user_id( $user_id ) ){
+                return $message;
+            }
+
+            $restricted_roles = (array) Better_Messages()->settings['restrictViewMessages'];
+
+            $user_roles       = Better_Messages()->functions->get_user_roles( $user_id );
 
             $is_restricted = false;
             foreach( $user_roles as $user_role ){
@@ -1751,16 +1578,16 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             }
 
             if( $is_restricted ){
-                return BP_Better_Messages()->settings['restrictViewMessagesMessage'];
+                return Better_Messages()->settings['restrictViewMessagesMessage'];
             }
 
             return $message;
         }
 
         public function disable_new_thread_button_if_needed(){
-            $user             = wp_get_current_user();
-            $restricted_roles = (array)  BP_Better_Messages()->settings['restrictNewThreads'];
-            $user_roles       = (array) $user->roles;
+            $user_id          = Better_Messages()->functions->get_current_user_id();
+            $restricted_roles = (array)  Better_Messages()->settings['restrictNewThreads'];
+            $user_roles       = Better_Messages()->functions->get_user_roles( $user_id );
 
             $is_restricted = false;
             foreach( $user_roles as $user_role ){
@@ -1770,14 +1597,25 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             }
 
             if( $is_restricted ) {
-                BP_Better_Messages()->settings['disableNewThread'] = '1';
+                Better_Messages()->settings['disableNewThread'] = '1';
+            }
+        }
+
+        public function disable_new_thread_button_if_disallowed(){
+            $user_id          = Better_Messages()->functions->get_current_user_id();
+            $roles = Better_Messages()->functions->get_restrict_to_roles( $user_id );
+
+            $is_restricted = count( $roles ) === 0;
+
+            if( $is_restricted ) {
+                Better_Messages()->settings['disableNewThread'] = '1';
             }
         }
 
         public function disable_thread_for_blocked_restricted_role( &$args, &$errors ){
-            $user             = wp_get_current_user();
-            $restricted_roles = (array)  BP_Better_Messages()->settings['restrictNewThreads'];
-            $user_roles       = (array) $user->roles;
+            $user_id          = Better_Messages()->functions->get_current_user_id();
+            $restricted_roles = (array)  Better_Messages()->settings['restrictNewThreads'];
+            $user_roles       = Better_Messages()->functions->get_user_roles( $user_id );
 
             $is_restricted = false;
             foreach( $user_roles as $user_role ){
@@ -1787,21 +1625,34 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             }
 
             if( $is_restricted ) {
-                $errors['restrictNewThreadsMessage'] = BP_Better_Messages()->settings['restrictNewThreadsMessage'];
+                $errors['restrictNewThreadsMessage'] = Better_Messages()->settings['restrictNewThreadsMessage'];
             }
         }
 
+        public function disable_archived_reply($allowed, $user_id, $thread_id){
+            $participants = Better_Messages()->functions->get_recipients($thread_id);
+
+            if( isset( $participants[$user_id] ) ){
+                if( (int) $participants[$user_id]->is_deleted === 1 ){
+                    global $bp_better_messages_restrict_send_message;
+                    $bp_better_messages_restrict_send_message['thread_archived_1'] = __("This conversation is deleted.", 'bp-better-messages');
+                    $bp_better_messages_restrict_send_message['thread_archived'] = __("You need to recover this conversation to continue.", 'bp-better-messages');
+
+                    return false;
+                }
+            }
+
+            return $allowed;
+        }
+
         public function disable_non_friends_reply( $allowed, $user_id, $thread_id ){
-            $type = BP_Better_Messages()->functions->get_thread_type( $thread_id );
-            if( $type !== 'thread' ) return $allowed;
-
-            $participants = BP_Better_Messages()->functions->get_participants($thread_id);
-            if( count($participants['users']) !== 2) return $allowed;
-            unset($participants['users'][$user_id]);
-            reset($participants['users']);
+            $participants = Better_Messages()->functions->get_participants($thread_id);
+            if( count($participants['recipients']) !== 1) return $allowed;
+            reset($participants['recipients']);
 
 
-            $friend_id = key($participants['users']);
+            $friend_id = key($participants['recipients']);
+
             /**
              * Allow users reply to admins even if not friends
              */
@@ -1809,7 +1660,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
                 return $allowed;
             }
 
-            $allowed = friends_check_friendship($user_id, $friend_id);
+            $allowed = Better_Messages()->functions->is_friends($user_id, $friend_id);
 
             if( ! $allowed ){
                 global $bp_better_messages_restrict_send_message;
@@ -1826,34 +1677,18 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             $threadExists = array();
 
 
-            foreach($recipients as $recipient){
-                $user = get_user_by('slug', $recipient);
-
-                $from = get_current_user_id();
-                $to   = $user->ID;
-
-                $threads = BP_Better_Messages()->functions->find_existing_threads($from, $to);
+            foreach( $recipients as $user_id ){
+                $from = Better_Messages()->functions->get_current_user_id();
+                $user = Better_Messages()->functions->rest_user_item( $user_id );
+                $threads = Better_Messages()->functions->find_existing_threads($from, $user_id);
 
                 if( count($threads) > 0) {
-                    $threadExists[] = $recipient;
-
-                    if(BP_Better_Messages()->settings['redirectToExistingThread'] == '1'){
-                        $args['thread_id'] = $threads[0];
-
-                        if( apply_filters('bp_better_messages_can_send_message', BP_Better_Messages()->functions->check_access( $args['thread_id'] ), $from, $args['thread_id'] ) ) {
-                            messages_new_message( $args );
-                        }
-
-                        wp_send_json( array(
-                            'result'   => $threads[0]
-                        ) );
-                        exit;
-                    }
+                    $threadExists[] = $user['name'];
                 }
             }
 
             if(count($threadExists) > 0){
-                $message = sprintf(__('You already have threads with %s', 'bp-better-messages'), implode(', ', $threadExists));
+                $message = sprintf(__('You already have conversations with %s', 'bp-better-messages'), implode(', ', $threadExists));
                 $errors[] = $message;
             }
         }
@@ -1863,91 +1698,42 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
                 return null;
             }
 
-            $current_user_id = get_current_user_id();
+            $current_user_id = Better_Messages()->functions->get_current_user_id();
 
             $recipients = $args['recipients'];
             if( ! is_array( $recipients ) ) $recipients = [ $recipients ];
 
             foreach($recipients as $recipient){
-                $user = get_user_by('slug', $recipient);
+                $user = get_userdata($recipient);
 
-                $who_can_start = BP_Better_Messages()->functions->get_who_can_start_value( $user->ID );
+                $who_can_start = Better_Messages_User_Config()->get_who_can_start_value( $user->ID );
 
-                if( in_array('everyone', $who_can_start) ) continue;
-
-                if( class_exists('BuddyPress') ) {
-                    if (in_array('only_friends', $who_can_start) && function_exists('friends_check_friendship')) {
-                        if ( ! friends_check_friendship($current_user_id, $user->ID) ) {
-                            $errors[] = sprintf(__('%s allows only friends to message him', 'bp-better-messages'), BP_Better_Messages()->functions->get_name($user->ID));
-                        }
-                    }
-                }
-
-                if( defined('ultimatemember_version') ){
-                    $um_allow_friends   = in_array( 'um_allow_friends', $who_can_start ) && class_exists('UM_Friends_API');
-                    $um_allow_followers = in_array( 'um_allow_followers', $who_can_start ) && class_exists('UM_Followers_API');
-
-                    if( $um_allow_followers || $um_allow_friends ) {
-                        $possible_errors = [];
-                        $is_allowed = false;
-
-                        if ($um_allow_friends) {
-                            if ( UM()->Friends_API()->api()->is_friend($current_user_id, $user->ID)) {
-                                $is_allowed = true;
-                            } else {
-                                $possible_errors[] = sprintf(_x('%s allows only friends to message him', 'Ultimate Member User Restriction', 'bp-better-messages'), BP_Better_Messages()->functions->get_name($user->ID));
-                            }
-                        }
-
-                        if ($um_allow_followers) {
-                            $allowed = UM()->Followers_API()->api()->followed($current_user_id, $user->ID);
-
-                            if (!$allowed) {
-                                $allowed = UM()->Followers_API()->api()->followed($user->ID, $current_user_id);
-                            }
-
-                            if ($allowed) {
-                                $is_allowed = true;
-                            } else {
-                                $possible_errors[] = sprintf(_x('%s allows only followers to message him', 'Ultimate Member User Restriction', 'bp-better-messages'), BP_Better_Messages()->functions->get_name($user->ID));
-                            }
-                        }
-
-                        if (!$is_allowed) {
-                            foreach ($possible_errors as $possible_error) {
-                                $errors[] = $possible_error;
-                            }
-                        }
-                    }
-                }
-
-
-                if( class_exists('BP_Better_Messages_Peepso') ) {
-                    $ps_allow_friends   = in_array( 'ps_allow_friends', $who_can_start ) && class_exists('PeepSoFriendsPlugin');
-
-                    if( $ps_allow_friends ) {
-                        $possible_errors = [];
-                        $is_allowed = false;
-
-                        if ($ps_allow_friends) {
-
-                            if ( PeepSoFriendsModel::get_instance()->are_friends( $current_user_id, $user->ID ) ) {
-                                $is_allowed = true;
-                            } else {
-                                $possible_errors[] = sprintf(_x('%s allows only friends to message him', 'Ultimate Member User Restriction', 'bp-better-messages'), BP_Better_Messages()->functions->get_name($user->ID));
-                            }
-                        }
-
-                        if ( ! $is_allowed ) {
-                            foreach ($possible_errors as $possible_error) {
-                                $errors[] = $possible_error;
-                            }
-                        }
-                    }
+                if( in_array( 'everyone', $who_can_start ) ) {
+                    continue;
                 }
 
                 if( in_array('nobody', $who_can_start) ){
-                    $errors[] = sprintf(__('%s not allow to message him', 'bp-better-messages'), BP_Better_Messages()->functions->get_name($user->ID) );
+                    $errors[] = sprintf(__('%s not allow to message him', 'bp-better-messages'), Better_Messages()->functions->get_name($user->ID) );
+                    continue;
+                }
+
+                $friends_allowed = in_array('only_friends', $who_can_start);
+                $followers_allowed = in_array('only_followers', $who_can_start);
+
+                if( $friends_allowed && $followers_allowed ){
+                    if( ! Better_Messages()->functions->is_friends( $current_user_id, $user->ID) ){
+                        $errors['not_friends'] = sprintf( __('<strong>%s</strong> allows only friends to message him', 'bp-better-messages'), Better_Messages()->functions->get_name($user->ID) );
+                    } else if( ! Better_Messages()->functions->is_followers( $current_user_id, $user->ID) ){
+                        $errors['not_friends'] = sprintf(_x('<strong>%s</strong> allows only followers to message him', 'Ultimate Member User Restriction', 'bp-better-messages'), Better_Messages()->functions->get_name($user->ID));
+                    }
+                } else if( $friends_allowed ){
+                    if( ! Better_Messages()->functions->is_friends( $current_user_id, $user->ID) ){
+                        $errors['not_friends'] = sprintf( __('<strong>%s</strong> allows only friends to message him', 'bp-better-messages'), Better_Messages()->functions->get_name($user->ID) );
+                    }
+                } else if( $followers_allowed ){
+                    if( ! Better_Messages()->functions->is_friends( $current_user_id, $user->ID) ){
+                        $errors['not_friends'] = sprintf( __('<strong>%s</strong> allows only friends to message him', 'bp-better-messages'), Better_Messages()->functions->get_name($user->ID) );
+                    }
                 }
             }
         }
@@ -1962,28 +1748,27 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
             $notFriends = array();
 
-            foreach($recipients as $recipient){
-                $user = get_user_by('slug', $recipient);
-
-                if( ! friends_check_friendship( get_current_user_id(), $user->ID ) ) {
-                    $notFriends[] = BP_Better_Messages()->functions->get_name($user->ID);
+            foreach( $recipients as $recipient ){
+                if( ! friends_check_friendship( Better_Messages()->functions->get_current_user_id(), $recipient ) ) {
+                    $notFriends[] = Better_Messages()->functions->get_name($recipient);
                 }
             }
 
             if(count($notFriends) > 0){
-                $message = sprintf(__('%s not on your friends list', 'bp-better-messages'), implode(', ', $notFriends));
-                $errors[] = $message;
+                $message = sprintf(__('You must become friends with <strong>%s</strong> to start conversation', 'bp-better-messages'), implode(', ', $notFriends));
+                $errors['not_friends'] = $message;
             }
         }
 
         public function catch_fast_thread(){
+            if( ! is_user_logged_in() ) return;
+            if( ! isset($_SERVER['QUERY_STRING']) ) return;
+
             $requested_page_slug = array_reverse(explode( "/", trim(rtrim(str_replace($_SERVER['QUERY_STRING'], '', $_SERVER['REQUEST_URI']), '?'), '/')));
 
-
-            $settings_page_slug = array_reverse(explode( "?", str_replace(site_url('').'/', '', BP_Better_Messages()->functions->get_link())));
+            $settings_page_slug = array_reverse(explode( "?", str_replace(site_url('').'/', '', Better_Messages()->functions->get_link())));
             $settings_page_slug = array_reverse(array_filter(explode( "/", end($settings_page_slug))));
             $is_bp_profile_page = (function_exists ('bp_is_my_profile')) ? bp_is_my_profile() : false;
-
 
             $slug_match = true;
 
@@ -1995,14 +1780,14 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
             }
 
             if(
-                isset($_GET['new-message'])
-                && isset($_GET['fast'])
+                isset($_GET['bm-fast-start'])
                 && isset($_GET['to'])
-                && ! empty($_GET['fast'])
+                && ! empty($_GET['bm-fast-start'])
                 && ! empty($_GET['to'])
                 && ( $slug_match || $is_bp_profile_page )
             ){
                 $getTo = sanitize_text_field($_GET['to']);
+
                 $to = false;
 
                 if( is_numeric($getTo) ){
@@ -2015,19 +1800,31 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
                 if( ! $to ) return false;
 
-                if( BP_Better_Messages()->settings['singleThreadMode'] == '1' ) {
-                    $threads = BP_Better_Messages()->functions->find_existing_threads(get_current_user_id(), $to->ID);
+                if( Better_Messages()->settings['singleThreadMode'] == '1' ) {
+                    $threads = Better_Messages()->functions->find_existing_threads(Better_Messages()->functions->get_current_user_id(), $to->ID);
                     if( count($threads) > 0) {
-                        $url = BP_Better_Messages()->functions->get_link();
-                        $url = add_query_arg( 'thread_id', $threads[0], $url );
+                        $url = Better_Messages()->functions->get_link();
+                        $url = Better_Messages()->functions->add_hash_arg('conversation/' . $threads[0], ['scrollToContainer' => '' ], $url );
+
                         wp_redirect($url);
                         exit;
                     }
                 }
 
-                $thread_id = BP_Better_Messages()->functions->get_pm_thread_id($to->ID);
-                $url = BP_Better_Messages()->functions->get_link();
-                $url = add_query_arg( ['thread_id' => $thread_id, 'scrollToContainer' => '' ], $url );
+
+                $result = Better_Messages()->functions->get_pm_thread_id($to->ID);
+
+                $url = Better_Messages()->functions->get_link( Better_Messages()->functions->get_current_user_id() ) ;
+
+                if( isset($result['errors']) ){
+                    $url = Better_Messages()->functions->add_hash_arg('', ['bmErrors' => urlencode( json_encode( $result['errors'] ) ) . 'end' ], $url );
+                    wp_redirect($url);
+                    exit;
+                }
+
+                $url = Better_Messages()->functions->get_link();
+                $url = Better_Messages()->functions->add_hash_arg('conversation/' . $result['thread_id'], ['scrollToContainer' => '' ], $url );
+
                 wp_redirect($url);
                 exit;
             }
@@ -2035,13 +1832,13 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
         public function admin_notice(){
             if( ! class_exists('BuddyPress') && ! defined('ultimatemember_version') ){
-                if(BP_Better_Messages()->settings['chatPage'] == '0'){
+                if( Better_Messages()->settings['chatPage'] == '0' ){
                     echo '<div class="notice notice-error">';
-                    echo '<p><b>Better Messages</b> require <b><a href="'. admin_url('options-general.php?page=bp-better-messages#general').'">installing Chat Page</a></b> or installed <b>BuddyPress</b> with <b>Messages Component</b> active.</p>';
+                    echo '<p><b>Better Messages</b> require <b><a href="'. admin_url('options-general.php?page=bp-better-messages#general').'">installing Messages Location</a></b>.</p>';
                     echo '</div>';
                 }
             } else {
-                if( ! bp_is_active('messages') && ! defined('ultimatemember_version') ) {
+                if( ! bm_bp_is_active('messages') && ! defined('ultimatemember_version') ) {
                     $url = admin_url('options-general.php?page=bp-components');
                     if( defined('BP_PLATFORM_VERSION') ){
                         $url = admin_url('admin.php?page=bp-components');
@@ -2055,7 +1852,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
         public function chat_page($content){
             $page_id = get_the_ID();
-            $chat_page_id = BP_Better_Messages()->settings['chatPage'];
+            $chat_page_id = Better_Messages()->settings['chatPage'];
 
             if( ! is_numeric( $chat_page_id ) ) return $content;
 
@@ -2065,8 +1862,8 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
             if( $chat_page_id != $page_id ) return $content;
 
-            if( ! is_user_logged_in() ){
-                $messages_content = BP_Better_Messages()->functions->render_login_form();
+            if( ! is_user_logged_in() && ! Better_Messages()->guests->guest_access_enabled() ){
+                $messages_content = Better_Messages()->functions->render_login_form();
 
                 if( strpos($content, '[bp-better-messages]') !== FALSE ){
                     return str_replace( '[bp-better-messages]', $messages_content, $content );
@@ -2082,7 +1879,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
                 if( ! $hasaccess ) return $content;
             }
 
-            $messages_content = BP_Better_Messages()->functions->get_page( true );
+            $messages_content = Better_Messages()->functions->get_page( true );
 
             if( strpos($content, '[bp-better-messages]') !== FALSE ){
                 $content = str_replace( '[bp-better-messages]', $messages_content, $content );
@@ -2095,7 +1892,7 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
 
         public function exclude_attachments_global( $query ){
 
-            if( BP_Better_Messages()->settings['attachmentsHide'] === '1' ) {
+            if( Better_Messages()->settings['attachmentsHide'] === '1' ) {
                 if( is_admin() && $query->is_main_query()  && ( isset( $query->query['post_type'] )  && $query->query['post_type'] === 'attachment' ) ) {
                     $meta_query = $query->get('meta_query');
                     if( ! is_array($meta_query) ) $meta_query = array();
@@ -2152,221 +1949,46 @@ if ( !class_exists( 'BP_Better_Messages_Hooks' ) ):
              */
             $schedules[ 'fifteen_minutes' ] = array(
                 'interval' => 60 * 15,
-                'display'  => esc_html__( 'Every Fifteen Minutes' ),
+                'display'  => 'Every Fifteen Minutes',
             );
 
             $schedules[ 'one_minute' ] = array(
                 'interval' => 60,
-                'display'  => esc_html__( 'Every Minute' ),
+                'display'  => 'Every Minute' ,
             );
 
-            $notifications_interval = (int) BP_Better_Messages()->settings['notificationsInterval'];
+            $notifications_interval = (int) Better_Messages()->settings['notificationsInterval'];
             if( $notifications_interval < 1 ) $notifications_interval = 1;
 
             $schedules['bp_better_messages_notifications'] = array(
                 'interval' => 60 * $notifications_interval,
-                'display' => esc_html__('Better Messages Notifications Interval'),
+                'display' => 'Better Messages Notifications Interval',
+            );
+
+            $schedules['better_messages_cleaner_job'] = array(
+                'interval' => 60 * 5,
+                'display' => 'Better Messages Cleaner Job Interval',
             );
 
             return $schedules;
         }
 
-        function pm_link_nouveau($buttons, $user_id, $type){
-            if( $user_id === get_current_user_id() ) {
-                return $buttons;
-            }
-
-            if( isset( $buttons['private_message'] ) ){
-                $buttons['private_message']['button_attr']['href'] = $this->pm_link();
-            }
-
-            return $buttons;
-        }
-
-        public function pm_link_legacy(){
-            if( ! is_user_logged_in() ) return false;
-            $user_id = BP_Better_Messages()->functions->get_member_id();
-            if( get_current_user_id() === $user_id ) return false;
-
-            echo '<div class="generic-button bp-better-messages-private-message-link">';
-
-            if( BP_Better_Messages()->settings['bpForceMiniChat'] === '1'
-                && function_exists('bp_displayed_user_id') ) {
-                echo '<a href="' . $this->pm_link() . '" class="bpbm-pm-button open-mini-chat" data-user-id="' .  $user_id . '">' . __('Private Message', 'bp-better-messages') . '</a>';
-            } else {
-                echo '<a href="' . $this->pm_link() . '">' . __('Private Message', 'bp-better-messages') . '</a>';
-            }
-
-            echo '</div>';
-        }
-
-        public function pm_link( $user_id = false )
-        {
-
-            if( ! $user_id ) {
-                $user_id = BP_Better_Messages()->functions->get_member_id();
-            }
-
-            if( BP_Better_Messages()->settings['fastStart'] == '1' ){
-                $link = add_query_arg([
-                    'new-message' => '',
-                    'fast' => '1',
-                    'to' => bp_core_get_username( $user_id )
-                ], BP_Better_Messages()->functions->get_link(get_current_user_id()));
-                return $link;
-            } else {
-                $link = add_query_arg([
-                    'new-message' => '',
-                    'to' => bp_core_get_username( $user_id )
-                ], BP_Better_Messages()->functions->get_link(get_current_user_id()));
-                return $link;
-            }
-        }
-
-        public function pm_link_args($args){
-            if ( ! is_user_logged_in() ) {
-                return false;
-            }
-
-            $args['link_href'] = $this->pm_link();
-
-            if( BP_Better_Messages()->settings['bpForceMiniChat'] === '1' && function_exists('bp_displayed_user_id') ) {
-                //print_r( $args );
-                $args['link_class'] .= ' bpbm-pm-button open-mini-chat';
-                $args['button_attr']['data-user-id'] = bp_displayed_user_id();
-            }
-
-            return $args;
-        }
-
-        public function bp_nouveau_get_members_buttons( $buttons, $user_id, $type ){
-            if ( ! is_user_logged_in() ) {
-                return $buttons;
-            }
-
-            if( BP_Better_Messages()->settings['bpForceMiniChat'] === '1'
-                && function_exists('bp_displayed_user_id')
-                && isset( $buttons['private_message'] )
-            ) {
-                $buttons['private_message']['button_attr']['data-user-id'] = bp_displayed_user_id();
-                #print_r($buttons['private_message']);
-            }
-
-            return $buttons;
-        }
-
-        public function thread_link( $thread_link, $thread_id )
-        {
-            $link = add_query_arg([
-                'thread_id' => $thread_id
-            ], BP_Better_Messages()->functions->get_link());
-
-            return $link;
-        }
-
-        public function redirect_standard_component()
-        {
-            if ( bp_is_messages_component() ) {
-                $link = BP_Better_Messages()->functions->get_link();
-
-                if( bp_action_variable(0) !== false ){
-                    $link = add_query_arg([
-                        'thread_id' => bp_action_variable(0)
-                    ], BP_Better_Messages()->functions->get_link());
-                }
-
-                if( bp_is_current_action('compose') ){
-                    $link = add_query_arg([
-                        'new-message' => ''
-                    ], BP_Better_Messages()->functions->get_link());
-                }
-
-                if(isset($_GET['r'])){
-                    $username = sanitize_text_field($_GET['r']);
-                    $user = get_user_by('slug', $username);
-                    if( $user ) {
-                        $nice_name = $user->user_nicename;
-                        $link = add_query_arg([
-                            'new-message' => '',
-                            'to' => $nice_name
-                        ], BP_Better_Messages()->functions->get_link());
-                    }
-                }
-
-                wp_redirect( $link );
-                exit;
-            }
-        }
-
-        public function update_db_if_needed(){
-            $db_version = get_option('bp_better_messages_db_version', false);
-            $current_db = '1.0';
-            if( $db_version !== $current_db ) {
-                $sql = array();
-                $charset_collate = $GLOBALS['wpdb']->get_charset_collate();
-
-                $sql[] = "CREATE TABLE " . bpbm_get_table('messages') . " (
-                    id bigint(20) NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                    thread_id bigint(20) NOT NULL,
-                    sender_id bigint(20) NOT NULL,
-                    subject varchar(200) NOT NULL,
-                    message longtext NOT NULL,
-                    date_sent datetime NOT NULL,
-                    KEY sender_id (sender_id),
-                    KEY thread_id (thread_id)
-                ) {$charset_collate};";
-
-                $sql[] = "CREATE TABLE " . bpbm_get_table('recipients') . " (
-                    id bigint(20) NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                    user_id bigint(20) NOT NULL,
-                    thread_id bigint(20) NOT NULL,
-                    unread_count int(10) NOT NULL DEFAULT '0',
-                    sender_only tinyint(1) NOT NULL DEFAULT '0',
-                    is_deleted tinyint(1) NOT NULL DEFAULT '0',
-                    KEY user_id (user_id),
-                    KEY thread_id (thread_id),
-                    KEY is_deleted (is_deleted),
-                    KEY sender_only (sender_only),
-                    KEY unread_count (unread_count)
-                ) {$charset_collate};";
-
-                $sql[] = "CREATE TABLE " . bpbm_get_table('meta') . " (
-                    id bigint(20) NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                    message_id bigint(20) NOT NULL,
-                    meta_key varchar(255) DEFAULT NULL,
-                    meta_value longtext DEFAULT NULL,
-                    KEY message_id (message_id),
-                    KEY meta_key (meta_key(191))
-                ) {$charset_collate};";
-
-
-                $sql[] = "CREATE TABLE IF NOT EXISTS " . bpbm_get_table('threadsmeta') . " (
-                  `meta_id` bigint(20) NOT NULL AUTO_INCREMENT,
-                  `bpbm_threads_id` bigint(20) NOT NULL,
-                  `meta_key` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-                  `meta_value` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-                  PRIMARY KEY (`meta_id`),
-                  KEY `meta_key` (`meta_key`(191)),
-                  KEY `thread_id` (`bpbm_threads_id`) USING BTREE
-                ) {$charset_collate};";
-
-                require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
-                dbDelta($sql);
-
-                update_option('bp_better_messages_db_version', $current_db);
-            }
-        }
-
-        public function remove_standard_topbar( $wp_admin_bar )
-        {
-            $wp_admin_bar->remove_node( 'my-account-messages' );
-        }
-
     }
 
+    // Fallback
+    if( ! class_exists('BP_Better_Messages_Hooks') ){
+        class BP_Better_Messages_Hooks extends Better_Messages_Hooks {}
+    }
 endif;
 
-function BP_Better_Messages_Hooks()
+function Better_Messages_Hooks()
 {
-    return BP_Better_Messages_Hooks::instance();
+    return Better_Messages_Hooks::instance();
+}
+
+if( ! function_exists('BP_Better_Messages_Hooks') ) {
+    function BP_Better_Messages_Hooks()
+    {
+        return Better_Messages_Hooks();
+    }
 }

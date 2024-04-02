@@ -324,7 +324,7 @@ class BP_User_Query {
 				//
 				// @todo remove need for bp_is_active() check.
 
-				if ( ! bp_disable_profile_sync() || ! bp_is_active( 'xprofile' ) ) {
+				if ( ! bp_disable_profile_sync() || ! bm_bp_is_active( 'xprofile' ) ) {
 					$this->uid_name = 'ID';
 					$this->uid_table = $wpdb->users;
 					$sql['select']  = "SELECT u.{$this->uid_name} as id FROM {$this->uid_table} u";
@@ -383,7 +383,7 @@ class BP_User_Query {
 
 		// 'user_id' - When a user id is passed, limit to the friends of the user
 		// @todo remove need for bp_is_active() check.
-		if ( ! empty( $user_id ) && bp_is_active( 'friends' ) ) {
+		if ( ! empty( $user_id ) && bm_bp_is_active( 'friends' ) ) {
 			$friend_ids = friends_get_friend_user_ids( $user_id );
 			$friend_ids = implode( ',', wp_parse_id_list( $friend_ids ) );
 

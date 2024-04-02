@@ -4,11 +4,21 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-$websocket_allowed = BP_Better_Messages()->functions->can_use_premium_code_premium_only();
+global $wpdb;
+$websocket_allowed = Better_Messages()->functions->can_use_premium_code_premium_only();
 
 $all_roles = get_editable_roles();
 $roles = $all_roles;
 if (isset($roles['administrator'])) unset($roles['administrator']);
+
+$wp_roles = $roles;
+
+$roles['bm-guest'] = [
+    'name' => _x('Guests', 'Settings page', 'bp-better-messages' )
+];
+$all_roles['bm-guest'] = [
+    'name' => _x('Guests', 'Settings page', 'bp-better-messages' )
+];
 ?>
 <style type="text/css">
     .bpbm-tab{
@@ -65,10 +75,16 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
         width: auto;
     }
 
+
     @media only screen and (min-width: 783px) {
         .bm-switcher-table td {
             padding-left: 20px;
             width: 1px;
+            white-space: nowrap;
+        }
+
+        .bm-switcher-table .th-left-pd{
+            padding-left: 20px;
         }
 
         .bm-switcher-table th {
@@ -198,66 +214,34 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
         cursor: pointer;
     }
 
+    .bm-docs-btn,
+    .bm-customize-btn{
+        display: inline-flex !important;
+        align-items: center;
+    }
+
 </style>
 <script type="text/javascript">
+    var reactions;
+
+    function changeRestrictMode(){
+        var checked = jQuery('input[name="restrictRoleType"]:checked');
+
+        var allowed = true;
+        if( checked.val() === 'disallow' ){
+            allowed = false;
+        }
+
+        if( allowed ){
+            jQuery('.restrictRoleBlockAllowed').show();
+            jQuery('.restrictRoleBlockDisAllowed').hide();
+        } else {
+            jQuery('.restrictRoleBlockAllowed').hide();
+            jQuery('.restrictRoleBlockDisAllowed').show();
+        }
+    }
+
     jQuery(document).ready(function ($) {
-        var hash = location.href.split('#')[1];
-        if(typeof hash != 'undefined'){
-            var selector = jQuery("#bpbm-tabs > a[href='#"+ hash+"']");
-            jQuery('#bpbm-tabs > a').removeClass('nav-tab-active');
-            jQuery('.bpbm-tab').removeClass('active');
-
-            jQuery( selector ).addClass('nav-tab-active');
-            jQuery( '#' + hash ).addClass('active');
-        }
-
-        $(window).on('hashchange', function() {
-            var hash = location.href.split('#')[1];
-            if(typeof hash != 'undefined'){
-                var selector = jQuery("#bpbm-tabs > a[href='#"+ hash+"']");
-                jQuery('#bpbm-tabs > a').removeClass('nav-tab-active');
-                jQuery('.bpbm-tab').removeClass('active');
-
-                jQuery( selector ).addClass('nav-tab-active');
-                jQuery( '#' + hash ).addClass('active');
-            }
-        });
-
-
-        $('input[name="mechanism"]').change(function () {
-            var mechanism = $('input[name="mechanism"]:checked').val();
-
-            $('.ajax, .websocket').hide();
-            $('.' + mechanism).show();
-
-            if(mechanism == 'websocket'){
-                $('input[name="miniChatsEnable"]').attr('disabled', false);
-                $('input[name="miniThreadsEnable"]').attr('disabled', false);
-                $('input[name="messagesStatus"]').attr('disabled', false);
-            } else {
-                $('input[name="miniChatsEnable"]').attr('disabled', true);
-                $('input[name="miniThreadsEnable"]').attr('disabled', true);
-                $('input[name="messagesStatus"]').attr('disabled', true);
-            }
-        });
-
-        changeTemplate();
-
-        $('input[name="template"]').change(function () {
-            changeTemplate();
-        });
-
-        function changeTemplate(){
-            var template = $('input[name="template"]:checked').val();
-
-            if(template === 'standard'){
-                $('input[name="modernLayout"').attr('disabled', true);
-                $('input[name="modernBorderRadius"').attr('disabled', true);
-            } else {
-                $('input[name="modernLayout"').attr('disabled', false);
-                $('input[name="modernBorderRadius"').attr('disabled', false);
-            }
-        }
 
         $("#bpbm-tabs > a").on('click touchstart', function(event){
             event.preventDefault();
@@ -283,6 +267,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
             var container = $(this).closest('.bpbm-tab');
             var selector = $(this).attr('href');
+            window.history.pushState("", "", selector);
 
             container.find('.bpbm-sub-tabs > a').removeClass('nav-tab-active');
             container.find('.bpbm-subtab').removeClass('active');
@@ -291,29 +276,247 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
             container.find(selector).addClass('active');
         });
 
-        $('.color-selector').wpColorPicker();
+        var hash = location.href.split('#')[1];
+        if(typeof hash != 'undefined'){
+            var hasharray = hash.split('_');
+            let mainTab = hasharray[0];
+            var selector = jQuery("#bpbm-tabs > a[href='#"+ mainTab +"']");
+            jQuery('#bpbm-tabs > a').removeClass('nav-tab-active');
+            jQuery('.bpbm-tab').removeClass('active');
+
+            jQuery( selector ).addClass('nav-tab-active');
+            jQuery( '#' + mainTab ).addClass('active');
+            reactions = $('input[name="enableReactions"]');
+            reactions.on('change', changeReactionStatuses)
+
+            changeReactionStatuses();
+
+            if( typeof hasharray[1] === 'string' ){
+                jQuery( 'a.nav-tab[href="#' + hash + '"]' ).click();
+            }
+        }
+
+        $(window).on('hashchange', function() {
+            var hash = location.href.split('#')[1];
+            if(typeof hash != 'undefined'){
+                var selector = jQuery("#bpbm-tabs > a[href='#"+ hash + "']");
+                jQuery('#bpbm-tabs > a').removeClass('nav-tab-active');
+                jQuery('.bpbm-tab').removeClass('active');
+
+                jQuery( selector ).addClass('nav-tab-active');
+                jQuery( '#' + hash ).addClass('active');
+            }
+        });
+
+        $('input[name="mechanism"]').change(function () {
+            var mechanism = $('input[name="mechanism"]:checked').val();
+
+            $('.ajax, .websocket').hide();
+            $('.' + mechanism).show();
+
+            if(mechanism == 'websocket'){
+                $('input[name="miniChatsEnable"]').attr('disabled', false);
+                $('input[name="miniThreadsEnable"]').attr('disabled', false);
+            } else {
+                $('input[name="miniChatsEnable"]').attr('disabled', true);
+                $('input[name="miniThreadsEnable"]').attr('disabled', true);
+            }
+
+            changeMessageStatuses();
+        });
+
+        changeTemplate();
+
+        $('input[name="template"]').change(function () {
+            changeTemplate();
+        });
+
+        function changeTemplate(){
+            var template = $('input[name="template"]:checked').val();
+
+            if(template === 'standard'){
+                $('input[name="modernLayout"').attr('disabled', true);
+            } else {
+                $('input[name="modernLayout"').attr('disabled', false);
+            }
+        }
+
+        changeLocation();
+
+        $('select[name="chatPage"]').change(function () {
+            changeLocation();
+        });
+
+        function changeLocation(){
+            var chatPage = $('select[name="chatPage"]').val();
+
+            if( chatPage > 0 ){
+                $('.bm-redirect-unlogged-row').show();
+            } else {
+                $('.bm-redirect-unlogged-row').hide();
+            }
+        }
+
+        changeGuest();
+
+        $('input[name="guestChat"],select[name="chatPage"]').change(function () {
+            changeGuest();
+        });
+
+        function changeGuest(){
+            var active = $('input[name="guestChat"]').is(':checked');
+            var chatPage = $('select[name="chatPage"]').val();
+            var warning = $('#guest-warning');
+
+            if( ! active ){
+                warning.hide();
+            } else {
+                if( chatPage > 0 ){
+                    warning.hide();
+                } else {
+                    warning.show();
+                }
+            }
+        }
+
+        function changeReactionStatuses(){
+            var reactionsOptions = $('input[name="enableReactionsPopup"]')
+            if( reactions.is(':checked') ){
+                reactionsOptions.attr('disabled', false);
+            } else {
+                reactionsOptions.attr('disabled', true);
+            }
+        }
+
+        var messageStatuses = $('input[name="messagesStatus"]');
+        messageStatuses.on('change', changeMessageStatuses)
+        function changeMessageStatuses(){
+            var possibleToEnable = $('input[name="mechanism"]:checked').val() === 'websocket';
+
+            var messageStatusesOptions = $('input[name="messagesStatusList"],input[name="messagesStatusDetailed"]')
+            if( possibleToEnable ){
+                messageStatuses.attr('disabled', false);
+                if( messageStatuses.is(':checked') ){
+                    messageStatusesOptions.attr('disabled', false);
+                } else {
+                    messageStatusesOptions.attr('disabled', true);
+                }
+            } else {
+                messageStatuses.attr('disabled', false);
+                messageStatusesOptions.attr('disabled', true);
+            }
+
+        }
+
+        var singleThreadCheckbox = $('input[name="singleThreadMode"]');
+        var newThreadCheckbox = $('input[name="newThreadMode"]');
+
+        function changeThreadMode(){
+            if( newThreadCheckbox.is(':checked') ){
+                singleThreadCheckbox.attr('disabled', true )
+            } else {
+                singleThreadCheckbox.attr('disabled', false )
+            }
+            if( singleThreadCheckbox.is(':checked') ){
+                newThreadCheckbox.attr('disabled', true )
+            } else {
+                newThreadCheckbox.attr('disabled', false )
+            }
+        }
+
+        changeThreadMode();
+        newThreadCheckbox.on( 'change', changeThreadMode);
+        singleThreadCheckbox.on( 'change', changeThreadMode);
+
+        var restrictMode = $('input[name="restrictRoleType"]');
+
+        restrictMode.on( 'change', changeRestrictMode )
+        changeRestrictMode();
+
+        function serializeFormToJson(form) {
+            let formData = new FormData(form);
+            let jsonObject = {};
+
+            for (const [key, value] of formData.entries()) {
+                if( key.endsWith("[]") ){
+                    let lastKey = key.replace(/\[\]$/, "");
+
+                    if( ! jsonObject[lastKey] ){
+                        jsonObject[lastKey] = [];
+                    }
+
+                    jsonObject[lastKey].push(value);
+                    continue;
+                }
+
+                let keys = key.split('[').map(k => k.replace(']', '')).filter(Boolean);
+
+                let lastKey = keys.pop();
+                let obj = jsonObject;
+
+
+                keys.forEach(k => {
+                    if ( ! obj[k] ) {
+                        obj[k] = {};
+                    }
+                    obj = obj[k];
+                });
+
+                if ( lastKey ) {
+                    obj[lastKey] = value;
+                } else {
+                    if ( ! Array.isArray(obj) ) {
+                        obj = [];
+                    }
+                    obj.push(value);
+                }
+            }
+
+            return JSON.stringify(jsonObject);
+        }
+
+        var form = $('#bm-settings-form');
+        var btn = form.find('input#submit');
+
+        form.on('submit', function(event){
+            event.preventDefault();
+
+            btn.attr( 'disabled', 'disabled' );
+
+            const data = serializeFormToJson(form[0]);
+            jQuery.post('<?php echo admin_url('admin-ajax.php'); ?>', {
+                'action' : 'better_messages_admin_save_settings',
+                'nonce'  : '<?php echo wp_create_nonce( 'bm-save-settings' ); ?>',
+                'data'   : data
+            }).done(function () {
+                location.reload()
+            }).fail(function () {
+                btn.attr( 'disabled', false );
+
+                alert('Failed to save settings')
+            })
+        })
     });
 </script>
 <div class="wrap">
-    <h1><?php _e( 'Better Messages', 'bp-better-messages' ); ?></h1>
+    <h1><?php _ex( 'Better Messages', 'Settings page', 'bp-better-messages' ); ?></h1>
     <div class="nav-tab-wrapper" id="bpbm-tabs">
-        <a class="nav-tab nav-tab-active" id="general-tab" href="#general"><?php _e( 'General', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="chat-tab" href="#chat"><?php _e( 'Messages', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="integrations-tab" href="#integrations"><?php _e( 'Integrations', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="mini-widgets-tab" href="#mini-widgets"><?php _e( 'Mini Widgets', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="mobile-tab" href="#mobile"><?php _e( 'Mobile', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="attachments-tab" href="#attachments"><?php _e( 'Attachments', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="notifications-tab" href="#notifications"><?php _e( 'Notifications', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="rules-tab" href="#rules"><?php _e( 'Restrictions', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="sounds-tab" href="#sounds"><?php _e( 'Sounds', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="calls-tab" href="#calls"><?php _e( 'Calls', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="group-calls-tab" href="#group-calls"><?php _e( 'Group Calls', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="customization-tab" href="#customization"><?php _e( 'Customization', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab nav-tab-active" id="general-tab" href="#general"><?php _ex( 'General', 'Settings page', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="chat-tab" href="#messaging"><?php _ex( 'Messaging', 'Settings page', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="integrations-tab" href="#integrations"><?php _ex( 'Integrations', 'Settings page', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="mini-widgets-tab" href="#mini-widgets"><?php _ex( 'Mini Widgets', 'Settings page', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="mobile-tab" href="#mobile"><?php _ex( 'Mobile', 'Settings page', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="attachments-tab" href="#attachments"><?php _ex( 'Attachments', 'Settings page', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="notifications-tab" href="#notifications"><?php _ex( 'Notifications', 'Settings page', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="rules-tab" href="#rules"><?php _ex( 'Restrictions', 'Settings page', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="calls-tab" href="#calls"><?php _ex( 'Calls', 'Settings page', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="group-calls-tab" href="#group-calls"><?php _ex( 'Group Calls', 'Settings page', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="customization-tab" href="#customization"><?php _ex( 'Customization', 'Settings page', 'bp-better-messages' ); ?></a>
 
-        <a class="nav-tab" id="shortcodes-tab" href="#shortcodes"><?php _e( 'Shortcodes', 'bp-better-messages' ); ?></a>
-        <a class="nav-tab" id="export-import-tab" href="#export-import"><?php _e( 'Export/Import', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="shortcodes-tab" href="#shortcodes"><?php _ex( 'Shortcodes', 'Settings page', 'bp-better-messages' ); ?></a>
+        <a class="nav-tab" id="tools-tab" href="#tools"><?php _ex( 'Tools', 'Settings page', 'bp-better-messages' ); ?></a>
     </div>
-    <form action="" method="POST">
+    <form id="bm-settings-form" action="" method="POST">
         <?php wp_nonce_field( 'bp-better-messages-settings' ); ?>
         <div id="general" class="bpbm-tab active">
             <div class="cols">
@@ -322,8 +525,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         <tbody>
                         <tr valign="top" class="">
                             <th scope="row" valign="top">
-                                <?php _e( 'Better Messages Location', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Choose the page where Better Messages will be located', 'bp-better-messages' ); ?></p>
+                                <?php _ex( 'Better Messages Location', 'Settings page', 'bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'Choose the page where Better Messages will be located', 'Settings page', 'bp-better-messages' ); ?></p>
                             </th>
                             <td>
                                 <?php
@@ -341,13 +544,15 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                     'value_field'           => 'ID',
                                 );
 
-                                $option_none = __('Select page', 'bp-better-messages');
+                                $option_none = _x('Select page',  'Settings page', 'bp-better-messages');
 
                                 if( class_exists( 'BuddyPress' ) ){
-                                    $option_none =  __('Show in BuddyPress profile', 'bp-better-messages');
+                                    $option_none =  _x('Show in BuddyPress profile',  'Settings page','bp-better-messages');
                                 } else if( defined('ultimatemember_version') ){
-                                    $option_none =  __('Show in Ultimate Member profile', 'bp-better-messages');
+                                    $option_none =  _x('Show in Ultimate Member profile',  'Settings page','bp-better-messages');
                                 }
+
+                                $option_none = apply_filters( 'better_messages_location_none', $option_none );
 
                                 $parsed_args = wp_parse_args( array(
                                     'show_option_none' => $option_none,
@@ -379,11 +584,11 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                 }
 
                                 if( class_exists('AsgarosForum') ) {
-                                    $output .= "\t<option value=\"asgaros-forum\" " . selected($parsed_args['selected'], 'asgaros-forum', false) . ">" . __('Show in Asgaros Forum Profile') . "</option>\n";
+                                    $output .= "\t<option value=\"asgaros-forum\" " . selected($parsed_args['selected'], 'asgaros-forum', false) . ">" . _x('Show in Asgaros Forum Profile',  'Settings page', 'bp-better-message' ) . "</option>\n";
                                 }
 
                                 if( class_exists('WooCommerce') ) {
-                                    $output .= "\t<option value=\"woocommerce\" " . selected($parsed_args['selected'], 'woocommerce', false) . ">" . __('Show in WooCommerce My Account') . "</option>\n";
+                                    $output .= "\t<option value=\"woocommerce\" " . selected($parsed_args['selected'], 'woocommerce', false) . ">" . _x('Show in WooCommerce My Account',  'Settings page', 'bp-better-message' ) . "</option>\n";
                                 }
 
 
@@ -397,25 +602,38 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                 echo $output;
                                 ?>
 
-                                <p><?php echo sprintf(__('You can use <code>%s</code> shortcode to place chat in specific place of your selected page, if you not used this shortcode all page content will be replaced.', 'bp-better-messages'), '[bp-better-messages]'); ?></p>
-                                <p><?php echo sprintf(__('If first shortcode does not work (this can happen when using some page builders) - use <code>%s</code> shortcode instead.', 'bp-better-messages'), '[bp_better_messages]'); ?></p>
+                                <p><?php echo sprintf(_x('You can use <code>%s</code> shortcode to place chat in specific place of your selected page, if you not used this shortcode all page content will be replaced.', 'Settings page', 'bp-better-messages'), '[bp-better-messages]'); ?></p>
+                                <p><?php echo sprintf(_x('If first shortcode does not work (this can happen when using some page builders) - use <code>%s</code> shortcode instead.', 'Settings page', 'bp-better-messages'), '[better_messages]'); ?></p>
                             </td>
                         </tr>
+
+                        <tr class="bm-redirect-unlogged-row" style="display: none">
+                            <th scope="row">
+                                <?php _ex( 'Redirect unlogged-in users to Login Page', 'Settings page', 'bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'Redirect unlogged-in users to Login page when they are visiting Better Messages Location page.', 'Settings page', 'bp-better-messages' ); ?></p>
+                            </th>
+                            <td>
+                                <fieldset>
+                                    <input type="checkbox" name="redirectUnlogged" <?php checked( $this->settings[ 'redirectUnlogged' ], '1' ); ?> value="1">
+                                </fieldset>
+                            </td>
+                        </tr>
+
                         <tr>
                             <th scope="row" style="width: 300px">
-                                <?php _e( 'Refresh mechanism', 'bp-better-messages' ); ?>
+                                <?php _ex( 'Refresh mechanism', 'Settings page', 'bp-better-messages' ); ?>
                             </th>
                             <td>
                                 <fieldset>
                                     <fieldset>
                                         <legend class="screen-reader-text">
-                                            <span><?php _e( 'Refresh mechanism', 'bp-better-messages' ); ?></span></legend>
-                                        <label><input type="radio" name="mechanism" value="ajax" <?php checked( $this->settings[ 'mechanism' ], 'ajax' ); ?> <?php if($websocket_allowed) echo 'disabled'; ?>> <?php _e( 'AJAX', 'bp-better-messages' ); ?>
+                                            <span><?php _ex( 'Refresh mechanism', 'Settings page', 'bp-better-messages' ); ?></span></legend>
+                                        <label><input type="radio" name="mechanism" value="ajax" <?php checked( $this->settings[ 'mechanism' ], 'ajax' ); ?> <?php if($websocket_allowed) echo 'disabled'; ?>> <?php _ex( 'AJAX', 'Settings page', 'bp-better-messages' ); ?>
                                         </label>
                                         <br>
-                                        <label><input type="radio" name="mechanism" value="websocket" <?php checked( $this->settings[ 'mechanism' ], 'websocket' ); ?> <?php if(! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium()) echo 'disabled'; ?>>
-                                            <?php _e( 'WebSocket', 'bp-better-messages' ); ?>
-                                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                                        <label><input type="radio" name="mechanism" value="websocket" <?php checked( $this->settings[ 'mechanism' ], 'websocket' ); ?> <?php if(! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium()) echo 'disabled'; ?>>
+                                            <?php _ex( 'WebSocket', 'Settings page', 'bp-better-messages' ); ?>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
                                         </label>
                                     </fieldset>
                                 </fieldset>
@@ -425,13 +643,13 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         <tr class="ajax"
                             style="<?php if ( $this->settings[ 'mechanism' ] == 'websocket' ) echo 'display:none;'; ?>">
                             <th scope="row">
-                                <?php _e( 'Thread Refresh Interval', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Ajax check interval on open thread', 'wp-better-messages' ); ?></p>
+                                <?php _ex( 'Conversation Refresh Interval', 'Settings page', 'bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'AJAX refresh interval on open conversation', 'Settings page', 'bp-better-messages' ); ?></p>
                             </th>
                             <td>
                                 <fieldset>
                                     <legend class="screen-reader-text">
-                                        <span><?php _e( 'Thread Refresh Interval', 'bp-better-messages' ); ?></span></legend>
+                                        <span><?php _ex( 'Conversation Refresh Interval', 'Settings page', 'bp-better-messages' ); ?></span></legend>
                                     <label><input type="number" name="thread_interval" value="<?php echo esc_attr( $this->settings[ 'thread_interval' ] ); ?>"></label>
                                 </fieldset>
                             </td>
@@ -440,13 +658,13 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         <tr class="ajax"
                             style="<?php if ( $this->settings[ 'mechanism' ] == 'websocket' ) echo 'display:none;'; ?>">
                             <th scope="row">
-                                <?php _e( 'Site Refresh Interval', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Ajax check interval on other sites pages', 'bp-better-messages' ); ?></p>
+                                <?php _ex( 'Site Refresh Interval', 'Settings page', 'bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'AJAX refresh interval on other sites pages', 'Settings page', 'bp-better-messages' ); ?></p>
                             </th>
                             <td>
                                 <fieldset>
                                     <legend class="screen-reader-text">
-                                        <span><?php _e( 'Thread Refresh Interval', 'bp-better-messages' ); ?></span></legend>
+                                        <span><?php _ex( 'Conversation Refresh Interval', 'Settings page', 'bp-better-messages' ); ?></span></legend>
                                     <label><input type="number" name="site_interval" value="<?php echo esc_attr( $this->settings[ 'site_interval' ] ); ?>"></label>
                                 </fieldset>
                             </td>
@@ -454,30 +672,42 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                         <tr style="<?php if ( $this->settings[ 'mechanism' ] != 'websocket' ) echo 'display:none;'; ?>">
                             <th scope="row">
-                                <?php _e( 'Enable Encryption', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Encrypts all sensitive content before transfer to websocket server and decrypt on client site with special secret keys not known by our side.', 'bp-better-messages' ); ?></p>
+                                <?php _ex( 'Enable Encryption', 'Settings page', 'bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'Encrypts all sensitive content before transfer to websocket server and decrypt on client site with special secret keys not known by our side.', 'Settings page', 'bp-better-messages' ); ?></p>
                             </th>
                             <td>
                                 <fieldset>
-                                    <input name="encryptionEnabled" type="checkbox" checked disabled value="1" /></label>
+                                    <input type="checkbox" checked disabled value="1" />
                                 </fieldset>
                             </td>
                         </tr>
 
+                        <tr>
+                            <th scope="row">
+                                <?php _ex( 'Enable Browser Database Encryption', 'Settings page', 'bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'Encrypts all sensitive content in local browser database to enhance the security', 'Settings page', 'bp-better-messages' ); ?></p>
+                            </th>
+                            <td>
+                                <fieldset>
+                                    <input name="encryptionLocal" type="checkbox" <?php checked( $this->settings[ 'encryptionLocal' ], '1' ); ?> value="1" <?php if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                    <?php Better_Messages()->functions->license_proposal(); ?>
+                                </fieldset>
+                            </td>
+                        </tr>
 
                         <tr>
                             <th scope="row" style="width: 300px">
-                                <?php _e( 'Messages styling', 'bp-better-messages' ); ?>
+                                <?php _ex( 'Messages styling', 'Settings page', 'bp-better-messages' ); ?>
                             </th>
                             <td>
                                 <fieldset>
                                     <fieldset>
                                         <label><input type="radio" name="template" value="standard" <?php checked( $this->settings[ 'template' ], 'standard' ); ?>>
-                                            <?php _e( 'Standard', 'bp-better-messages' ); ?>
+                                            <?php _ex( 'Standard', 'Settings page', 'bp-better-messages' ); ?>
                                         </label>
                                         <br>
                                         <label><input type="radio" name="template" value="modern" <?php checked( $this->settings[ 'template' ], 'modern' ); ?>>
-                                            <?php _e( 'Modern', 'bp-better-messages' ); ?>
+                                            <?php _ex( 'Modern', 'Settings page', 'bp-better-messages' ); ?>
                                         </label>
                                     </fieldset>
                                 </fieldset>
@@ -486,21 +716,21 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                         <tr>
                             <th scope="row" style="width: 300px">
-                                <?php _e( 'Modern messages layout', 'bp-better-messages' ); ?>
+                                <?php _ex( 'Modern messages layout', 'Settings page', 'bp-better-messages' ); ?>
                             </th>
                             <td>
                                 <fieldset>
                                     <fieldset>
                                         <label><input type="radio" name="modernLayout" value="left" <?php checked( $this->settings[ 'modernLayout' ], 'left' ); ?>>
-                                            <?php _e( 'My messages at left side', 'bp-better-messages' ); ?>
+                                            <?php _ex( 'My messages at left side', 'Settings page', 'bp-better-messages' ); ?>
                                         </label>
                                         <br>
                                         <label><input type="radio" name="modernLayout" value="right" <?php checked( $this->settings[ 'modernLayout' ], 'right' ); ?>>
-                                            <?php _e( 'My messages at right side', 'bp-better-messages' ); ?>
+                                            <?php _ex( 'My messages at right side', 'Settings page', 'bp-better-messages' ); ?>
                                         </label>
                                         <br>
                                         <label><input type="radio" name="modernLayout" value="leftAll" <?php checked( $this->settings[ 'modernLayout' ], 'leftAll' ); ?>>
-                                            <?php _e( 'All messages at left side', 'bp-better-messages' ); ?>
+                                            <?php _ex( 'All messages at left side', 'Settings page', 'bp-better-messages' ); ?>
                                         </label>
                                     </fieldset>
                                 </fieldset>
@@ -509,46 +739,35 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                         <tr valign="top" class="">
                             <th scope="row" valign="top">
-                                <?php _e( 'Modern messages roundness', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Bigger value will result to more rounded borders', 'bp-better-messages' ); ?></p>
-                            </th>
+                                <?php _ex( 'More customization options', 'Settings page','bp-better-messages' ); ?>
                             <td>
-                                <input type="number" name="modernBorderRadius" min="0" max="30" value="<?php echo esc_attr( $this->settings[ 'modernBorderRadius' ] ); ?>">
+                                <?php $url = Better_Messages()->customize->customization_link([
+                                    //'section' => 'better_messages_general'
+                                    'panel' => 'better_messages'
+                                ]); ?>
+                                <a href="<?php echo $url; ?>"  class="button bm-customize-btn" target="_blank"><?php _ex( 'Customization', 'Settings page','bp-better-messages' ); ?> <span class="dashicons dashicons-external"></span></a>
                             </td>
                         </tr>
 
                         <tr>
                             <th scope="row">
-                                <?php _e( 'User Statuses', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Allow users to set their status: Online, Away or Do not disturb', 'bp-better-messages' ); ?></p>
+                                <?php _ex( 'User Statuses', 'Settings page', 'bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'Allow users to set their status: Online, Away or Do not disturb', 'Settings page', 'bp-better-messages' ); ?></p>
                             </th>
                             <td>
                                 <fieldset>
                                     <label>
-                                        <input type="checkbox" name="userStatuses" <?php checked( $this->settings[ 'userStatuses' ], '1' ); ?> value="1" <?php if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || $this->settings[ 'mechanism' ] == 'ajax') echo 'disabled'; ?>>
-                                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                                        <input type="checkbox" name="userStatuses" <?php checked( $this->settings[ 'userStatuses' ], '1' ); ?> value="1" <?php if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || $this->settings[ 'mechanism' ] == 'ajax') echo 'disabled'; ?>>
+                                        <?php Better_Messages()->functions->license_proposal(); ?>
                                     </label>
                                 </fieldset>
                             </td>
                         </tr>
 
-                        <tr>
-                            <th scope="row">
-                                <?php _e( 'Number of Messages', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Number of Messages per request on user open thread or loading old messages through ajax', 'bp-better-messages' ); ?></p>
-                            </th>
-                            <td>
-                                <fieldset>
-                                    <legend class="screen-reader-text">
-                                        <span><?php _e( 'Thread Refresh Interval', 'bp-better-messages' ); ?></span></legend>
-                                    <label><input type="number" name="messagesPerPage" value="<?php echo esc_attr( $this->settings[ 'messagesPerPage' ] ); ?>"></label>
-                                </fieldset>
-                            </td>
-                        </tr>
                         <tr valign="top" class="">
                             <th scope="row" valign="top">
-                                <?php _e( 'Combined View', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Always show threads list on left side of thread', 'bp-better-messages' ); ?></p>
+                                <?php _ex( 'Combined View', 'Settings page', 'bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'Always show conversation list on left side of conversation', 'Settings page', 'bp-better-messages' ); ?></p>
                             </th>
                             <td>
                                 <input name="combinedView" type="checkbox" <?php checked( $this->settings[ 'combinedView' ], '1' ); ?> value="1" />
@@ -557,56 +776,48 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                         <tr valign="top" class="">
                             <th scope="row" valign="top">
-                                <?php _e( 'Full Screen Mode', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Show full screen button for desktop browsers', 'bp-better-messages' ); ?></p>
+                                <?php _ex( 'Full Screen Mode', 'Settings page', 'bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'Show full screen button for desktop browsers', 'Settings page', 'bp-better-messages' ); ?></p>
                             </th>
                             <td>
                                 <input name="desktopFullScreen" type="checkbox" <?php checked( $this->settings[ 'desktopFullScreen' ], '1' ); ?> value="1" />
                             </td>
                         </tr>
 
+                        <tr>
+                            <th>
+                                <?php _ex( 'Guest Chat', 'Settings page','bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'Enable Guest Chat functionality for not logged in users which allow to use private messaging system as logged in users', 'Settings page','bp-better-messages' ); ?></p>
+                            </th>
+                            <td>
+                                <input type="checkbox" name="guestChat" <?php checked( $this->settings[ 'guestChat' ], '1' ); ?> value="1">
+
+                                <div id="guest-warning" class="bp-better-messages-connection-check bpbm-error" style="margin: 20px 0;display: none;">
+                                    <small><?php _ex( 'Please select WordPress page as Better Messages Location for Guest Chat to work properly', 'Settings page','bp-better-messages' ); ?></small>
+                                </div>
+                            </td>
+                        </tr>
+
                         <tr valign="top" class="">
                             <th scope="row" valign="top">
-                                <?php _e( 'Show My Profile Button', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Show my profile button at the messages bottom part', 'bp-better-messages' ); ?></p>
+                                <?php _ex( 'Show My Profile Button', 'Settings page', 'bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'Show my profile button in the messages interface', 'Settings page', 'bp-better-messages' ); ?></p>
 
                             </th>
                             <td>
                                 <input name="myProfileButton" type="checkbox" <?php checked( $this->settings[ 'myProfileButton' ], '1' ); ?> value="1" />
                             </td>
                         </tr>
-                        <tr valign="top" class="">
-                            <th scope="row" valign="top">
-                                <?php _e( 'Show Private Message Link at Members List', 'bp-better-messages' ); ?>
-                            </th>
-                            <td>
-                                <input name="userListButton" type="checkbox" <?php checked( $this->settings[ 'userListButton' ], '1' ); ?> value="1" />
-                            </td>
-                        </tr>
 
                         <tr valign="top" class="">
                             <th scope="row" valign="top">
-                                <?php _e( 'Enable Messages Viewer', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Enable messages viewer page in WordPress admin', 'bp-better-messages' ); ?></p>
+                                <?php _ex( 'Enable Administration', 'Settings page', 'bp-better-messages' ); ?>
+                                <p style="font-size: 10px;"><?php _ex( 'Enable administration page in WordPress admin', 'Settings page', 'bp-better-messages' ); ?></p>
                             </th>
                             <td>
                                 <input name="messagesViewer" type="checkbox" <?php checked( $this->settings[ 'messagesViewer' ], '1' ); ?> value="1" />
                             </td>
                         </tr>
-
-
-                        <?php /*
-                        <tr valign="top" class="">
-                            <th scope="row" valign="top">
-                                <?php _e( 'Enable Smart Cache', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _e( 'Enable smart cache of some plugin logic that shouldnt be noticed by users, but improve response times', 'bp-better-messages' ); ?></p>
-                            </th>
-                            <td>
-                                <input name="smartCache" type="checkbox" <?php checked( $this->settings[ 'smartCache' ], '1' ); ?> value="1" />
-                            </td>
-                        </tr> */ ?>
-
-
                         </tbody>
                     </table>
                 </div>
@@ -614,29 +825,42 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                     <a class="bp-better-messages-facebook" href="https://www.facebook.com/groups/bpbettermessages/" target="_blank"><span class="dashicons dashicons-facebook"></span> Join Facebook Group</a>
                     <br>
                     <a class="bp-better-messages-roadmap" href="https://www.wordplus.org/roadmap" target="_blank"><span class="dashicons dashicons-schedule"></span> Roadmap & Feature Suggestions</a>
+                    <br>
+                    <a class="bp-better-messages-roadmap" style="background: #20441e" href="https://www.wordplus.org/bm-translate" target="_blank">
+                        <span class="dashicons dashicons-translation"></span> <?php _ex('Translate Better Messages', 'Settings page', 'bp-better-messages'); ?>
+                    </a>
 
                     <?php
-                    if( ! bpbm_fs()->is_trial_utilized() && ! BP_Better_Messages()->functions->can_use_premium_code() ){
+                    if( ! bpbm_fs()->is_trial_utilized() && ! Better_Messages()->functions->can_use_premium_code() ){
                         $url = bpbm_fs()->get_trial_url();
-                        echo '<br><a class="bp-better-messages-trial" href="' . $url . '">Start Websocket 3 Days Trial</a>';
+                        echo '<br><a class="bp-better-messages-trial" href="' . $url . '">Start WebSocket 3 Days Trial</a>';
                     }
                     ?>
-                    <?php if( bpbm_fs()->is_premium() && ! BP_Better_Messages()->functions->can_use_premium_code() ){ ?>
+                    <?php if( bpbm_fs()->is_premium() && ! Better_Messages()->functions->can_use_premium_code() ){
+                        $user = bpbm_fs()->get_user();
+
+                        $url = '#';
+
+                        if( $user ) {
+                            $url = admin_url('admin.php?page=bp-better-messages-account');
+                        } else{
+                            $url = bpbm_fs()->get_reconnect_url();
+                        }
+                        ?>
                         <div class="bp-better-messages-connection-check bpbm-error">
-                            <p><?php _e('This website using WebSocket plugin version, but has no active license attached.', 'bp-better-messages'); ?></p>
-                            <p><?php echo sprintf(__('If you have license and it must be attached to this website, try to <a href="%s">activate the license</a>.', 'bp-better-messages'), bpbm_fs()->get_reconnect_url()); ?></p>
-                            <p><?php echo sprintf(_x('If you see error message like "Your license quota of 1 site(s) has been reached", <a href="%s" target="_blank">follow this guide</a> to reset the license', 'Settings page', 'bp-better-messages'), 'https://www.wordplus.org/knowledge-base/how-to-reset-the-license/'); ?></p>
+                            <p><?php _ex('This website using WebSocket plugin version, but has no active license attached.', 'Settings page', 'bp-better-messages'); ?></p>
+                            <p><?php echo sprintf(_x('If you have license, and it must be attached to this website, try to press sync button in <a href="%s">your account</a>.', 'Settings page','bp-better-messages'), $url); ?></p>
                         </div>
-                    <?php } else if( BP_Better_Messages()->functions->can_use_premium_code() ){
-                    if( ! class_exists('BP_Better_Messages_Premium') ) {  ?>
+                    <?php } else if( Better_Messages()->functions->can_use_premium_code() ){
+                    if( ! class_exists('Better_Messages_WebSocket') ) {  ?>
                         <div class="bp-better-messages-connection-check bpbm-error">
-                            <p><?php echo sprintf(__('Seems like this website has active WebSocket License, but you are still using free version of plugin. Try to download and install plugin from <a href="%s">your account</a> page.', 'bp-better-messages'), admin_url('admin.php?page=bp-better-messages-account')); ?></p>
+                            <p><?php echo sprintf(_x('Seems like this website has active WebSocket License, but you are still using free version of plugin. If you already have WebSocket version installed, then delete free version completely. Try to download and install plugin from <a href="%s">your account</a> page.', 'Settings page', 'bp-better-messages'), $url); ?></p>
                         </div>
                     <?php
                     } else { ?>
                         <div class="bp-better-messages-connection-check">
-                            <p><?php echo sprintf(__('This website has domain name <b>%s</b>', 'bp-better-messages'), BP_Better_Messages_Premium()->site_id); ?></p>
-                            <p class="bpbm-checking-sync"><span class="dashicons dashicons-update-alt" style="animation:bpbm-spin 4s linear infinite;"></span> <?php _e('Double-checking if WebSocket server know about this domain and sync is fine', 'bp-better-messages'); ?></p>
+                            <p><?php echo sprintf(_x('This website has domain name <b>%s</b>',  'Settings page','bp-better-messages'), Better_Messages_WebSocket()->site_id); ?></p>
+                            <p class="bpbm-checking-sync"><span class="dashicons dashicons-update-alt" style="animation:bpbm-spin 4s linear infinite;"></span> <?php _ex('Double-checking if WebSocket server know about this domain and sync is fine', 'Settings page', 'bp-better-messages'); ?></p>
                         </div>
                         <script type="text/javascript">
                             jQuery(document).ready(function($){
@@ -649,16 +873,16 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                         } else {
                                             echo 'false';
                                         } ?>',
-                                    domain     : '<?php echo BP_Better_Messages_Premium()->site_id; ?>',
-                                    secret_key : '<?php echo base64_encode(BP_Better_Messages_Premium()->secret_key); ?>'
+                                    domain     : '<?php echo Better_Messages_WebSocket()->site_id; ?>',
+                                    secret_key : '<?php echo base64_encode(Better_Messages_WebSocket()->secret_key); ?>'
                                 }, function(response){
                                     if( response.success ){
                                         checking.parent().addClass('bpbm-ok');
-                                        var message = '<span class="dashicons dashicons-yes-alt"></span> <?php esc_attr_e('All good, WebSocket server know about this domain, all should be working good.', 'bp-better-messages'); ?>';
+                                        var message = '<span class="dashicons dashicons-yes-alt"></span> <?php echo esc_attr_x('All good, WebSocket server know about this domain, all should be working good.', 'Settings page', 'bp-better-messages'); ?>';
                                     } else {
                                         checking.parent().addClass('bpbm-error');
 
-                                        var message = '<span class="dashicons dashicons-dismiss"></span> <?php esc_attr_e('WebSocket server dont know about this domain, realtime functionality will not work. If you just activated the license at this website need to wait some time for system to sync your license with websocket servers. It usually takes up to 15 minutes, but in some cases can take longer.', 'bp-better-messages'); ?>';
+                                        var message = '<span class="dashicons dashicons-dismiss"></span> <?php echo esc_attr_x('WebSocket server dont know about this domain, realtime functionality will not work. If you just activated the license at this website need to wait some time for system to sync your license with websocket servers. It usually takes up to 15 minutes, but in some cases can take longer.', 'Settings page', 'bp-better-messages'); ?>';
 
                                         if( response.data.license_attached !== false ){
                                             message += '<br><br>This license is currently attached to <strong>' + response.data.license_attached + '</strong>';
@@ -670,7 +894,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                         message += '<br><br> <span class="button bpbm-unlock-license" data-domain="' + response.data.locked_to + '">Unlock license from ' + response.data.locked_to + '</span>';
                                     } else {
                                         message += '<br><br>This license is currently not locked. Its recommended to lock your license to your live domain.';
-                                        message += '<br><br> <span class="button bpbm-lock-license">Lock license to <?php echo BP_Better_Messages_Premium()->site_id; ?></span>';
+                                        message += '<br><br> <span class="button bpbm-lock-license">Lock license to <?php echo Better_Messages_WebSocket()->site_id; ?></span>';
                                     }
 
                                     checking.html( message );
@@ -680,7 +904,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                         if( confirm( 'Confirm the unlock of license from ' + domain ) ) {
                                             $.post('https://license.bpbettermessages.com/changeLock.php', {
                                                 domain: domain,
-                                                secret_key: '<?php echo base64_encode(BP_Better_Messages_Premium()->secret_key); ?>',
+                                                secret_key: '<?php echo base64_encode(Better_Messages_WebSocket()->secret_key); ?>',
                                                 action: 'unlock'
                                             }, function (response) {
                                                 location.reload();
@@ -689,10 +913,10 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                     });
 
                                     $('.bpbm-lock-license').click(function(event){
-                                        if( confirm( 'Confirm the lock of license to <?php echo BP_Better_Messages_Premium()->site_id; ?>' ) ) {
+                                        if( confirm( 'Confirm the lock of license to <?php echo Better_Messages_WebSocket()->site_id; ?>' ) ) {
                                             $.post('https://license.bpbettermessages.com/changeLock.php', {
-                                                domain: '<?php echo BP_Better_Messages_Premium()->site_id; ?>',
-                                                secret_key: '<?php echo base64_encode(BP_Better_Messages_Premium()->secret_key); ?>',
+                                                domain: '<?php echo Better_Messages_WebSocket()->site_id; ?>',
+                                                secret_key: '<?php echo base64_encode(Better_Messages_WebSocket()->secret_key); ?>',
                                                 action: 'lock'
                                             }, function (response) {
                                                 location.reload();
@@ -703,327 +927,527 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                             });
                         </script>
                     <?php } } ?>
-
-                    <?php
-                    if( ( ! defined('DISABLE_WP_CRON') || DISABLE_WP_CRON !== true ) ){ ?>
-                        <p style="<?php if ( $this->settings[ 'mechanism' ] != 'websocket' ) echo 'display:none;'; ?>color: #856404;background-color: #fff3cd;border: 1px solid #f9e4a6;padding: 15px;line-height: 24px;max-width: 550px;">
-                            <?php _e('For the best performance disable WP Cron and schedule it with your server scheduler.', 'bp-better-messages'); ?><br>
-                            <a href="https://www.wordplus.org/disablewpcron" target="_blank"><?php _e('How to Disable WP-Cron for Faster Performance', 'bp-better-messages'); ?></a><br>
-                            <small><?php _e('This message will disappear when WP Cron is disabled.', 'bp-better-messages'); ?></small>
-                        </p>
-                    <?php } ?>
                 </div>
             </div>
         </div>
 
-        <div id="chat" class="bpbm-tab">
+        <div id="messaging" class="bpbm-tab">
             <table class="form-table">
                 <tbody>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Easy Start Thread', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'When clicking the Private Message button user will be immediately redirected to new thread instead of new message screen', 'bp-better-messages' ); ?></p>
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Starting new conversation', 'Settings page','bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Settings related to starting new conversations by website members', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="fastStart" type="checkbox" <?php checked( $this->settings[ 'fastStart' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Enable replies to messages', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Users will be able to select messages to reply', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="enableReplies" type="checkbox" <?php checked( $this->settings[ 'enableReplies' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _ex( 'Enable reactions to messages', 'Settings page', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _ex( 'Users will be able to react messages with emojis', 'Settings page', 'bp-better-messages' ); ?></p>
-                        <p style="font-size: 10px;"><?php _ex( 'You can select reactions in Integrations -> Emojies Tab', 'Settings page', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="enableReactions" type="checkbox" <?php checked( $this->settings[ 'enableReactions' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Allow users to edit messages', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Allow users to edit their messages only', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="allowEditMessages" type="checkbox" <?php checked( $this->settings[ 'allowEditMessages' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Allow users to delete messages', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Allow users to delete their messages only', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="allowDeleteMessages" type="checkbox" <?php checked( $this->settings[ 'allowDeleteMessages' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Disable Threads with multiple participants', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Don`t allow to create threads with multiple participants', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="disableGroupThreads" type="checkbox"  <?php checked( $this->settings[ 'disableGroupThreads' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _ex( 'Allow invite more participants to private threads', 'Settings page', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _ex( 'Allow users to invite more participants to private threads converting them to group conversation', 'Settings page', 'bp-better-messages' ); ?></p>
-                        <p style="font-size: 10px;"><?php _ex( '(admins can add more participants even if this option is disabled)', 'Settings page', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="privateThreadInvite" type="checkbox" <?php checked( $this->settings[ 'privateThreadInvite' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Allow users to leave threads with multiple participants', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Allow users to leave threads with multiple participants (creator can`t leave thread he started)', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="allowGroupLeave" type="checkbox"  <?php checked( $this->settings[ 'allowGroupLeave' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Disable Multiple Threads', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'This will prevent users from starting few threads with same user', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="singleThreadMode" type="checkbox"  <?php checked( $this->settings[ 'singleThreadMode' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Auto Redirect to Existing Thread', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'This will redirect user to existing thread with another user if they already have thread and Disable Multiple Threads is enabled', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="redirectToExistingThread" type="checkbox"  <?php checked( $this->settings[ 'redirectToExistingThread' ], '1' ); ?> value="1" />
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr>
+                                    <td>
+                                        <input name="fastStart" type="checkbox" <?php checked( $this->settings[ 'fastStart' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Fast Start', 'Settings page','bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'When clicking the Private Message button user will be immediately redirected to new conversation instead of new conversation screen', 'Settings page','bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <input name="singleThreadMode" type="checkbox"  <?php checked( $this->settings[ 'singleThreadMode' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Prevent creating multiple conversations with same member', 'Settings page','bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'This will not allow members to create new private conversation if member already have conversation with recipient', 'Settings page','bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <input name="newThreadMode" type="checkbox"  <?php checked( $this->settings[ 'newThreadMode' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Force creating new conversation even if its already exists with member', 'Settings page','bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'This will not allow members to continue the existing conversation from New Conversation screen', 'Settings page','bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="disableGroupThreads" type="checkbox" <?php checked( $this->settings[ 'disableGroupThreads' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Disable Conversations with multiple participants', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Don`t allow to create conversations with multiple participants', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="disableSubject" type="checkbox" <?php checked( $this->settings[ 'disableSubject' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Disable subject', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Disable subject when starting new conversation', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;"><?php _ex( 'This will also disable subjects for already started conversations', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
                     </td>
                 </tr>
 
                 <tr>
                     <th scope="row">
-                        <?php _e( 'Messages Status', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Enable messages status functionality', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Searching users', 'Settings page','bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Settings related to searching users while starting the conversation', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
+
                     <td>
                         <fieldset>
-                            <label>
-                                <input type="checkbox" name="messagesStatus" <?php checked( $this->settings[ 'messagesStatus' ], '1' ); ?> value="1" <?php if(! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || $this->settings[ 'mechanism' ] == 'ajax') echo 'disabled'; ?>>
-                                <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                            </label>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="disableUsersSearch" type="checkbox" <?php checked( $this->settings[ 'disableUsersSearch' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Disable users search', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Disables suggestions when starting new conversation. (Admins can search all users even if this option is disabled).', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="searchAllUsers" type="checkbox" <?php if($this->settings[ 'disableUsersSearch' ] === '1') echo 'disabled'; ?> <?php checked( $this->settings[ 'searchAllUsers' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Search all users', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enable search among all users when starting new conversation', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;"><?php _ex( 'Otherwise search works only within friends. (Admins can search all users even if this option is disabled).', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="enableUsersSuggestions" type="checkbox" <?php if($this->settings[ 'disableUsersSearch' ] === '1') echo 'disabled'; ?> <?php checked( $this->settings[ 'enableUsersSuggestions' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Users suggestions', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enable users suggestions on new conversations screen for the fast selection of users', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;"><?php _ex( 'Friends are listed first, after that listed lastly active users', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
                         </fieldset>
                     </td>
                 </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Disable users search', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Disables suggestions when starting new thread', 'bp-better-messages' ); ?></p>
+
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Conversations functions', 'Settings page','bp-better-messages' ); ?>
                     </th>
+
                     <td>
-                        <input name="disableUsersSearch" type="checkbox" <?php checked( $this->settings[ 'disableUsersSearch' ], '1' ); ?> value="1" />
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="pinnedThreads" type="checkbox" <?php checked( $this->settings[ 'pinnedThreads' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Enable Pinned Conversations', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Users will be able to pin specific conversations to the top of conversations list', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
                     </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _ex( 'Users suggestions', 'Settings page', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _ex( 'Enable users suggestions on new threads screen for the fast selection of users', 'Settings page', 'bp-better-messages' ); ?></p>
-                        <p style="font-size: 10px;"><?php _ex( 'Friends are listed first, after that listed lastly active users', 'Settings page', 'bp-better-messages' ); ?></p>
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Messages functions', 'Settings page','bp-better-messages' ); ?>
                     </th>
+
                     <td>
-                        <input name="enableUsersSuggestions" type="checkbox" <?php if($this->settings[ 'disableUsersSearch' ] === '1') echo 'disabled'; ?> <?php checked( $this->settings[ 'enableUsersSuggestions' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Search all users', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Enable search among all users when starting new thread', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="searchAllUsers" type="checkbox" <?php if($this->settings[ 'disableUsersSearch' ] === '1') echo 'disabled'; ?> <?php checked( $this->settings[ 'searchAllUsers' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Enable oEmbed for popular services', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'oEmbed YouTube, Vimeo, VideoPress, Flickr, DailyMotion, Kickstarter, Meetup.com, Mixcloud, SoundCloud and more', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="oEmbedEnable" type="checkbox" <?php checked( $this->settings[ 'oEmbedEnable' ], '1' ); ?> value="1" />
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="enableReplies" type="checkbox" <?php checked( $this->settings[ 'enableReplies' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Enable Replies', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Users will be able to select messages to reply', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="allowEditMessages" type="checkbox" <?php checked( $this->settings[ 'allowEditMessages' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+
+                                        <?php _ex( 'Allow users to edit messages', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Allow users to edit their messages only', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="pinnedMessages" type="checkbox" <?php checked( $this->settings[ 'pinnedMessages' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Allow users to pin messages', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Allow conversation moderators to pin messages to the top of messages list', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="allowDeleteMessages" type="checkbox" <?php checked( $this->settings[ 'allowDeleteMessages' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Allow users to delete messages', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Allow users to delete their messages only', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr valign="top">
+                                    <td style="padding:0"></td>
+                                    <th style="padding:0">
+                                        <table>
+                                            <tbody>
+                                            <tr>
+                                                <td style="padding:0">
+                                                    <input style="vertical-align: middle" id="delete-method-1" type="radio" name="deleteMethod" value="delete" <?php checked( $this->settings[ 'deleteMethod' ], 'delete' ); ?>>
+                                                    <label for="delete-method-1">
+                                                        <?php _ex( 'Delete message completely', 'Settings page', 'bp-better-messages' ); ?>
+                                                        <p style="font-size: 10px;"><?php _ex( 'Delete message completely so it will dissapear from messages list', 'Settings page', 'bp-better-messages' ); ?></p>
+                                                    </label>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:0">
+                                                    <input style="vertical-align: middle" id="delete-method-2" type="radio" name="deleteMethod" value="replace" <?php checked( $this->settings[ 'deleteMethod' ], 'replace' ); ?>>
+                                                    <label for="delete-method-2">
+                                                        <?php _ex( 'Replace message content', 'Settings page', 'bp-better-messages' ); ?>
+                                                        <p style="font-size: 10px;"><?php _ex( 'Replace message content with "This message was deleted" label', 'Settings page', 'bp-better-messages' ); ?></p>
+                                                    </label>
+                                                </td>
+                                            </tr>
+                                            </tbody>
+                                        </table>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="oEmbedEnable" type="checkbox" <?php checked( $this->settings[ 'oEmbedEnable' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Enable oEmbed for popular services', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'oEmbed YouTube, Vimeo, VideoPress, Flickr, DailyMotion, Kickstarter, Meetup.com, Mixcloud, SoundCloud and more', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="enableNiceLinks" type="checkbox" <?php checked( $this->settings[ 'enableNiceLinks' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Enable link previews', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Nice links finds link in user messages, fetching title and description if available and shows it at the bottom of message', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
                     </td>
                 </tr>
 
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Enable nice links', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Nice links finds link in user messages, fetching title and description if available and shows it at the bottom of message', 'bp-better-messages' ); ?></p>
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Messages reactions', 'Settings page','bp-better-messages' ); ?>
                     </th>
+
                     <td>
-                        <input name="enableNiceLinks" type="checkbox" <?php checked( $this->settings[ 'enableNiceLinks' ], '1' ); ?> value="1" />
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="enableReactions" type="checkbox" <?php checked( $this->settings[ 'enableReactions' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+
+                                        <?php _ex( 'Enable Reactions', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Users will be able to react messages with emojis', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;"><?php _ex( 'You can select reactions in Integrations -> Emojis Tab', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="enableReactionsPopup" type="checkbox" <?php checked( $this->settings[ 'enableReactionsPopup' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Detailed Reactions', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Users will be able to see who reacted to the message', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                            </table>
+                        </fieldset>
                     </td>
                 </tr>
 
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Disable Subject', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Disable Subject when starting new thread', 'bp-better-messages' ); ?></p>
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Messages status', 'Settings page','bp-better-messages' ); ?>
                     </th>
+
                     <td>
-                        <input name="disableSubject" type="checkbox" <?php checked( $this->settings[ 'disableSubject' ], '1' ); ?> value="1" />
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input type="checkbox" name="messagesStatus" <?php checked( $this->settings[ 'messagesStatus' ], '1' ); ?> value="1" <?php if(! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || $this->settings[ 'mechanism' ] == 'ajax') echo 'disabled'; ?>>
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Messages Status', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enable messages status functionality, which show if your message was sent, delivered or seen', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <?php Better_Messages()->functions->license_proposal(); ?>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input type="checkbox" name="messagesStatusList" <?php checked( $this->settings[ 'messagesStatusList' ], '1' ); ?> value="1" <?php if(! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || $this->settings[ 'mechanism' ] == 'ajax') echo 'disabled'; ?>>
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Messages Status in Conversation list', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Show messages statuses in conversation list', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <?php Better_Messages()->functions->license_proposal(); ?>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input type="checkbox" name="messagesStatusDetailed" <?php checked( $this->settings[ 'messagesStatusDetailed' ], '1' ); ?> value="1" <?php if(! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || $this->settings[ 'mechanism' ] == 'ajax') echo 'disabled'; ?>>
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Detailed Messages Status', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Allow to see who seen the message in group conversations', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <?php Better_Messages()->functions->license_proposal(); ?>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
                     </td>
                 </tr>
 
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Disable Send on Enter for Desktop devices', 'bp-better-messages' ); ?>
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Multiple participants functions', 'Settings page','bp-better-messages' ); ?>
                     </th>
+
                     <td>
-                        <input name="disableEnterForDesktop" type="checkbox" <?php checked( $this->settings[ 'disableEnterForDesktop' ], '1' ); ?> value="1" />
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="privateThreadInvite" type="checkbox" <?php checked( $this->settings[ 'privateThreadInvite' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Allow invite more participants to private conversations', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Allow users to invite more participants to private conversations converting them to group conversation', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;"><?php _ex( '(admins can add more participants even if this option is disabled)', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="allowGroupLeave" type="checkbox" <?php checked( $this->settings[ 'allowGroupLeave' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Allow users to leave conversations with multiple participants', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Allow users to leave conversations with multiple participants (creator can`t leave conversation he started)', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
                     </td>
                 </tr>
 
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Disable additional security check when deleting thread', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Check this if you have issue with thread deleting', 'bp-better-messages' ); ?></p>
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Deleted conversations', 'Settings page','bp-better-messages' ); ?>
                     </th>
+
                     <td>
-                        <input name="disableDeleteThreadCheck" type="checkbox" <?php checked( $this->settings[ 'disableDeleteThreadCheck' ], '1' ); ?> value="1" />
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="deletedBehaviour" type="radio" <?php checked( $this->settings[ 'deletedBehaviour' ], 'ignore' ); ?> value="ignore" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Ignore when starting new conversation', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'The user will not be proposed to continue deleted conversation', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="deletedBehaviour" type="radio" <?php checked( $this->settings[ 'deletedBehaviour' ], 'include' ); ?> value="include" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Include when starting new conversation', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'If the user already has conversation with the selected recipient, but its deleted, it will be proposed to continue conversation by restoring it', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
+                    </td>
+                </tr>
+
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Miscellaneous', 'Settings page','bp-better-messages' ); ?>
+                    </th>
+
+                    <td>
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="disableEnterForDesktop" type="checkbox" <?php checked( $this->settings[ 'disableEnterForDesktop' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Disable Send on Enter for Desktop devices', 'Settings page','bp-better-messages' ); ?>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="deleteMessagesOnUserDelete" type="checkbox" <?php checked( $this->settings[ 'deleteMessagesOnUserDelete' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Delete user messages when his account is deleted from website', 'Settings page','bp-better-messages' ); ?>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
                     </td>
                 </tr>
                 </tbody>
             </table>
         </div>
 
-        <div id="mini-widgets" class="bpbm-tab">
 
+        <div id="mini-widgets" class="bpbm-tab">
             <table class="form-table">
                 <tbody>
-                    <tr>
-                        <th scope="row">
-                            <?php _e( 'Mini Threads', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Enables mini threads list widget fixed to the bottom of browser window', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <fieldset>
-                                <legend class="screen-reader-text"><span><?php _e( 'Small Chats', 'bp-better-messages' ); ?></span></legend>
-                                <label>
-                                    <input type="checkbox" name="miniThreadsEnable" <?php checked( $this->settings[ 'miniThreadsEnable' ], '1' ); ?> value="1" <?php if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || $this->settings[ 'mechanism' ] == 'ajax') echo 'disabled'; ?>>
-                                    <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                                </label>
-                            </fieldset>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">
-                            <?php _e( 'Mini Chats', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Enables mini chats fixed to the bottom of browser window', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <fieldset>
-                                <legend class="screen-reader-text"><span><?php _e( 'Small Chats', 'bp-better-messages' ); ?></span></legend>
-                                <label>
-                                    <input type="checkbox" name="miniChatsEnable" <?php checked( $this->settings[ 'miniChatsEnable' ], '1' ); ?> value="1" <?php if(! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || $this->settings[ 'mechanism' ] == 'ajax') echo 'disabled'; ?>>
-                                    <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                                </label>
-                            </fieldset>
-                        </td>
-                    </tr>
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Widgets', 'Settings page','bp-better-messages' ); ?>
+
+                        <?php $url = Better_Messages()->customize->customization_link([
+                            'section' => 'better_messages_mini_widgets'
+                        ]); ?>
+
+                        <br><br>
+
+                        <a href="<?php echo $url; ?>"  class="button bm-customize-btn" target="_blank"><?php _ex( 'Customization', 'Settings page','bp-better-messages' ); ?> <span class="dashicons dashicons-external"></span></a>
+                    </th>
+
+                    <td>
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input type="checkbox" name="miniThreadsEnable" <?php checked( $this->settings[ 'miniThreadsEnable' ], '1' ); ?> value="1" <?php if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || $this->settings[ 'mechanism' ] == 'ajax') echo 'disabled'; ?>>
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Mini Conversations', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enables mini conversation list widget fixed to the bottom of browser window', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <?php Better_Messages()->functions->license_proposal(); ?>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input type="checkbox" name="miniChatsEnable" <?php checked( $this->settings[ 'miniChatsEnable' ], '1' ); ?> value="1" <?php if(! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || $this->settings[ 'mechanism' ] == 'ajax') echo 'disabled'; ?>>
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Mini Chats', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enables mini chats fixed to the bottom of browser window', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <?php Better_Messages()->functions->license_proposal(); ?>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="enableMiniCloseButton" type="checkbox" <?php checked( $this->settings[ 'enableMiniCloseButton' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Add close button', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Adds additional close button when widgets are opened', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
+                    </td>
+                </tr>
 
 
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _e( 'Add close button to Mini Threads & Friends Widget', 'bp-better-messages' ); ?>
-                        </th>
-                        <td>
-                            <input name="enableMiniCloseButton" type="checkbox" <?php checked( $this->settings[ 'enableMiniCloseButton' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Mini Chats', 'Settings page','bp-better-messages' ); ?>
+                    </th>
 
-
-                    <?php if( $this->settings[ 'mechanism' ] == 'websocket' ) { ?>
-                        <tr valign="top" class="">
-                            <th scope="row" valign="top">
-                                <?php _ex( 'Height of Mini Chats', 'Settings page', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _ex( 'Measured in pixels', 'Settings page', 'bp-better-messages' ); ?></p>
-                            </th>
-                            <td>
-                                <input type="number" name="miniChatsHeight" value="<?php echo esc_attr( $this->settings[ 'miniChatsHeight' ] ); ?>">
-                            </td>
-                        </tr>
-                        <tr valign="top" class="">
-                            <th scope="row" valign="top">
-                                <?php _ex( 'Width of Mini Chats', 'Settings page', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _ex( 'Measured in pixels', 'Settings page', 'bp-better-messages' ); ?></p>
-                            </th>
-                            <td>
-                                <input type="number" name="miniChatsWidth" value="<?php echo esc_attr( $this->settings[ 'miniChatsWidth' ] ); ?>">
-                            </td>
-                        </tr>
-                    <?php } ?>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Indent of Mini Widgets', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Indent of mini widgets from the window side in pixels.', 'Settings page', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input type="number" name="miniWindowsOffset" value="<?php echo esc_attr( $this->settings[ 'miniWindowsOffset' ] ); ?>">
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Height of Mini Widgets', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Measured in pixels', 'Settings page', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input type="number" name="miniWindowsHeight" value="<?php echo esc_attr( $this->settings[ 'miniWindowsHeight' ] ); ?>">
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Width of Mini Widgets', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Measured in pixels', 'Settings page', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input type="number" name="miniWindowsWidth" value="<?php echo esc_attr( $this->settings[ 'miniWindowsWidth' ] ); ?>">
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _e( 'Audio Call button in mini chats', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Add audio call button to the mini chat', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input name="miniChatAudioCall" type="checkbox" <?php checked( $this->settings[ 'miniChatAudioCall' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _e( 'Video Call button in mini chats', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Add video call button to the mini chat', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input name="miniChatVideoCall" type="checkbox" <?php checked( $this->settings[ 'miniChatVideoCall' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                        </td>
-                    </tr>
+                    <td>
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="miniChatAudioCall" type="checkbox" <?php checked( $this->settings[ 'miniChatAudioCall' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Audio Call Button', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Add audio call button to the mini chats', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <?php Better_Messages()->functions->license_proposal(); ?>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="miniChatVideoCall" type="checkbox" <?php checked( $this->settings[ 'miniChatVideoCall' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Video Call Button', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Add video call button to the mini chats', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <?php Better_Messages()->functions->license_proposal(); ?>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="miniChatDisableSync" type="checkbox" <?php checked( $this->settings[ 'miniChatDisableSync' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Disable Sync Between Tabs', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Disable synchronization of mini chats between browser tabs.', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;"><?php _ex( 'If enabled the open mini chats will not be saved and will not be synced between browser tabs', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <?php Better_Messages()->functions->license_proposal(); ?>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
+                    </td>
+                </tr>
                 </tbody>
             </table>
 
@@ -1032,38 +1456,152 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
         <div id="mobile" class="bpbm-tab">
             <table class="form-table">
                 <tbody>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top" style="width: 500px;">
-                        <?php _e( 'Enable Mobile Chat at Any Page', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Adds button fixed to the right corner on mobile devices, on click fully featured messaging will appear in full screen mode', 'bp-better-messages' ); ?></p>
+
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Mobile Mode', 'Settings page','bp-better-messages' ); ?>
                     </th>
+
                     <td>
-                        <input name="mobilePopup" type="checkbox" <?php checked( $this->settings[ 'mobilePopup' ], '1' ); ?> value="1" />
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="mobileFullScreen" type="checkbox" <?php checked( $this->settings[ 'mobileFullScreen' ], '1' ); ?> value="1" />
+                                        <script type="text/javascript">
+                                            jQuery('input[name="mobileFullScreen"]').on('change', function(event){
+                                                var autoFullScreen = jQuery('input[name="autoFullScreen"]');
+                                                var tapToOpen = jQuery('input[name="tapToOpenMsg"]');
+                                                if( event.target.checked ){
+                                                    autoFullScreen.prop('disabled', false);
+                                                    tapToOpen.prop('disabled', false);
+                                                } else {
+                                                    autoFullScreen.prop('disabled', true);
+                                                    tapToOpen.prop('disabled', true);
+                                                }
+                                            })
+                                        </script>
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Enable Full Screen Mode', 'Settings page','bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enable full screen mode for Mobile Devices', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;color: green;"><strong><?php _ex( 'Recommended', 'Settings page', 'bp-better-messages' ); ?></strong></p>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="autoFullScreen" type="checkbox" <?php checked( $this->settings[ 'autoFullScreen' ], '1' ); ?> <?php if($this->settings[ 'mobileFullScreen' ] == '0') echo 'disabled'; ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Auto open Full Screen Mode', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Auto open full screen mode when opening messages page', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;color: green;"><strong><?php _ex( 'Recommended', 'Settings page', 'bp-better-messages' ); ?></strong></p>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="tapToOpenMsg" type="checkbox" <?php checked( $this->settings[ 'tapToOpenMsg' ], '1' ); ?> <?php if($this->settings[ 'mobileFullScreen' ] == '0') echo 'disabled'; ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Tap To Open Message', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Add "Tap to open" message to message container', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
                     </td>
                 </tr>
 
+
                 <tr>
-                    <th scope="row" style="width: 300px">
-                        <?php _e( 'Mobile Chat button position', 'bp-better-messages' ); ?>
+                    <th scope="row">
+                        <?php _ex( 'Mobile Chat at Any Page', 'Settings page','bp-better-messages' ); ?>
                     </th>
+
                     <td>
                         <fieldset>
-                            <fieldset>
-                                <label><input type="radio" name="mobilePopupLocation" value="left" <?php checked( $this->settings[ 'mobilePopupLocation' ], 'left' ); ?>>
-                                    <?php _e( 'Left', 'bp-better-messages' ); ?>
-                                </label>
-                                <br>
-                                <label><input type="radio" name="mobilePopupLocation" value="right" <?php checked( $this->settings[ 'mobilePopupLocation' ], 'right' ); ?>>
-                                    <?php _e( 'Right', 'bp-better-messages' ); ?>
-                                </label>
-                            </fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="mobilePopup" type="checkbox" <?php checked( $this->settings[ 'mobilePopup' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Enable', 'Settings page','bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enable Mobile Chat at Any Page', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;"><?php _ex( 'Adds button fixed to the right corner on mobile devices, on click fully featured messaging will appear in full screen mode', 'Settings page','bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <th colspan="2" style="padding-left: 20px; padding-bottom: 0">
+                                        <?php _ex( 'Position', 'Settings page','bp-better-messages' ); ?>
+                                    </th>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td colspan="2">
+                                        <fieldset>
+                                            <fieldset>
+                                                <label><input type="radio" name="mobilePopupLocation" value="left" <?php checked( $this->settings[ 'mobilePopupLocation' ], 'left' ); ?>>
+                                                    <?php _ex( 'Left', 'Settings page', 'bp-better-messages' ); ?>
+                                                </label>
+                                                <br>
+                                                <label><input type="radio" name="mobilePopupLocation" value="right" <?php checked( $this->settings[ 'mobilePopupLocation' ], 'right' ); ?>>
+                                                    <?php _ex( 'Right', 'Settings page', 'bp-better-messages' ); ?>
+                                                </label>
+                                            </fieldset>
+                                        </fieldset>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
+                    </td>
+                </tr>
+
+
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Mobile Onsite Notifications', 'Settings page','bp-better-messages' ); ?>
+                    </th>
+
+                    <td>
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <td colspan="2">
+                                        <p style="font-weight: bold;margin-bottom: 5px;"><?php _ex( 'Position', 'Settings page','bp-better-messages' ); ?></p>
+                                        <fieldset>
+                                            <fieldset>
+                                                <label><input type="radio" name="mobileOnsiteLocation" value="auto" <?php checked( $this->settings[ 'mobileOnsiteLocation' ], 'auto' ); ?>>
+                                                    <?php _ex( 'Automatic position', 'Settings page', 'bp-better-messages' ); ?>
+                                                    <p style="font-size: 10px;"><?php _ex( 'Show popup notifications on bottom, but in conversation screen shows it on top to not overlay over the reply area.', 'Settings page', 'bp-better-messages' ); ?></p>
+                                                </label>
+                                                <br>
+                                                <label><input type="radio" name="mobileOnsiteLocation" value="top" <?php checked( $this->settings[ 'mobileOnsiteLocation' ], 'top' ); ?>>
+                                                    <?php _ex( 'Always on Top', 'Settings page', 'bp-better-messages' ); ?>
+                                                    <p style="font-size: 10px;"><?php _ex( 'Always show popup notifications on top', 'Settings page', 'bp-better-messages' ); ?></p>
+                                                </label>
+                                                <br>
+                                                <label><input type="radio" name="mobileOnsiteLocation" value="bottom" <?php checked( $this->settings[ 'mobileOnsiteLocation' ], 'bottom' ); ?>>
+                                                    <?php _ex( 'Always on Bottom', 'Settings page', 'bp-better-messages' ); ?>
+                                                    <p style="font-size: 10px;"><?php _ex( 'Always show popup notifications on bottom', 'Settings page', 'bp-better-messages' ); ?></p>
+                                                </label>
+                                            </fieldset>
+                                        </fieldset>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
                         </fieldset>
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Mobile Chat button margin from bottom (px)', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Margin from bottom for Mobile Chat button (px)', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
                         <input type="number" name="mobilePopupLocationBottom" value="<?php echo esc_attr( $this->settings[ 'mobilePopupLocationBottom' ] ); ?>">
@@ -1072,8 +1610,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Dont show Mobile Chat button', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Dont show mobile button to following roles', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Dont show Mobile Chat button', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Dont show mobile chat button to following roles', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <ul class="bp-better-messages-roles-list">
@@ -1086,40 +1624,10 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Enable Full Screen Mode for Touch Screens', 'bp-better-messages' ); ?>
-                    </th>
-                    <td>
-                        <input name="mobileFullScreen" type="checkbox" <?php checked( $this->settings[ 'mobileFullScreen' ], '1' ); ?> value="1" />
-                        <p style="font-size: 10px;color: green;"><strong><?php _e( 'Recommended', 'bp-better-messages' ); ?></strong></p>
-                    </td>
-                </tr>
-
-
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Auto open full screen mode when opening messages page', 'bp-better-messages' ); ?>
-                    </th>
-                    <td>
-                        <input name="autoFullScreen" type="checkbox" <?php checked( $this->settings[ 'autoFullScreen' ], '1' ); ?> <?php if($this->settings[ 'mobileFullScreen' ] == '0') echo 'disabled'; ?> value="1" />
-                        <p style="font-size: 10px;color: green;"><strong><?php _e( 'Recommended', 'bp-better-messages' ); ?></strong></p>
-                    </td>
-                </tr>
-
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Disable Send on Enter for Touch Screens', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Disable Send on Enter for Mobile Devices', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
                         <input name="disableEnterForTouch" type="checkbox" <?php checked( $this->settings[ 'disableEnterForTouch' ], '1' ); ?> <?php if($this->settings[ 'mobileFullScreen' ] == '0') echo 'disabled'; ?> value="1" />
-                    </td>
-                </tr>
-
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Disable Tap to Open for Touch Screens', 'bp-better-messages' ); ?>
-                    </th>
-                    <td>
-                        <input name="disableTapToOpen" type="checkbox" <?php checked( $this->settings[ 'disableTapToOpen' ], '1' ); ?> <?php if($this->settings[ 'mobileFullScreen' ] == '0') echo 'disabled'; ?> value="1" />
                     </td>
                 </tr>
 
@@ -1138,13 +1646,16 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
         </div>
 
         <div id="attachments" class="bpbm-tab">
-            <?php $formats = wp_get_ext_types(); unset($formats['code']); ?>
+            <?php
+            $formats = wp_get_ext_types();
+            unset($formats['code']);
+            ?>
             <table class="form-table">
                 <tbody>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Enable files', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Enable file sharing between users', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Enable files', 'Settings page','bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Enable file sharing between users', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="attachmentsEnable" type="checkbox" <?php checked( $this->settings[ 'attachmentsEnable' ], '1' ); ?> value="1" />
@@ -1152,8 +1663,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Hide Attachments', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Hides attachments from media gallery', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Hide Attachments', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Hides attachments from media gallery', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="attachmentsHide" type="checkbox" <?php checked( $this->settings[ 'attachmentsHide' ], '1' ); ?> value="1" />
@@ -1161,8 +1672,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Random file names', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Changes file names to random to improve users privacy', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Random file names', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Changes file names to random to improve users privacy', 'Settings page','bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="attachmentsRandomName" type="checkbox" <?php checked( $this->settings[ 'attachmentsRandomName' ], '1' ); ?> value="1" />
@@ -1170,7 +1681,18 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Delete attachment after', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Allow to capture photos', 'Settings page','bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Allow to capture photos from user webcam', 'Settings page','bp-better-messages' ); ?></p>
+                        <p style="font-size: 10px;"><?php _ex( '.jpg or .png format must be enabled', 'Settings page','bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <input name="attachmentsAllowPhoto" type="checkbox" <?php checked( $this->settings[ 'attachmentsAllowPhoto' ], '1' ); ?> value="1" />
+                    </td>
+                </tr>
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Delete attachment after', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Set 0 to not delete attachments', 'Settings page','bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="attachmentsRetention" type="number" value="<?php esc_attr_e( $this->settings[ 'attachmentsRetention' ] ); ?>"/> days
@@ -1178,22 +1700,32 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Max attachment size', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Max attachment size', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
                         <input name="attachmentsMaxSize" type="number" value="<?php esc_attr_e( $this->settings[ 'attachmentsMaxSize' ] ); ?>"/> Mb
                     </td>
                 </tr>
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Max number of attachments per message', 'Settings page', 'bp-better-messages' ); ?>
+                        <p><?php _ex( 'Set 0 to not limit', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <input name="attachmentsMaxNumber" type="number" value="<?php esc_attr_e( $this->settings[ 'attachmentsMaxNumber' ] ); ?>"/>
+                    </td>
+                </tr>
                 <tr>
                     <th scope="row">
-                        <?php _e( 'Allowed formats', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Allowed formats', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td class="attachments-formats">
                         <fieldset>
                             <legend class="screen-reader-text">
-                                <span><?php _e( 'Allowed formats', 'bp-better-messages' ); ?></span>
+                                <span><?php _ex( 'Allowed formats', 'Settings page', 'bp-better-messages' ); ?></span>
                             </legend>
-                            <?php foreach($formats as $type => $extensions){ ?>
+                            <?php foreach($formats as $type => $extensions){
+                                ?>
                                 <ul>
                                     <strong><?php echo ucfirst($type); ?></strong>
                                     <?php foreach($extensions as $ext){ ?>
@@ -1218,8 +1750,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 <tbody>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Title notifications', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Show unread threads number in website title (browser tab)', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Browser Tab Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Show unread conversations number in website title (browser tab)', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="titleNotifications" type="checkbox" <?php checked( $this->settings[ 'titleNotifications' ], '1' ); ?> value="1" />
@@ -1227,21 +1759,116 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Mute Threads', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'When enabled users will be able to mute threads', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Mute Conversations', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'When enabled users will be able to mute conversations', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="allowMuteThreads" type="checkbox" <?php checked( $this->settings[ 'allowMuteThreads' ], '1' ); ?> value="1" />
                     </td>
                 </tr>
+
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Replace Standard BuddyPress Email Notifications', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'When enabled instead of standard notification on each new message, plugin will group messages by thread and send it every 15 minutes or other specified in this settings interval with cron job.', 'bp-better-messages' ); ?></p>
-                        <p style="color: green;"><strong><?php _ex( 'Recommended - When using with BuddyPress its huge performance impact and UX issue to use standard Email Notifications.', 'Settings page', 'bp-better-messages' ); ?></strong></p>
+                        <?php _ex( 'Send email notifications every (minutes)', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Set to 0 to disable', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="replaceStandardEmail" type="checkbox" <?php checked( $this->settings[ 'replaceStandardEmail' ], '1' ); ?> <?php  if( ! function_exists('bp_send_email') ) echo 'disabled'; ?> value="1" />
+                        <input type="number" name="notificationsInterval" value="<?php echo esc_attr( $this->settings[ 'notificationsInterval' ] ); ?>">
+                    </td>
+                </tr>
+
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Send email after user is not online for (minutes)', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Set to 0 to always send email notifications to user', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <input type="number" name="notificationsOfflineDelay" value="<?php echo esc_attr( $this->settings[ 'notificationsOfflineDelay' ] ); ?>">
+                    </td>
+                </tr>
+
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Stop messages notifications to be added to BuddyPress Notifications Bell', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'This will work only with setting above', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <input name="stopBPNotifications" type="checkbox" <?php checked( $this->settings[ 'stopBPNotifications' ], '1' ); ?> value="1" />
+                    </td>
+                </tr>
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Enable Browser Push Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Allow users to enable web push notifications, so they can receive messages even with closed website', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <p style="font-size: 10px;"><?php _ex( 'Also adds notifications, when user has website opened in other tab', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <p style="font-size: 10px;"><?php _ex( 'Supported in all major browsers like: Chrome, Opera, Firefox, IE, Edge and others', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <?php
+                        $disabled = ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium();
+                        if( apply_filters( 'better_messages_3rd_party_push_active', false ) ) {
+                            $disabled = true;
+                        }
+                        ?>
+                        <input name="enablePushNotifications" type="checkbox" <?php checked( $this->settings[ 'enablePushNotifications' ], '1' ); ?> value="1" <?php  if( $disabled ) echo 'disabled'; ?> />
+                        <?php echo apply_filters('better_messages_push_message_in_settings', ''); ?>
+                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                    </td>
+                </tr>
+
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Onsite notifications position', 'Settings page', 'bp-better-messages' ); ?>
+                    </th>
+                    <td>
+                        <fieldset>
+                            <fieldset>
+                                <label><input type="radio" name="onsitePosition" value="right" <?php checked( $this->settings[ 'onsitePosition' ], 'right' ); ?>>
+                                    <?php _ex( 'Right', 'Settings page', 'bp-better-messages' ); ?>
+                                </label>
+                                <br>
+                                <label><input type="radio" name="onsitePosition" value="left" <?php checked( $this->settings[ 'onsitePosition' ], 'left' ); ?>>
+                                    <?php _ex( 'Left', 'Settings page', 'bp-better-messages' ); ?>
+                                </label>
+                            </fieldset>
+                        </fieldset>
+                    </td>
+                </tr>
+
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Disable onsite notifications about new messages', 'Settings page', 'bp-better-messages' ); ?>
+                    </th>
+                    <td>
+                        <input name="disableOnSiteNotification" type="checkbox" <?php checked( $this->settings[ 'disableOnSiteNotification' ], '1' ); ?> value="1" />
+                    </td>
+                </tr>
+
+
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Additional realtime onsite notifications', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><a href="https://www.wordplus.org/knowledge-base/additional-on-site-notifications/" target="_blank"><?php _ex('How it works?', 'Settings page', 'bp-better-messages'); ?></a></p>
+                    </th>
+                    <td>
+                        <div style="position: relative">
+                            <?php $license_message = Better_Messages()->functions->license_proposal( true );
+                            if( ! empty( $license_message ) ) { ?>
+                                <div style="box-sizing: border-box;position:absolute;background: #ffffffb8;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
+                                    <?php echo $license_message; ?>
+                                </div>
+                            <?php } ?>
+                            <ul class="bp-better-messages-roles-list">
+                                <li>
+                                    <input id="friendsOnSiteNotifications" type="checkbox" name="friendsOnSiteNotifications" value="1" <?php checked( $this->settings[ 'friendsOnSiteNotifications' ], '1' ); ?> <?php if( ! Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> >
+                                    <label for="friendsOnSiteNotifications"><?php _ex('BuddyPress Friends', 'Settings page', 'bp-better-messages'); ?></label>
+                                </li>
+                                <li>
+                                    <input id="groupsOnSiteNotifications" type="checkbox" name="groupsOnSiteNotifications" value="1" <?php checked( $this->settings[ 'groupsOnSiteNotifications' ], '1' ); ?> <?php if( ! Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> >
+                                    <label for="groupsOnSiteNotifications"><?php _ex('BuddyPress Groups', 'Settings page', 'bp-better-messages'); ?></label>
+                                </li>
+                            </ul>
+                        </div>
                     </td>
                 </tr>
 
@@ -1259,94 +1886,43 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Send notifications every (minutes)', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Set to 0 to disable', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Message notification sound volume', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'From 0 to 100 (0 to disable)', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input type="number" name="notificationsInterval" value="<?php echo esc_attr( $this->settings[ 'notificationsInterval' ] ); ?>">
+                        <input type="number" name="notificationSound" min="0" max="100" value="<?php echo esc_attr( $this->settings[ 'notificationSound' ] ); ?>">
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _ex( 'Send email after user is not online for (minutes)', 'Settings page', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Message sent sound volume', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'From 0 to 100 (0 to disable)', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input type="number" name="notificationsOfflineDelay" value="<?php echo esc_attr( $this->settings[ 'notificationsOfflineDelay' ] ); ?>">
+                        <input type="number" name="sentSound" min="0" max="100" value="<?php echo esc_attr( $this->settings[ 'sentSound' ] ); ?>">
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Stop messages notifications to be added to BuddyPress Notifications Bell', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'This will work only with setting above', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Incoming call sound volume', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'From 0 to 100 (0 to disable)', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="stopBPNotifications" type="checkbox" <?php checked( $this->settings[ 'stopBPNotifications' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-
-
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Enable Browser Push Notifications', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Allow users to enable web push notifications, so they can receive messages even with closed website', 'bp-better-messages' ); ?></p>
-                        <p style="font-size: 10px;"><?php _e( 'Also adds notifications, when user has website opened in other tab', 'bp-better-messages' ); ?></p>
-                        <p style="font-size: 10px;"><?php _e( 'Supported in all major browsers like: Chrome, Opera, Firefox, IE, Edge and others', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <?php
-                        $disabled = ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium();
-                        if( class_exists('Better_Messages_BuddyBoss') && Better_Messages_BuddyBoss::instance()->bb_pushs_active() ) {
-                            $disabled = true;
-                        }
-                        ?>
-                        <input name="enablePushNotifications" type="checkbox" <?php checked( $this->settings[ 'enablePushNotifications' ], '1' ); ?> value="1" <?php  if( $disabled ) echo 'disabled'; ?> />
-                        <?php
-                        if( class_exists('Better_Messages_BuddyBoss') && Better_Messages_BuddyBoss::instance()->bb_pushs_active() ) {
-                            echo '<p style="color: #0c5460;background-color: #d1ecf1;border: 1px solid #d1ecf1;padding: 15px;line-height: 24px;max-width: 550px;">';
-                            _ex('The BuddyBoss OneSignal integration is active and will be used, this option do not need to be enabled', 'Settings page', 'bp-better-messages');
-                            echo '</p>';
-                        }
-                        ?>
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                    </td>
-                </tr>
-
-
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Disable new messages onsite notifications', 'bp-better-messages' ); ?>
-                    </th>
-                    <td>
-                        <input name="disableOnSiteNotification" type="checkbox" <?php checked( $this->settings[ 'disableOnSiteNotification' ], '1' ); ?> value="1" />
+                        <input type="number" name="callSound" min="0" max="100" value="<?php echo esc_attr( $this->settings[ 'callSound' ] ); ?>" <?php  if( ! Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> >
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Additional real time on site notifications', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><a href="https://www.wordplus.org/knowledge-base/additional-on-site-notifications/" target="_blank"><?php _e('How it works?', 'bp-better-messages'); ?></a></p>
+                        <?php _ex( 'Outgoing call sound volume', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'From 0 to 100 (0 to disable)', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <div style="position: relative">
-                            <?php $license_message = BP_Better_Messages()->functions->license_proposal( true );
-                            if( ! empty( $license_message ) ) { ?>
-                                <div style="box-sizing: border-box;position:absolute;background: #ffffffb8;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
-                                    <?php echo $license_message; ?>
-                                </div>
-                            <?php } ?>
-                            <ul class="bp-better-messages-roles-list">
-                                <li>
-                                    <input id="friendsOnSiteNotifications" type="checkbox" name="friendsOnSiteNotifications" value="1" <?php checked( $this->settings[ 'friendsOnSiteNotifications' ], '1' ); ?> <?php if( ! BP_Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> >
-                                    <label for="friendsOnSiteNotifications"><?php _e('BuddyPress Friends', 'bp-better-messages'); ?></label>
-                                </li>
-                                <li>
-                                    <input id="groupsOnSiteNotifications" type="checkbox" name="groupsOnSiteNotifications" value="1" <?php checked( $this->settings[ 'groupsOnSiteNotifications' ], '1' ); ?> <?php if( ! BP_Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> >
-                                    <label for="groupsOnSiteNotifications"><?php _e('BuddyPress Groups', 'bp-better-messages'); ?></label>
-                                </li>
-                            </ul>
-                        </div>
+                        <input type="number" name="dialingSound" min="0" max="100" value="<?php echo esc_attr( $this->settings[ 'dialingSound' ] ); ?>" <?php  if( ! Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> >
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
                 </tbody>
@@ -1359,8 +1935,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Allow users to restrict who can start conversations with them', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Allow users to select who start conversations with them in plugin user settings', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Allow users to restrict who can start conversations with them', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Allow users to select who start conversations with them in plugin user settings', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="allowUsersRestictNewThreads" type="checkbox" <?php checked( $this->settings[ 'allowUsersRestictNewThreads' ], '1' ); ?> value="1" />
@@ -1380,7 +1956,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
                         <?php _ex( 'Restrict user role from blocking other users', 'Settings page', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _ex( 'Selected roles which will not be able to block other users if previous option is enabled', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <p style="font-size: 10px;"><?php _ex( 'Selected roles will not be able to block other users if previous option is enabled', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <div style="
@@ -1414,9 +1990,9 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Rate limiting new threads (seconds)', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Limit new threads creation to prevent users spam', 'bp-better-messages' ); ?></p>
-                        <p style="font-size: 10px;"><?php _e( 'Set to 0 to disable', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Rate limiting new conversations (seconds)', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Limit new conversations creation to prevent users spam', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <p style="font-size: 10px;"><?php _ex( 'Set to 0 to disable', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input type="number" name="rateLimitNewThread" value="<?php echo esc_attr( $this->settings[ 'rateLimitNewThread' ] ); ?>">
@@ -1425,8 +2001,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Restrict users from deleting threads', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Disable users from being able to delete thread (admin always can delete)', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Restrict users from deleting conversations', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Disable users from being able to delete conversation (admin always can delete)', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="restrictThreadsDeleting" type="checkbox" <?php checked( $this->settings[ 'restrictThreadsDeleting' ], '1' ); ?> value="1" />
@@ -1435,23 +2011,54 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Role to Role restrictions', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Disable users from being able to write each other based on user role', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Role to Role restrictions', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Disable users from being able to write each other based on user role', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <p style="font-size: 10px;"><?php _ex( 'Resrticted users will not also appear in search results', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <div class="bp-better-messages-roles-list">
-                            <?php $roleBlock = $this->settings['restrictRoleBlock']; ?>
+                        <div class="bp-better-messages-roles-list" style="max-height: initial;">
+                            <div style="margin-bottom: 5px"><?php _ex( 'By default all users', 'Settings page', 'bp-better-messages' ); ?>:</div>
 
-                            <?php if( count( $roleBlock ) === 0 ){ ?>
-                                <div class="role-block-empty"><?php esc_attr_e('No role block rules added', 'bp-better-messages'); ?></div>
+                            <div style="margin-bottom: 8px;">
+                                <label style="display:block;margin-bottom:5px;">
+                                    <input type="radio" name="restrictRoleType" value="allow" <?php checked( $this->settings[ 'restrictRoleType' ], 'allow' ); ?> />
+                                    <?php _ex( 'Allowed to message everyone', 'Settings page', 'bp-better-messages' ); ?>
+                                </label>
+                                <label style="display:block;">
+                                    <input type="radio" name="restrictRoleType" value="disallow" <?php checked( $this->settings[ 'restrictRoleType' ], 'disallow' ); ?> />
+                                    <?php _ex( 'Not allowed to message everyone', 'Settings page', 'bp-better-messages' ); ?>
+                                </label>
+                            </div>
+
+                            <div class="restrictRoleBlockAllowed" style="margin-bottom: 8px;">
+                                <p style="color:#727272;font-style:italic;font-size:90%;"><?php _ex( 'Users are able to message each other by default, to restrict some roles add the rules below', 'Settings page', 'bp-better-messages' ); ?></p>
+                            </div>
+
+                            <div class="restrictRoleBlockDisAllowed" style="margin-bottom: 8px;">
+                                <p style="color:#727272;font-style:italic;font-size:90%;"><?php _ex( 'Users are not able to message each other by default, add rules below to define roles which will be able to message other users', 'Settings page', 'bp-better-messages' ); ?></p>
+
+                                <div style="margin-top: 5px;">
+                                    <label><?php _ex( 'Message', 'Settings page', 'bp-better-messages' ); ?></label>
+                                    <br>
+                                    <input style="margin-top: 5px;width: 100%;" type="text" name="restrictRoleMessage" value="<?php esc_attr_e(wp_unslash($this->settings['restrictRoleMessage'])); ?>">
+                                </div>
+                            </div>
+
+                            <?php
+                            $roleBlock = $this->settings['restrictRoleBlock'];
+
+                            if( count( $roleBlock ) === 0 ){ ?>
+                                <div class="role-block-empty"><?php echo esc_attr_x('No rules added',  'Settings page', 'bp-better-messages'); ?></div>
                             <?php } ?>
 
                             <table style="margin:0 -8px;">
                                 <thead>
                                 <tr>
-                                    <th><?php _e( 'From', 'bp-better-messages' ); ?></th>
-                                    <th><?php _e( 'To', 'bp-better-messages' ); ?></th>
-                                    <th><?php _e( 'Message', 'bp-better-messages' ); ?></th>
+                                </tr>
+                                <tr>
+                                    <th><?php _ex( 'From', 'Settings page', 'bp-better-messages' ); ?></th>
+                                    <th><?php _ex( 'To', 'Settings page', 'bp-better-messages' ); ?></th>
+                                    <th class="restrictRoleBlockAllowed"><?php _ex( 'Message', 'Settings page', 'bp-better-messages' ); ?></th>
                                     <th></th>
                                 </tr>
                                 </thead>
@@ -1472,8 +2079,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                                 } ?>
                                             </select>
                                         </td>
-                                        <td style="width: 100%">
-                                            <input type="text" style="width: 100%" name="restrictRoleBlock[<?php esc_attr_e($index); ?>][message]" data-name="restrictRoleBlock[index][message]" value="<?php esc_attr_e($value['message']); ?>">
+                                        <td style="width: 100%" class="restrictRoleBlockAllowed">
+                                            <input type="text" style="width: 100%" name="restrictRoleBlock[<?php esc_attr_e($index); ?>][message]" data-name="restrictRoleBlock[index][message]" value="<?php esc_attr_e(wp_unslash($value['message'])); ?>">
                                         </td>
                                         <td><span class="delete-row"><span class="dashicons dashicons-trash"></span></span></td>
                                     </tr>
@@ -1482,7 +2089,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                             </table>
 
                             <div style="margin: 10px 0 0;">
-                                <button id="addRoleBlockRow" class="button"><?php _e( 'Add new rule', 'bp-better-messages' ); ?></button>
+                                <button id="addRoleBlockRow" class="button"><?php _ex( 'Add new rule', 'Settings page', 'bp-better-messages' ); ?></button>
 
                                 <table style="display: none">
                                     <tbody>
@@ -1501,8 +2108,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                                 } ?>
                                             </select>
                                         </td>
-                                        <td style="width: 100%">
-                                            <input type="text" style="width: 100%" name="restrictRoleBlock[index][message]" disabled value="<?php esc_attr_e('You cannot send messages to this user', 'bp-better-messages'); ?>">
+                                        <td style="width: 100%" class="restrictRoleBlockAllowed">
+                                            <input type="text" style="width: 100%" name="restrictRoleBlock[index][message]" disabled value="<?php echo esc_attr_x('You cannot send messages to this user', 'Settings page', 'bp-better-messages'); ?>">
                                         </td>
                                         <td><span class="delete-row"><span class="dashicons dashicons-trash"></span></span></td>
                                     </tr>
@@ -1520,6 +2127,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                                             rows.append(dummyRow);
                                             $('.role-block-empty').remove();
+
+                                            changeRestrictMode();
                                         });
 
 
@@ -1529,6 +2138,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                             var button = $(this);
                                             var tr = button.closest('tr');
                                             tr.remove();
+
+                                            changeRestrictMode();
 
                                             $('.role-block-rows tr').each(function(){
                                                 var tr = $(this);
@@ -1553,17 +2164,17 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Rate limiting for new replies', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Limit max amount of replies within timeframe', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Rate limiting for new replies', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Limit max amount of replies within timeframe', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <div class="bp-better-messages-roles-list">
                             <table style="width: 100%">
                                 <thead>
-                                    <tr>
-                                        <th><?php _e('Role', 'bp-better-messages'); ?></th>
-                                        <th><?php _e('Limitation (0 to disable)', 'bp-better-messages'); ?></th>
-                                    </tr>
+                                <tr>
+                                    <th><?php _ex('Role', 'Settings page', 'bp-better-messages'); ?></th>
+                                    <th><?php _ex('Limitation (0 to disable)', 'Settings page', 'bp-better-messages'); ?></th>
+                                </tr>
                                 </thead>
                                 <tbody>
                                 <?php foreach( $roles as $slug => $role ){
@@ -1579,10 +2190,10 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                         <td><?php echo $role['name']; ?></td>
                                         <td>
                                             <input name="rateLimitReply[<?php echo $slug; ?>][value]" type="number" min="0" value="<?php esc_attr_e($value); ?>">
-                                            <span><?php _e('messages per', 'bp-better-messages'); ?></span>
+                                            <span><?php _ex('messages per', 'Settings page', 'bp-better-messages'); ?></span>
                                             <select name="rateLimitReply[<?php echo $slug; ?>][type]">
-                                                <option value="hour" <?php selected( $type, 'hour' ); ?>><?php _e('Hour', 'bp-better-messages'); ?></option>
-                                                <option value="day" <?php selected( $type, 'day' ); ?>><?php _e('Day', 'bp-better-messages'); ?></option>
+                                                <option value="hour" <?php selected( $type, 'hour' ); ?>><?php _ex('Hour', 'Settings page', 'bp-better-messages'); ?></option>
+                                                <option value="day" <?php selected( $type, 'day' ); ?>><?php _ex('Day', 'Settings page', 'bp-better-messages'); ?></option>
                                             </select>
                                         </td>
                                     </tr>
@@ -1595,17 +2206,17 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Rate limiting for new replies message', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Message when rate limit for new replies reached', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
-                        <input type="text" style="width: 100%" name="rateLimitReplyMessage" value="<?php esc_attr_e($this->settings['rateLimitReplyMessage']); ?>">
+                        <input type="text" style="width: 100%" name="rateLimitReplyMessage" value="<?php esc_attr_e(wp_unslash($this->settings['rateLimitReplyMessage'])); ?>">
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Restrict the creation of a new thread', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Selected roles will not be allowed to start new threads', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Restrict the creation of a new conversation', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Selected roles will not be allowed to start new conversations', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <ul class="bp-better-messages-roles-list">
@@ -1618,16 +2229,16 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Restrict the creation of a new thread message', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Message when the creation of a new conversation restricted', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
-                        <input id="<?php echo $slug; ?>_2" type="text" style="width: 100%" name="restrictNewThreadsMessage" value="<?php esc_attr_e($this->settings['restrictNewThreadsMessage']); ?>">
+                        <input id="<?php echo $slug; ?>_2" type="text" style="width: 100%" name="restrictNewThreadsMessage" value="<?php esc_attr_e(wp_unslash($this->settings['restrictNewThreadsMessage'])); ?>">
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Remove new thread button for restricted users', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Remove new conversation button for restricted users', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
                         <input name="restrictNewThreadsRemoveNewThreadButton" type="checkbox" <?php checked( $this->settings[ 'restrictNewThreadsRemoveNewThreadButton' ], '1' ); ?> value="1" />
@@ -1636,8 +2247,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Restrict new replies', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Selected roles will not be allowed to reply', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Restrict new replies', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Selected roles will not be allowed to reply', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <ul class="bp-better-messages-roles-list">
@@ -1649,17 +2260,17 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Restrict new replies message', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Message when new replies are restricted', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
-                        <input id="<?php echo $slug; ?>_4" type="text" style="width: 100%" name="restrictNewRepliesMessage" value="<?php esc_attr_e($this->settings['restrictNewRepliesMessage']); ?>">
+                        <input id="<?php echo $slug; ?>_4" type="text" style="width: 100%" name="restrictNewRepliesMessage" value="<?php esc_attr_e(wp_unslash($this->settings['restrictNewRepliesMessage'])); ?>">
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Restrict from viewing message', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Selected roles will see message configured below instead of real message', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Restrict from viewing message', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Selected roles will see message configured below instead of real message', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <ul class="bp-better-messages-roles-list">
@@ -1671,17 +2282,17 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Restrict viewing message', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Content of messages when user is restricted from viewing message', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
-                        <input id="<?php echo $slug; ?>_6" type="text" style="width: 100%" name="restrictViewMessagesMessage" value="<?php esc_attr_e($this->settings['restrictViewMessagesMessage']); ?>">
+                        <input id="<?php echo $slug; ?>_6" type="text" style="width: 100%" name="restrictViewMessagesMessage" value="<?php esc_attr_e(wp_unslash($this->settings['restrictViewMessagesMessage'])); ?>">
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Restrict from viewing mini widgets', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Selected roles will not see selected widgets', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Restrict access to mini widgets', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Selected roles will not see selected widgets', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <div style="
@@ -1693,13 +2304,13 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                             width: 100%;
                         ">
                             <div style="width: 100%;">
-                                <h4>Mini Threads</h4>
+                                <h4><?php _ex( 'Mini Conversations', 'Settings page', 'bp-better-messages' ); ?></h4>
                                 <div style="position: relative">
-                                    <?php $license_message = BP_Better_Messages()->functions->license_proposal( true );
+                                    <?php $license_message = Better_Messages()->functions->license_proposal( true );
                                     if( ! empty( $license_message ) ) { ?>
-                                    <div style="box-sizing: border-box;position:absolute;background: #ffffffb8;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
-                                        <?php echo $license_message; ?>
-                                    </div>
+                                        <div style="box-sizing: border-box;position:absolute;background: #ffffffb8;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
+                                            <?php echo $license_message; ?>
+                                        </div>
                                     <?php } ?>
                                     <ul class="bp-better-messages-roles-list">
                                         <?php foreach( $roles as $slug => $role ){ ?>
@@ -1710,18 +2321,18 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                             </div>
 
                             <div style="width: 100%;margin: 5px;">
-                                <h4>Mini Friends</h4>
+                                <h4><?php _ex( 'Mini Friends', 'Settings page', 'bp-better-messages' ); ?></h4>
                                 <ul class="bp-better-messages-roles-list">
-                                    <?php foreach( $roles as $slug => $role ){ ?>
+                                    <?php foreach( $wp_roles as $slug => $role ){ ?>
                                         <li><input id="<?php echo $slug; ?>_8" type="checkbox" name="restrictViewMiniFriends[]" value="<?php echo $slug; ?>" <?php if(in_array($slug, $this->settings[ 'restrictViewMiniFriends' ])) echo 'checked="checked"'; ?>><label for="<?php echo $slug; ?>_8"><?php echo $role['name']; ?></label></li>
                                     <?php } ?>
                                 </ul>
                             </div>
 
                             <div style="width: 100%">
-                                <h4>Mini Groups</h4>
+                                <h4><?php _ex( 'Mini Groups', 'Settings page', 'bp-better-messages' ); ?></h4>
                                 <ul class="bp-better-messages-roles-list">
-                                    <?php foreach( $roles as $slug => $role ){ ?>
+                                    <?php foreach( $wp_roles as $slug => $role ){ ?>
                                         <li><input id="<?php echo $slug; ?>_9" type="checkbox" name="restrictViewMiniGroups[]" value="<?php echo $slug; ?>" <?php if(in_array($slug, $this->settings[ 'restrictViewMiniGroups' ])) echo 'checked="checked"'; ?>><label for="<?php echo $slug; ?>_9"><?php echo $role['name']; ?></label></li>
                                     <?php } ?>
                                 </ul>
@@ -1733,20 +2344,20 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Bad Words List', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'One word per line', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Bad Words List', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'One word per line', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <textarea name="badWordsList" style="width: 100%;height: 200px;" placeholder="word 1&#10;word 2"><?php esc_attr_e($this->settings[ 'badWordsList' ]); ?></textarea>
+                        <textarea name="badWordsList" style="width: 100%;height: 200px;" placeholder="word 1&#10;word 2"><?php esc_attr_e(wp_unslash($this->settings[ 'badWordsList' ])); ?></textarea>
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Bad Words List message', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Message when word from Bad Words List is found in message', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
-                        <input type="text" style="width: 100%" name="restrictBadWordsList" value="<?php esc_attr_e($this->settings['restrictBadWordsList']); ?>">
+                        <input type="text" style="width: 100%" name="restrictBadWordsList" value="<?php esc_attr_e(wp_unslash($this->settings['restrictBadWordsList'])); ?>">
                     </td>
                 </tr>
 
@@ -1755,11 +2366,11 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
         </div>
 
         <div id="calls" class="bpbm-tab">
-            <?php if(BP_Better_Messages()->functions->can_use_premium_code() && ! is_ssl() ){ ?>
+            <?php if(Better_Messages()->functions->can_use_premium_code() && ! is_ssl() ){ ?>
                 <div class="bp-better-messages-connection-check bpbm-error" style="margin: 20px 0;">
-                    <p><?php esc_attr_e('Website must to have SSL certificate in order to audio and video calls work.', 'bp-better-messages'); ?></p>
-                    <p><?php esc_attr_e('This is security requirements by browsers. Contact your hosting company to enable SSL certificate at your website.', 'bp-better-messages'); ?></p>
-                    <p><small><?php esc_attr_e('This notice will be hidden when website will work via HTTPS', 'bp-better-messages'); ?></small></p>
+                    <p><?php echo esc_attr_x('Website must to have SSL certificate in order to audio and video calls work.', 'Settings page', 'bp-better-messages'); ?></p>
+                    <p><?php echo esc_attr_x('This is security requirements by browsers. Contact your hosting company to enable SSL certificate at your website.', 'Settings page', 'bp-better-messages'); ?></p>
+                    <p><small><?php echo esc_attr_x('This notice will be hidden when website will work via HTTPS', 'Settings page', 'bp-better-messages'); ?></small></p>
                 </div>
             <?php } ?>
 
@@ -1767,59 +2378,71 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 <tbody>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Enable Video Calls', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Allow users to make video calls between each other', 'bp-better-messages' ); ?></p>
-                        <p style="font-size: 10px;"><?php _e( 'Video calls are possible only with websocket version, its using most secure and modern WebRTC technology to empower video chats.', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Enable Video Calls', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Allow users to make video calls between each other', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <p style="font-size: 10px;"><?php _ex( 'Video calls are possible only with websocket version, its using most secure and modern WebRTC technology to empower video chats.', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="videoCalls" type="checkbox" <?php checked( $this->settings[ 'videoCalls' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                        <input name="videoCalls" type="checkbox" <?php checked( $this->settings[ 'videoCalls' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Enable Audio Calls', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Allow users to make audio calls between each other', 'bp-better-messages' ); ?></p>
-                        <p style="font-size: 10px;"><?php _e( 'Audio calls are possible only with websocket version, its using most secure and modern WebRTC technology to empower audio calls.', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Enable Audio Calls', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Allow users to make audio calls between each other', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <p style="font-size: 10px;"><?php _ex( 'Audio calls are possible only with websocket version, its using most secure and modern WebRTC technology to empower audio calls.', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="audioCalls" type="checkbox" <?php checked( $this->settings[ 'audioCalls' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <input name="audioCalls" type="checkbox" <?php checked( $this->settings[ 'audioCalls' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <?php Better_Messages()->functions->license_proposal(); ?>
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>
+                        <?php _ex( 'Limit calls only to the friends', 'Settings page','bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Allow only friends to make calls between each other (admins always can call)', 'Settings page','bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <input name="callsLimitFriends" type="checkbox" <?php disabled( ! Better_Messages()->functions->is_friends_active() || ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium()  ); ?> <?php checked( $this->settings[ 'callsLimitFriends' ], '1' ); ?> value="1" />
                         <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                    </td>
+                </tr>
+
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Revert Mute Voice & Hide Video icons', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Makes mute and hide video icons to appear in reverse way', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <input name="callsRevertIcons" type="checkbox" <?php checked( $this->settings[ 'callsRevertIcons' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Revert Mute Voice & Hide Video icons', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Makes mute and hide video icons to appear in reverse way', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="callsRevertIcons" type="checkbox" <?php checked( $this->settings[ 'callsRevertIcons' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Call time limit before call marked as missed (seconds)', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Call time limit before call marked as missed (seconds)', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
                         <fieldset>
                             <legend class="screen-reader-text">
-                                <span><?php _e( 'Call Request Time Limit', 'bp-better-messages' ); ?></span></legend>
+                                <span><?php _ex( 'Call Request Time Limit', 'Settings page', 'bp-better-messages' ); ?></span></legend>
                             <label>
-                                <input type="number" name="callRequestTimeLimit" value="<?php echo esc_attr( $this->settings[ 'callRequestTimeLimit' ] ); ?>" <?php if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?>>
+                                <input type="number" name="callRequestTimeLimit" value="<?php echo esc_attr( $this->settings[ 'callRequestTimeLimit' ] ); ?>" <?php if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?>>
                             </label>
-                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                            <?php Better_Messages()->functions->license_proposal(); ?>
                         </fieldset>
                     </td>
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Missed call message when user was offline', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Leaving message about missed call for user if user was offline at that moment.', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Missed call message when user was offline', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Leaving message about missed call for user if user was offline at that moment.', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="offlineCallsNotifications" type="checkbox" <?php checked( $this->settings[ 'offlineCallsNotifications' ], '1' ); ?> value="1" <?php if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                        <input name="offlineCallsNotifications" type="checkbox" <?php checked( $this->settings[ 'offlineCallsNotifications' ], '1' ); ?> value="1" <?php if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
                 <tr valign="top" class="">
@@ -1827,8 +2450,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         <?php _ex( 'Allow call even when user is offline', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
-                        <input name="offlineCallsAllowed" type="checkbox" <?php checked( $this->settings[ 'offlineCallsAllowed' ], '1' ); ?> value="1" <?php if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                        <input name="offlineCallsAllowed" type="checkbox" <?php checked( $this->settings[ 'offlineCallsAllowed' ], '1' ); ?> value="1" <?php if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
 
@@ -1839,7 +2462,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                     </th>
                     <td>
                         <div style="position: relative">
-                            <?php $license_message = BP_Better_Messages()->functions->license_proposal( true );
+                            <?php $license_message = Better_Messages()->functions->license_proposal( true );
                             if( ! empty( $license_message ) ) { ?>
                                 <div style="box-sizing: border-box;position:absolute;background: #ffffffb8;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
                                     <?php echo $license_message; ?>
@@ -1856,17 +2479,17 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
-                        <?php _e( 'Restrict call message', 'bp-better-messages' ); ?>
+                        <?php _ex( 'Message when call is restricted', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
                         <div style="position: relative">
-                            <?php $license_message = BP_Better_Messages()->functions->license_proposal( true );
+                            <?php $license_message = Better_Messages()->functions->license_proposal( true );
                             if( ! empty( $license_message ) ) { ?>
                                 <div style="box-sizing: border-box;position:absolute;background: #ffffffb8;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
                                     <?php echo $license_message; ?>
                                 </div>
                             <?php } ?>
-                            <input type="text" style="width: 100%" name="restrictCallsMessage" value="<?php esc_attr_e($this->settings['restrictCallsMessage']); ?>">
+                            <input type="text" style="width: 100%" name="restrictCallsMessage" value="<?php esc_attr_e(wp_unslash($this->settings['restrictCallsMessage'])); ?>">
                         </div>
                     </td>
                 </tr>
@@ -1882,7 +2505,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
         <div id="group-calls" class="bpbm-tab">
             <h3><?php _ex( 'Group Video Chat', 'Settings page', 'bp-better-messages' ); ?></h3>
-            <p><?php _ex( 'Group audio chat allows to start high definition video & voice group chat up to 9 people per 1 conversation.', 'Settings page', 'Settings page', 'bp-better-messages' ); ?></p>
+            <p><?php _ex( 'Group audio chat allows to start high definition video & voice group chat up to 16 people per 1 conversation.', 'Settings page', 'bp-better-messages' ); ?></p>
 
             <table class="form-table">
                 <tbody>
@@ -1892,18 +2515,18 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         <p style="font-size: 10px;"><?php _ex( 'Allow users to start group video chats in Group Chats', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="groupCallsGroups" type="checkbox" <?php checked( $this->settings[ 'groupCallsGroups' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                        <input name="groupCallsGroups" type="checkbox" <?php checked( $this->settings[ 'groupCallsGroups' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _ex( 'Enable Video Chat for Threads', 'Settings page', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _ex( 'Allow users to start group video chats in threads with many participants', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Enable Video Chat for Conversations', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Allow users to start group video chats in conversations with many participants', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="groupCallsThreads" type="checkbox" <?php checked( $this->settings[ 'groupCallsThreads' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                        <input name="groupCallsThreads" type="checkbox" <?php checked( $this->settings[ 'groupCallsThreads' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
                 </tbody>
@@ -1913,8 +2536,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         <p style="font-size: 10px;"><?php _ex( 'Allow users to start group video chats in chat rooms', 'Settings page','bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="groupCallsChats" type="checkbox" <?php checked( $this->settings[ 'groupCallsChats' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                        <input name="groupCallsChats" type="checkbox" <?php checked( $this->settings[ 'groupCallsChats' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
                 </tbody>
@@ -1932,18 +2555,18 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         <p style="font-size: 10px;"><?php _ex( 'Allow users to start group audio chats in Group Chats', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="groupAudioCallsGroups" type="checkbox" <?php checked( $this->settings[ 'groupAudioCallsGroups' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                        <input name="groupAudioCallsGroups" type="checkbox" <?php checked( $this->settings[ 'groupAudioCallsGroups' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _ex( 'Enable Audio Chat for Threads', 'Settings page', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _ex( 'Allow users to start group audio chats in threads with many participants', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Enable Audio Chat for Conversations', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Allow users to start group audio chats in conversations with many participants', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="groupAudioCallsThreads" type="checkbox" <?php checked( $this->settings[ 'groupAudioCallsThreads' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                        <input name="groupAudioCallsThreads" type="checkbox" <?php checked( $this->settings[ 'groupAudioCallsThreads' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
                 </tbody>
@@ -1953,8 +2576,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         <p style="font-size: 10px;"><?php _ex( 'Allow users to start group audio chats in chat rooms', 'Settings page','bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <input name="groupAudioCallsChats" type="checkbox" <?php checked( $this->settings[ 'groupAudioCallsChats' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                        <input name="groupAudioCallsChats" type="checkbox" <?php checked( $this->settings[ 'groupAudioCallsChats' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                        <?php Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
                 </tbody>
@@ -1964,72 +2587,78 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
         <div id="customization" class="bpbm-tab">
             <table class="form-table">
                 <tbody>
-                <tr valign="top" class="">
+                <tr>
                     <th scope="row" valign="top">
-                        <?php _e( 'General Color', 'bp-better-messages' ); ?>
-                        <br>
-                        <p><a href="https://www.wordplus.org/knowledge-base/dark-mode-with-css/" target="_blank"><?php _e( 'Dark Mode', 'bp-better-messages' ); ?></a></p>
+                        <?php _ex( 'Colors', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
-                        <input type="text" name="colorGeneral" class="color-selector" value="<?php esc_attr_e( $this->settings[ 'colorGeneral'] ); ?>" />
+                        <?php $url = Better_Messages()->customize->customization_link([
+                            'panel' => 'better_messages'
+                        ]); ?>
+                        <a href="<?php echo $url; ?>"  class="button bm-customize-btn" target="_blank"><?php _ex( 'Customization', 'Settings page','bp-better-messages' ); ?> <span class="dashicons dashicons-external"></span></a>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Messenger Height', 'Settings page', 'bp-better-messages' ); ?>
+                    </th>
+
+                    <td>
+                        <fieldset>
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <tr valign="top" class="">
+                                    <th scope="row" valign="top" class="th-left-pd">
+                                        <?php _ex( 'Fixed Header Height', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'If your website has fixed header specify its height in pixels.', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;"><?php _ex( 'This needed for correct scrolling in some cases', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                    <td>
+                                        <input type="number" name="fixedHeaderHeight" value="<?php echo esc_attr( $this->settings[ 'fixedHeaderHeight' ] ); ?>">
+                                    </td>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <th scope="row" valign="top" class="th-left-pd">
+                                        <?php _ex( 'Min Height of Messages Container', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Min Height of Messages Container in pixels', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                    <td>
+                                        <input type="number" name="messagesMinHeight" value="<?php echo esc_attr( $this->settings[ 'messagesMinHeight' ] ); ?>">
+                                    </td>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <th scope="row" valign="top" class="th-left-pd">
+                                        <?php _ex( 'Max Height of Messages Container', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Max Height of Messages Container in pixels', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;"><?php _ex( 'Set 9999 to use all available window height', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                    <td>
+                                        <input type="number" name="messagesHeight" value="<?php echo esc_attr( $this->settings[ 'messagesHeight' ] ); ?>">
+                                    </td>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <th scope="row" valign="top" class="th-left-pd">
+                                        <?php _ex( 'Side conversation list width', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Side conversation list width when Combined View is enabled in pixels', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                    <td>
+                                        <input type="number" name="sideThreadsWidth" value="<?php echo esc_attr( $this->settings[ 'sideThreadsWidth' ] ); ?>">
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
                     </td>
                 </tr>
 
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Block Scroll on Hover', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'When hovering messages container scroll of the site will be disabled to improve user experience while using messages', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="blockScroll" type="checkbox" <?php checked( $this->settings[ 'blockScroll' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Fixed Header Height', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'If your website has fixed header specify its height in PX.', 'bp-better-messages' ); ?></p>
-                        <p style="font-size: 10px;"><?php _e( 'This needed for correct scrolling in some cases.', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input type="number" name="fixedHeaderHeight" value="<?php echo esc_attr( $this->settings[ 'fixedHeaderHeight' ] ); ?>">
-                    </td>
-                </tr>
-
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Min Height of Messages Container', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Min Height of Messages Container in PX.', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input type="number" name="messagesMinHeight" value="<?php echo esc_attr( $this->settings[ 'messagesMinHeight' ] ); ?>">
-                    </td>
-                </tr>
-
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Max Height of Messages Container', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Max Height of Messages Container in PX.', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input type="number" name="messagesHeight" value="<?php echo esc_attr( $this->settings[ 'messagesHeight' ] ); ?>">
-                    </td>
-                </tr>
-
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Side Threads Width', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Side Threads Width when Combined View is enabled in PX.', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input type="number" name="sideThreadsWidth" value="<?php echo esc_attr( $this->settings[ 'sideThreadsWidth' ] ); ?>">
-                    </td>
-                </tr>
-
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Allow to disable sound notification' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Allow user disable sound notifications in their user settings', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Allow to disable sound notification', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Allow user disable sound notifications in their user settings', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="allowSoundDisable" type="checkbox" <?php checked( $this->settings[ 'allowSoundDisable' ], '1' ); ?> value="1" />
@@ -2038,8 +2667,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Disable Search', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Disables search functionality', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Disable Search', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Disables search functionality', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="disableSearch" type="checkbox" <?php checked( $this->settings[ 'disableSearch' ], '1' ); ?> value="1" />
@@ -2048,8 +2677,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Disable Favorite Messages', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Disables favorite messages functionality', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Disable Favorite Messages', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Disables favorite messages functionality', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="disableFavoriteMessages" type="checkbox" <?php checked( $this->settings[ 'disableFavoriteMessages' ], '1' ); ?> value="1" />
@@ -2058,8 +2687,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Disable User Settings', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Disables settings button in the messages header', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Disable User Settings', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Disables user settings button', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="disableUserSettings" type="checkbox" <?php checked( $this->settings[ 'disableUserSettings' ], '1' ); ?> value="1" />
@@ -2068,8 +2697,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
-                        <?php _e( 'Disable New Threads Screen', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'Disables new thread button and screen (admin will always see it)', 'bp-better-messages' ); ?></p>
+                        <?php _ex( 'Disable New Conversation Screen', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Disables new conversation button and screen (admin will always see it)', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
                         <input name="disableNewThread" type="checkbox" <?php checked( $this->settings[ 'disableNewThread' ], '1' ); ?> value="1" />
@@ -2080,26 +2709,27 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
         </div>
 
         <?php
-        $active_integration = 'bm-buddypress';
+        $active_integration = 'integrations_bm-buddypress';
         if( defined('ultimatemember_version') ){
-            $active_integration = 'bm-ultimate-member';
+            $active_integration = 'integrations_bm-ultimate-member';
         }
         if( class_exists('PeepSo') ){
-            $active_integration = 'bm-peepso';
+            $active_integration = 'integrations_bm-peepso';
         }
         ?>
         <div id="integrations" class="bpbm-tab">
             <div class="nav-tab-wrapper bpbm-sub-tabs">
-                <a class="nav-tab <?php if($active_integration === 'bm-buddypress') echo 'nav-tab-active'; ?>" id="bm-buddypress-tab" href="#bm-buddypress"><?php _ex( 'BuddyPress & BuddyBoss', 'Settings page',  'bp-better-messages' ); ?></a>
-                <a class="nav-tab <?php if($active_integration === 'bm-ultimate-member') echo 'nav-tab-active'; ?>" id="bm-ultimate-member-tab" href="#bm-ultimate-member"><?php _ex( 'Ultimate Member', 'Settings page',  'bp-better-messages' ); ?></a>
-                <a class="nav-tab <?php if($active_integration === 'bm-peepso') echo 'nav-tab-active'; ?>" id="bm-peepso-tab" href="#bm-peepso"><?php _ex( 'PeepSo', 'Settings page',  'bp-better-messages' ); ?></a>
-                <a class="nav-tab" id="mycred-tab" href="#mycred"><?php _ex( 'MyCRED', 'Settings page', 'bp-better-messages' ); ?></a>
-                <a class="nav-tab" id="stickers-tab" href="#stickers"><?php _ex( 'GIFs & Stickers', 'Settings page', 'bp-better-messages' ); ?></a>
-                <a class="nav-tab" id="bbpress-tab" href="#bm-bbpress"><?php _ex( 'bbPress', 'Settings page','bp-better-messages' ); ?></a>
-                <a class="nav-tab" id="emojies-tab" href="#bm-emojies"><?php _ex( 'Emojies', 'Settings page','bp-better-messages' ); ?></a>
+                <a class="nav-tab <?php if($active_integration === 'integrations_bm-buddypress') echo 'nav-tab-active'; ?>" id="integrations_bm-buddypress-tab" href="#integrations_bm-buddypress">BuddyPress & BuddyBoss</a>
+                <a class="nav-tab <?php if($active_integration === 'integrations_bm-ultimate-member') echo 'nav-tab-active'; ?>" id="integrations_bm-ultimate-member-tab" href="#integrations_bm-ultimate-member">Ultimate Member</a>
+                <a class="nav-tab <?php if($active_integration === 'integrations_bm-peepso') echo 'nav-tab-active'; ?>" id="integrations_bm-peepso-tab" href="#integrations_bm-peepso">PeepSo</a>
+                <a class="nav-tab" id="integrations_other-plugins-tab" href="#integrations_bm-other-plugins"><?php _ex( 'Other Plugins', 'Settings page', 'bp-better-messages' ); ?></a>
+                <a class="nav-tab" id="integrations_mycred-tab" href="#integrations_mycred">MyCRED</a>
+                <a class="nav-tab" id="integrations_mycred-tab" href="#integrations_gamipress">GamiPress</a>
+                <a class="nav-tab" id="integrations_stickers-tab" href="#integrations_stickers"><?php _ex( 'GIFs & Stickers', 'Settings page', 'bp-better-messages' ); ?></a>
+                <a class="nav-tab" id="integrations_emojies-tab" href="#integrations_bm-emojies"><?php _ex( 'Emojis', 'Settings page','bp-better-messages' ); ?></a>
             </div>
 
-            <div id="bm-peepso" class="bpbm-subtab <?php if($active_integration === 'bm-peepso') echo 'active'; ?>">
+            <div id="integrations_bm-peepso" class="bpbm-subtab <?php if($active_integration === 'integrations_bm-peepso') echo 'active'; ?>">
                 <?php if( ! class_exists('PeepSo') ){ ?>
                     <div class="bp-better-messages-connection-check bpbm-error" style="margin: 20px 0;">
                         <p><?php echo sprintf(esc_html_x('Website must to have %s plugin to be installed.', 'Settings page', 'bp-better-messages'), '<a href="https://www.wordplus.org/peepso" target="_blank">PeepSo</a>'); ?></p>
@@ -2108,34 +2738,82 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 <?php } ?>
                 <table class="form-table">
                     <tbody>
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Enable PeepSo Header at Messages Page', 'Settings page', 'bp-better-messages' ); ?>
-                        </th>
-                        <td>
-                            <input name="peepsoHeader" type="checkbox" <?php checked( $this->settings[ 'peepsoHeader' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Only Friends Mode', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Allow only friends to send messages each other', 'Settings page', 'bp-better-messages' ); ?></p>
-                            <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.peepso.com/features/#friends" target="_blank">PeepSo - Friends addon</a>'); ?></p>
-                        </th>
-                        <td>
-                            <input name="PSonlyFriendsMode" type="checkbox" <?php disabled( ! class_exists('PeepSoFriendsPlugin') ); ?>  <?php checked( $this->settings[ 'PSonlyFriendsMode' ] && class_exists('PeepSoFriendsPlugin'), '1' ); ?> value="1" />
-                        </td>
-                    </tr>
 
                     <tr>
                         <th scope="row">
-                            <?php _ex( 'PeepSo Friends', 'Settings page','bp-better-messages' ); ?>
+                            <?php _ex( 'PeepSo Integration', 'Settings page','bp-better-messages' ); ?>
                         </th>
                         <td>
                             <fieldset>
                                 <table class="widefat bm-switcher-table">
                                     <tbody>
+
+                                    <tr>
+                                        <td>
+                                            <input name="peepsoHeader" type="checkbox" <?php checked( $this->settings[ 'peepsoHeader' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable PeepSo Header at Messages Page', 'Settings page', 'bp-better-messages' ); ?>
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            <input name="psForceMiniChat" type="checkbox" <?php disabled( ! class_exists('PeepSo') ); ?>  <?php checked( $this->settings[ 'psForceMiniChat' ] && class_exists('PeepSo'), '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || ! class_exists('PeepSo') ) echo 'disabled'; ?> />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Advanced Mini Chats', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Open mini chat instead of redirecting to standalone messages page, when clicking private messages button in members directory or member profile', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php printf(_x( 'Mini Chats must be enabled. Ensure they are enabled <a href="%s">here</a>', 'Settings page', 'bp-better-messages' ), '#mini-widgets'); ?></p>
+                                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            <input name="peepsoProfileVideoCall" type="checkbox" <?php checked( $this->settings[ 'peepsoProfileVideoCall' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Video Call button in user profile', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add video call button to user profile', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="peepsoProfileAudioCall" type="checkbox" <?php checked( $this->settings[ 'peepsoProfileAudioCall' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Audio Call button in user profile', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add audio call button to user profile', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row">
+                            PeepSo Friends
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="PSonlyFriendsMode" type="checkbox" <?php disabled( ! class_exists('PeepSoFriendsPlugin') ); ?>  <?php checked( $this->settings[ 'PSonlyFriendsMode' ] && class_exists('PeepSoFriendsPlugin'), '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Only Friends Mode', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Allow only friends to send messages each other', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php _ex( 'This will also remove not friends users from search results.', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.peepso.com/features/#friends" target="_blank">PeepSo - Friends addon</a>'); ?></p>
+                                        </th>
+                                    </tr>
                                     <tr>
                                         <td>
                                             <input type="checkbox" name="PSminiFriendsEnable" <?php disabled( ! class_exists('PeepSoFriendsPlugin') ); ?> <?php checked( $this->settings[ 'PSminiFriendsEnable' ] && class_exists('PeepSoFriendsPlugin'), '1' ); ?> value="1">
@@ -2170,44 +2848,54 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         </td>
                     </tr>
 
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Enable Messages for PeepSo Groups', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Enable messages for PeepSo groups', 'Settings page', 'bp-better-messages' ); ?></p>
-                            <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.peepso.com/features/#groups" target="_blank">PeepSo - Groups addon</a>'); ?></p>
-                        </th>
-                        <td>
-                            <input name="PSenableGroups" type="checkbox" <?php if ( ! class_exists( 'PeepSoGroupsPlugin' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'PSenableGroups' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Enable file uploading in PeepSo Groups Messages', 'Settings page', 'bp-better-messages' ); ?>
-                        </th>
-                        <td>
-                            <input name="PSenableGroupsFiles" type="checkbox" <?php if ( ! class_exists( 'PeepSoGroupsPlugin' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'PSenableGroupsFiles' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Enable Email Notifications for PeepSo Groups', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'When enabled users will receive email notifications for Group Chats', 'Settings page', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input name="PSenableGroupsEmails" type="checkbox" <?php if ( ! class_exists( 'PeepSoGroupsPlugin' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'PSenableGroupsEmails' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-
                     <tr>
                         <th scope="row">
-                            <?php _ex( 'PeepSo Groups', 'Settings page','bp-better-messages' ); ?>
+                            PeepSo Groups
                         </th>
                         <td>
                             <fieldset>
                                 <table class="widefat bm-switcher-table">
                                     <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="PSenableGroups" type="checkbox" <?php if ( ! class_exists( 'PeepSoGroupsPlugin' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'PSenableGroups' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable Messages', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Enable messages for PeepSo groups', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.peepso.com/features/#groups" target="_blank">PeepSo - Groups addon</a>'); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="PSenableGroupsFiles" type="checkbox" <?php if ( ! class_exists( 'PeepSoGroupsPlugin' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'PSenableGroupsFiles' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable file uploading', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Enable file uploading PeepSo group messages', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="PSenableGroupsEmails" type="checkbox" <?php if ( ! class_exists( 'PeepSoGroupsPlugin' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'PSenableGroupsEmails' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable Email Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled users will receive email notifications for Group Chats', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            <input name="PSenableGroupsPushs" type="checkbox" <?php if ( ! class_exists('PeepSoGroup') ) echo 'disabled'; ?> <?php checked( $this->settings[ 'PSenableGroupsPushs' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Push Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled users will receive push notifications for Group Chats', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+
                                     <tr>
                                         <td>
                                             <input type="checkbox" name="PSminiGroupsEnable" <?php disabled( ! class_exists('PeepSoGroup') ); ?> <?php checked( $this->settings[ 'PSminiGroupsEnable' ] && class_exists('PeepSoGroup'), '1' ); ?> value="1">
@@ -2241,36 +2929,229 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                             </fieldset>
                         </td>
                     </tr>
+                    </tbody>
+                </table>
+            </div>
 
+            <div id="integrations_bm-other-plugins" class="bpbm-subtab">
 
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Audio Call button in user profile', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Add audio call button to user profile', 'Settings page', 'bp-better-messages' ); ?></p>
+                <table class="form-table">
+                    <tbody>
+
+                    <tr>
+                        <th scope="row">
+                            <?php printf(_x( '%s Integration', 'Settings page','bp-better-messages' ), '<a href="https://www.wordplus.org/multivendorx" target="_blank">MultiVendorX</a>'); ?>
+
+                            <?php if( ! defined('MVX_PLUGIN_VERSION') ){ ?>
+                                <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.wordplus.org/multivendorx" target="_blank">MultiVendorX</a>'); ?></p>
+                            <?php } ?>
                         </th>
                         <td>
-                            <input name="peepsoProfileAudioCall" type="checkbox" <?php checked( $this->settings[ 'peepsoProfileAudioCall' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+
+                                    <tr>
+                                        <td>
+                                            <input name="MultiVendorXIntegration" type="checkbox" <?php checked( $this->settings[ 'MultiVendorXIntegration' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th style="padding-bottom:0;">
+                                            <?php _ex( 'Enable Live Chat for Vendors', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled vendors will be able to activate live chat feature in their stores, which will allow buyers easily contact vendors via live chat', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th style="padding-top: 0;">
+                                            <p style="font-size: 12px;font-weight: 400;">
+                                                <?php _ex( 'If you are using custom page builder or button does not show up due to different reasons, you can use this shortcode to show the button at your product page', 'Settings page', 'bp-better-messages' ); ?>
+                                                <input readonly="" type="text" style="margin: 0;width: 100%;padding-left: 5px;font-size: 12px;" onclick="this.focus();this.select()" value="[better_messages_multivendorx_product_button]">
+                                            </p>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
                         </td>
                     </tr>
 
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Video Call button in user profile', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Add video call button to user profile', 'Settings page', 'bp-better-messages' ); ?></p>
+                    <tr>
+                        <th scope="row">
+                            <?php printf(_x( '%s Integration', 'Settings page','bp-better-messages' ), '<a href="https://www.wordplus.org/hivepress" target="_blank">HivePress</a>'); ?>
+
+                            <?php if( ! function_exists('hivepress') ){ ?>
+                                <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.wordplus.org/hivepress" target="_blank">HivePress</a>'); ?></p>
+                            <?php } ?>
                         </th>
                         <td>
-                            <input name="peepsoProfileVideoCall" type="checkbox" <?php checked( $this->settings[ 'peepsoProfileVideoCall' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+
+                                    <tr>
+                                        <td>
+                                            <input name="hivepressIntegration" type="checkbox" <?php checked( $this->settings[ 'hivepressIntegration' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable Live Chat for Vendors', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled visitors will be able to contact vendors easily using Send Message button at the listing page and Vendors profile', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            <input name="hivepressMenuItem" type="checkbox" <?php checked( $this->settings[ 'hivepressMenuItem' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Add messages item to HivePress User Menu', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled messages menu item will be added to HivePress User Menu and unread messages counter will be shown in it', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row">
+                            <?php printf(_x( '%s Integration', 'Settings page','bp-better-messages' ), '<a href="https://www.wordplus.org/wpjobmanager" target="_blank">WP Job Manager</a>'); ?>
+
+                            <?php if( ! class_exists('WP_Job_Manager') ){ ?>
+                                <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.wordplus.org/wpjobmanager" target="_blank">WP Job Manager</a>'); ?></p>
+                            <?php } ?>
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+
+                                    <tr>
+                                        <td>
+                                            <input name="wpJobManagerIntegration" type="checkbox" <?php checked( $this->settings[ 'wpJobManagerIntegration' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th style="padding-bottom:0;">
+                                            <?php _ex( 'Enable Live Chat for Job Listings', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled visitors will be able to contact job listing authors easily using Send Message button at the listing page', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th style="padding-top: 0;">
+                                            <p style="font-size: 12px;font-weight: 400;">
+                                                <?php _ex( 'If you are using custom page builder or button does not show up due to different reasons, you can use this shortcode to show the button at your job listing page', 'Settings page', 'bp-better-messages' ); ?>
+                                                <input readonly="" type="text" style="margin: 0;width: 100%;padding-left: 5px;font-size: 12px;" onclick="this.focus();this.select()" value="[better_messages_wp_job_manager_listing_button]">
+                                            </p>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row">
+                            <?php printf(_x( '%s Integration', 'Settings page','bp-better-messages' ), '<a href="https://www.wordplus.org/dokan" target="_blank">Dokan Marketplace</a>'); ?>
+
+                            <?php if( ! class_exists('WeDevs_Dokan') ){ ?>
+                                <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.wordplus.org/dokan" target="_blank">Dokan Marketplace</a>'); ?></p>
+                            <?php } ?>
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+
+                                    <tr>
+                                        <td>
+                                            <input name="dokanIntegration" type="checkbox" <?php checked( $this->settings[ 'dokanIntegration' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th style="padding-bottom:0;">
+                                            <?php _ex( 'Enable Live Chat for Vendors', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled vendors will be able to activate live chat feature in their stores, which will allow buyers easily contact vendors via live chat', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th style="padding-top: 0;">
+                                            <p style="font-size: 12px;font-weight: 400;">
+                                                <?php _ex( 'If you are using custom page builder or button does not show up due to different reasons, you can use this shortcode to show the button at your product page', 'Settings page', 'bp-better-messages' ); ?>
+                                                <input readonly="" type="text" style="margin: 0;width: 100%;padding-left: 5px;font-size: 12px;" onclick="this.focus();this.select()" value="[better_messages_dokan_product_button]">
+                                            </p>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row">
+                            <?php printf(_x( '%s Integration', 'Settings page','bp-better-messages' ), '<a href="https://wordpress.org/plugins/bbpress/" target="_blank">bbPress</a>'); ?>
+
+                            <?php if(  ! class_exists( 'bbPress' )  ){ ?>
+                                <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://wordpress.org/plugins/bbpress/" target="_blank">bbPress</a>'); ?></p>
+                            <?php } ?>
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="bbPressAuthorDetailsLink" type="checkbox" <?php checked( $this->settings[ 'bbPressAuthorDetailsLink' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Show link in bbPress author details', 'Settings page', 'bp-better-messages' ); ?></th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th>
+                            <?php printf(_x( '%s Integration', 'Settings page','bp-better-messages' ), '<a href="https://www.wordplus.org/jetengine" target="_blank">JetEngine</a>'); ?>
+
+                            <?php if( ! function_exists('jet_engine') ){ ?>
+                                <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.wordplus.org/jetengine" target="_blank">JetEngine</a>'); ?></p>
+                            <?php } ?>
+
+                        </th>
+                        <td>
+
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+
+                                    <tr>
+                                        <td>
+                                            <input name="jetEngineAvatars" type="checkbox" <?php checked( $this->settings[ 'jetEngineAvatars' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Use Avatars', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Avatars from Jet Engine Profile Builder will be displayed in Better Messages interface', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+
                         </td>
                     </tr>
                     </tbody>
                 </table>
             </div>
-
-            <div id="bm-emojies" class="bpbm-subtab">
+            <div id="integrations_bm-emojies" class="bpbm-subtab">
                 <style type="text/css">
                     .smilesList{
+                    }
+
+                    .widefat-standard td, .widefat-standard th {
+                        padding: 8px 10px;
                     }
 
                     .smilesList .smilesListItem{
@@ -2278,6 +3159,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         vertical-align: top;
                         margin: 0 5px 5px;
                         cursor: pointer;
+                        font-size: 22px;
                     }
 
                     .smilesList .smilesListItem.disabled{
@@ -2309,46 +3191,71 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 <table class="form-table">
                     <tbody>
                     <?php
-                    $emojies_ruleset = new \BetterMessages\JoyPixels\Ruleset();
-                    $emojies = $emojies_ruleset->getShortcodeReplace();
-
-                    $sorting = BP_Better_Messages_Emojies()->get_emojies_settings();
-
-                    $emoji_list = [];
-                    foreach( $emojies as $code => $emoji ){
-                        $category = $emoji[2];
-                        if( ! isset( $sorting[$category] ) ) continue;
-
-                        $unicode  = $emoji[1];
-
-                        if( ! isset( $emoji_list[ $category ] ) ){
-                            $emoji_list[ $category ] = [];
-                        }
-
-                        $code = str_replace(':', '', $code);
-
-                        if( strpos($code, '_tone') !== false ) continue;
-                        if( $category === 'flags' && strlen( $code ) < 3 ) continue;
-                        if( in_array( $unicode, $emoji_list[$category] ) ) continue;
-
-                        $emoji_list[$category][$code] = $unicode;
-                    }
-
-                    $reactions = BP_Better_Messages_Reactions::instance()->get_reactions();
+                    $emoji_sets = Better_Messages_Emojis()->emoji_sets;
+                    $selected_set = $this->settings['emojiSet'];
                     ?>
                     <tr>
                         <th scope="row" style="white-space: nowrap">
-                            <?php _ex( 'Emojies for Reactions', 'Settings page', 'bp-better-messages' ); ?>
+                            <?php _ex( 'Emojis Set', 'Settings page', 'bp-better-messages' ); ?>
+                        </th>
+
+                        <td>
+                            <select name="emojiSet">
+                                <?php foreach( $emoji_sets as $key => $label ){
+                                    echo '<option value="' . $key . '" ' . selected( $selected_set, $key, false ). '>' . $label . '</option>';
+                                } ?>
+                            </select>
+                        </td>
+                    </tr>
+                    <?php
+
+                    $emoji_list = [];
+                    $unified = [];
+
+                    $dataset    = Better_Messages_Emojis()->getDataset();
+                    $emojis     = $dataset['emojis'];
+                    $spriteUrl  = Better_Messages_Emojis()->getSpriteUrl();
+
+                    foreach ( $dataset['emojis'] as $key => $item ){
+                        $_unified = $item['skins'][0]['unified'];
+                        $unified[ $_unified ] = $key;
+                    }
+
+                    $backgroundSize = $dataset['sheet']['cols'] * 100 . '% ' . $dataset['sheet']['rows'] * 100 . '%';
+
+                    foreach( $dataset['categories'] as $category ){
+                        $category_name = ucfirst($category['id']);
+
+                        if( ! isset( $emoji_list[ $category_name ] ) ){
+                            $emoji_list[ $category_name ] = [];
+                        }
+
+                        foreach( $category['emojis'] as $emojiName ){
+                            $emoji_list[$category_name][$emojiName] = $dataset['emojis'][$emojiName];
+                        }
+                    }
+
+                    $reactions = Better_Messages_Reactions::instance()->get_reactions();
+                    ?>
+                    <tr>
+                        <th scope="row" style="white-space: nowrap">
+                            <?php _ex( 'Emojis for Reactions', 'Settings page', 'bp-better-messages' ); ?>
                         </th>
                         <td>
                             <table class="reactions-emojies">
                                 <?php foreach( $reactions as $unicode => $name ){
+                                    if( ! isset( $unified[$unicode] ) ) continue;
+
+                                    $emoji = $emojis[ $unified[$unicode] ];
+
                                     echo '<tr>';
                                     echo '<td>';
-                                    echo '<img class="emojione" loading="lazy" style="width: 25px;height: 25px" alt="" src="https://cdn.bpbettermessages.com/emojies/6.6/png/unicode/32/' . $unicode . '.png">';
+                                    $x_pos = ($emoji['skins'][0]['x'] > 0 ) ? ( ( 100 / ( $dataset['sheet']['cols'] - 1 ) ) * $emoji['skins'][0]['x'] ) . '%' : '0%';
+                                    $y_pos = ($emoji['skins'][0]['y'] > 0 ) ? ( ( 100 / ( $dataset['sheet']['rows'] - 1 ) ) * $emoji['skins'][0]['y'] ) . '%' : '0%';
+                                    echo '<span style="display:block;background-position: ' . $x_pos . ' ' . $y_pos . ';background-image:url(' . $spriteUrl . ');width: 25px;height: 25px;background-size: ' . $backgroundSize . '" alt="" src="">';
                                     echo '</td>';
                                     echo '<td>';
-                                    echo '<input type="text" name="reactionsEmojies[' . esc_attr( $unicode ) . ']" value="' . esc_attr($name) . '">';
+                                    echo '<input type="text" name="reactionsEmojies[' . esc_attr( $unicode ) . ']" value="' . esc_attr(wp_unslash($name)) . '">';
                                     echo '</td>';
                                     echo '<td>';
                                     echo '<span class="dashicons dashicons-trash"></span>';
@@ -2381,7 +3288,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                         }
                                     });
 
-                                    $('.reactions-selector-emojies').on('click', '> .emojione', function(event){
+                                    $('.reactions-selector-emojies').on('click', '> span', function(event){
                                         event.preventDefault();
 
                                         var imageHtml = this.outerHTML;
@@ -2422,7 +3329,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                         event.preventDefault();
 
                                         var html = '';
-                                        $('.smilesListItem img.emojione').each(function(){
+                                        $('.smilesListItem > span').each(function(){
                                             html += this.outerHTML;
                                         });
 
@@ -2435,27 +3342,33 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                     </tr>
                     <tr>
                         <th scope="row" style="white-space: nowrap">
-                            <?php _ex( 'Emojies for Selector', 'Settings page', 'bp-better-messages' ); ?>
+                            <?php _ex( 'Emojis for Selector', 'Settings page', 'bp-better-messages' ); ?>
                         </th>
                         <td>
                             <p class="bp-better-messages-connection-check" style="background: white;color: black;border-color: #ccc;margin-bottom: 10px;"><?php _ex( 'Click on emoji to enable or disable it, drag it to change it position in emoji selector', 'Settings page', 'bp-better-messages' ); ?></p>
                             <table>
                                 <tbody>
-                                <?php foreach( $emoji_list as $category => $emojies ){
+                                <?php
+                                $sorting = get_option('bm-emoji-set-2');
+
+                                foreach( $emoji_list as $category => $emojies ){
+                                    $category = strtolower($category);
                                     echo '<tr><th style="padding: 0.2em 0 1em">' . ucfirst($category) . '</th></tr>';
                                     echo '<tr class="emoji-category" data-category="' . $category . '">';
                                     echo '<td style="padding: 0">';
 
-                                    $emojies = array_reverse($emojies, true);
+                                    //$emojies = array_reverse($emojies, true);
+
                                     $order = [];
+
                                     if( isset( $sorting[$category] ) ){
                                         $order = $sorting[$category];
 
                                         $sorted_first = [];
                                         foreach( $emojies as $shortcode => $unicode ){
-                                            if( in_array($shortcode, $order) ){
+                                            if( in_array( $shortcode, $order ) ){
                                                 $sorted_first[ $shortcode ] = $unicode;
-                                                unset($emojies[$shortcode]);
+                                                unset( $emojies[$shortcode] );
                                             }
                                         }
 
@@ -2467,10 +3380,12 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                     }
 
                                     echo '<div class="smilesList">';
-                                    foreach( $emojies as $shortcode => $unicode ){
-                                        $disabledClass = ( ! in_array($shortcode, $order) ) ? ' disabled' : '';
-                                        echo '<div class="smilesListItem' . $disabledClass . '" data-shortcode="' . $shortcode . '">';
-                                        echo '<img class="emojione" loading="lazy" style="width: 25px;height: 25px" data-unicode="' . $unicode . '" alt="" src="https://cdn.bpbettermessages.com/emojies/6.6/png/unicode/32/' . $unicode . '.png">';
+                                    foreach( $emojies as $key => $emoji ){
+                                        $disabledClass = ( $order && ! in_array($key, $order) ) ? ' disabled' : '';
+                                        echo '<div class="smilesListItem' . $disabledClass . '" data-shortcode="' . $emoji['id'] . '">';
+                                        $x_pos = ($emoji['skins'][0]['x'] > 0 ) ? ( ( 100 / ( $dataset['sheet']['cols'] - 1 ) ) * $emoji['skins'][0]['x'] ) . '%' : '0%';
+                                        $y_pos = ($emoji['skins'][0]['y'] > 0 ) ? ( ( 100 / ( $dataset['sheet']['rows'] - 1 ) ) * $emoji['skins'][0]['y'] ) . '%' : '0%';
+                                        echo '<span data-unicode="' . $emoji['skins'][0]['unified'] . '" style="display:block;background-position: ' . $x_pos . ' ' . $y_pos . ';background-image:url(' . $spriteUrl . ');width: 25px;height: 25px;background-size: ' . $backgroundSize . '">';
                                         echo '</div>';
                                     }
                                     echo '</div>';
@@ -2528,7 +3443,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 </script>
             </div>
 
-            <div id="bm-ultimate-member" class="bpbm-subtab <?php if($active_integration === 'bm-ultimate-member') echo 'active'; ?>">
+            <div id="integrations_bm-ultimate-member" class="bpbm-subtab <?php if($active_integration === 'integrations_bm-ultimate-member') echo 'active'; ?>">
                 <?php if( ! defined('ultimatemember_version') ){ ?>
                     <div class="bp-better-messages-connection-check bpbm-error" style="margin: 20px 0;">
                         <p><?php echo sprintf(esc_html_x('Website must to have %s plugin to be installed.', 'Settings page', 'bp-better-messages'), '<a href="https://wordpress.org/plugins/ultimate-member/" target="_blank">Ultimate Member</a>'); ?></p>
@@ -2537,33 +3452,68 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 <?php } ?>
                 <table class="form-table">
                     <tbody>
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'User Profile - Private Message Button', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Show Private Message button in user profiles', 'Settings page', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input name="umProfilePMButton" type="checkbox" <?php checked( $this->settings[ 'umProfilePMButton' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Only Friends Mode', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Allow only friends to send messages each other', 'Settings page', 'bp-better-messages' ); ?></p>
-                            <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://ultimatemember.com/extensions/friends/" target="_blank">Ultimate Member - Friends addon</a>'); ?></p>
-                        </th>
-                        <td>
-                            <input name="umOnlyFriendsMode" type="checkbox" <?php disabled( ! class_exists('UM_Friends_API') ); ?>  <?php checked( $this->settings[ 'umOnlyFriendsMode' ] && class_exists('UM_Friends_API'), '1' ); ?> value="1" />
-                        </td>
-                    </tr>
                     <tr>
                         <th scope="row">
-                            <?php _ex( 'Ultimate Member Friends', 'Settings page','bp-better-messages' ); ?>
+                            <?php _ex( 'Ultimate Member Integration', 'Settings page','bp-better-messages' ); ?>
                         </th>
                         <td>
                             <fieldset>
                                 <table class="widefat bm-switcher-table">
                                     <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="umForceMiniChat" type="checkbox" <?php disabled( ! defined('ultimatemember_version') ); ?>  <?php checked( $this->settings[ 'umForceMiniChat' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || ! defined('ultimatemember_version') ) echo 'disabled'; ?> />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Advanced Mini Chats', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Open mini chat instead of redirecting to standalone messages page, when clicking private messages button in members directory or member profile', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php printf(_x( 'Mini Chats must be enabled. Ensure they are enabled <a href="%s">here</a>', 'Settings page', 'bp-better-messages' ), '#mini-widgets'); ?></p>
+                                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="umProfilePMButton" type="checkbox" <?php checked( $this->settings[ 'umProfilePMButton' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'User Profile - Private Message Button', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Show Private Message button in user profiles', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="UMuserListButton" type="checkbox" <?php checked( $this->settings[ 'UMuserListButton' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Show Private Message Link at Members List', 'Settings page','bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'You can enable this to show private message button at your members list', 'Settings page','bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row">
+                            Ultimate Member Friends
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="umOnlyFriendsMode" type="checkbox" <?php disabled( ! class_exists('UM_Friends_API') ); ?>  <?php checked( $this->settings[ 'umOnlyFriendsMode' ] && class_exists('UM_Friends_API'), '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Only Friends Mode', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Allow only friends to send messages each other', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php _ex( 'This will also remove not friends users from search results.', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://ultimatemember.com/extensions/friends/" target="_blank">Ultimate Member - Friends addon</a>'); ?></p>
+                                        </th>
+                                    </tr>
                                     <tr>
                                         <td>
                                             <input type="checkbox" name="UMminiFriendsEnable" <?php disabled( ! class_exists('UM_Friends_API') ); ?> <?php checked( $this->settings[ 'UMminiFriendsEnable' ] && class_exists('UM_Friends_API'), '1' ); ?> value="1">
@@ -2597,55 +3547,58 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                             </fieldset>
                         </td>
                     </tr>
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Only Followers Mode', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Allow only send message if user following the user or followed by the user', 'Settings page', 'bp-better-messages' ); ?></p>
-                            <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://ultimatemember.com/extensions/followers/" target="_blank">Ultimate Member - Followers addon</a>'); ?></p>
-                        </th>
-                        <td>
-                            <input name="umOnlyFollowersMode" type="checkbox" <?php disabled( ! class_exists('UM_Followers_API') ); ?>  <?php checked( $this->settings[ 'umOnlyFollowersMode' ] && class_exists('UM_Followers_API'), '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Enable Messages for Ultimate Member Groups', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Enable messages for Ultimate Member groups', 'Settings page', 'bp-better-messages' ); ?></p>
-                            <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://ultimatemember.com/extensions/groups/" target="_blank">Ultimate Member - Groups addon</a>'); ?></p>
-                        </th>
-                        <td>
-                            <input name="UMenableGroups" type="checkbox" <?php if ( ! class_exists('UM_Groups') ) echo 'disabled'; ?> <?php checked( $this->settings[ 'UMenableGroups' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Enable file uploading in Ultimate Member Groups Messages', 'Settings page', 'bp-better-messages' ); ?>
-                        </th>
-                        <td>
-                            <input name="UMenableGroupsFiles" type="checkbox" <?php if ( ! class_exists('UM_Groups') ) echo 'disabled'; ?> <?php checked( $this->settings[ 'UMenableGroupsFiles' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Enable Email Notifications for Ultimate Member Groups', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'When enabled users will receive email notifications for Group Chats', 'Settings page', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input name="UMenableGroupsEmails" type="checkbox" <?php if ( ! class_exists('UM_Groups') ) echo 'disabled'; ?> <?php checked( $this->settings[ 'UMenableGroupsEmails' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-
                     <tr>
                         <th scope="row">
-                            <?php _ex( 'Ultimate Member Groups', 'Settings page','bp-better-messages' ); ?>
+                            Ultimate Member Groups
                         </th>
                         <td>
                             <fieldset>
                                 <table class="widefat bm-switcher-table">
                                     <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="UMenableGroups" type="checkbox" <?php if ( ! class_exists('UM_Groups') ) echo 'disabled'; ?> <?php checked( $this->settings[ 'UMenableGroups' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable Messages', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Enable messages for Ultimate Member Groups', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://ultimatemember.com/extensions/groups/" target="_blank">Ultimate Member - Groups addon</a>'); ?></p>
+                                        </th>
+                                    </tr>
+
+
+                                    <tr>
+                                        <td>
+                                            <input name="UMenableGroupsFiles" type="checkbox" <?php if ( ! class_exists('UM_Groups') ) echo 'disabled'; ?> <?php checked( $this->settings[ 'UMenableGroupsFiles' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable file uploading', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Enable file uploading in Ultimate Member Groups messages', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            <input name="UMenableGroupsEmails" type="checkbox" <?php if ( ! class_exists('UM_Groups') ) echo 'disabled'; ?> <?php checked( $this->settings[ 'UMenableGroupsEmails' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable Email Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled users will receive email notifications for Group Messages', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+
+
+                                    <tr>
+                                        <td>
+                                            <input name="UMenableGroupsPushs" type="checkbox" <?php if ( ! class_exists('UM_Groups') ) echo 'disabled'; ?> <?php checked( $this->settings[ 'UMenableGroupsPushs' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Push Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled users will receive push notifications for Group Chats', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+
                                     <tr>
                                         <td>
                                             <input type="checkbox" name="UMminiGroupsEnable" <?php disabled( ! class_exists('UM_Groups') ); ?> <?php checked( $this->settings[ 'UMminiGroupsEnable' ] && class_exists('UM_Groups'), '1' ); ?> value="1">
@@ -2680,11 +3633,23 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         </td>
                     </tr>
 
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top">
+                            <?php _ex( 'Only Followers Mode', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-size: 10px;"><?php _ex( 'Allow only send message if user following the user or followed by the user', 'Settings page', 'bp-better-messages' ); ?></p>
+                            <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://ultimatemember.com/extensions/followers/" target="_blank">Ultimate Member - Followers addon</a>'); ?></p>
+                        </th>
+                        <td>
+                            <input name="umOnlyFollowersMode" type="checkbox" <?php disabled( ! class_exists('UM_Followers_API') ); ?>  <?php checked( $this->settings[ 'umOnlyFollowersMode' ] && class_exists('UM_Followers_API'), '1' ); ?> value="1" />
+                        </td>
+                    </tr>
+
+
                     </tbody>
                 </table>
             </div>
 
-            <div id="stickers" class="bpbm-subtab">
+            <div id="integrations_stickers" class="bpbm-subtab">
                 <h1 style="padding-top: 20px">GIPHY Integration</h1>
                 <?php
                 $giphy_error = get_option( 'bp_better_messages_giphy_error', false );
@@ -2699,42 +3664,44 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                     <tbody>
                     <tr valign="top" class="">
                         <th scope="row" valign="top">
-                            <?php _e( 'GIPHY API Key', 'bp-better-messages' ); ?>
-                            <p><?php _e('Leave this field empty to disable giphy', 'bp-better-messages'); ?></p>
-                            <p><a href="https://developers.giphy.com/docs/api#quick-start-guide" target="_blank"><?php _e('How to create GIPHY API key', 'bp-better-messages'); ?></a></p>
+                            <?php _ex( 'GIPHY API Key', 'Settings page', 'bp-better-messages' ); ?>
+                            <p><?php _ex('Leave this field empty to disable giphy', 'Settings page', 'bp-better-messages'); ?></p>
+                            <p><a href="https://developers.giphy.com/docs/api#quick-start-guide" target="_blank"><?php _ex('How to create GIPHY API key', 'Settings page', 'bp-better-messages'); ?></a></p>
                         </th>
                         <td>
-                            <input name="giphyApiKey" type="text" style="width: 100%"  value="<?php esc_attr_e($this->settings['giphyApiKey']); ?>" />
+                            <input name="giphyApiKey" type="text" style="width: 100%"  value="<?php esc_attr_e(wp_unslash($this->settings['giphyApiKey'])); ?>" />
                         </td>
                     </tr>
                     <tr valign="top" class="">
                         <th scope="row" valign="top">
-                            <?php _e( 'GIPHY Content rating', 'bp-better-messages' ); ?>
-                            <p><?php echo sprintf(__('GIPHY Content Rating <a href="%s" target="_blank">Learn more</a>', 'bp-better-messages'), 'https://developers.giphy.com/docs/optional-settings#rating'); ?></p>
+                            <?php _ex( 'GIPHY Content rating', 'Settings page', 'bp-better-messages' ); ?>
+                            <p><?php echo sprintf(_x('GIPHY Content Rating <a href="%s" target="_blank">Learn more</a>',  'Settings page','bp-better-messages'), 'https://developers.giphy.com/docs/optional-settings#rating'); ?></p>
                         </th>
                         <td>
-                            <input name="giphyContentRating" type="text" style="width: 100%"  value="<?php esc_attr_e($this->settings['giphyContentRating']); ?>" />
+                            <input name="giphyContentRating" type="text" style="width: 100%"  value="<?php esc_attr_e(wp_unslash($this->settings['giphyContentRating'])); ?>" />
                         </td>
                     </tr>
                     <tr valign="top" class="">
                         <th scope="row" valign="top">
-                            <?php _e( 'GIPHY Language', 'bp-better-messages' ); ?>
-                            <p><?php echo sprintf(__('GIPHY Language <a href="%s" target="_blank">Learn more</a>', 'bp-better-messages'), 'https://developers.giphy.com/docs/optional-settings#language-support'); ?></p>
+                            <?php _ex( 'GIPHY Language', 'Settings page', 'bp-better-messages' ); ?>
+                            <p><?php echo sprintf(_x('GIPHY Language <a href="%s" target="_blank">Learn more</a>',  'Settings page','bp-better-messages'), 'https://developers.giphy.com/docs/optional-settings#language-support'); ?></p>
                         </th>
                         <td>
-                            <input name="giphyLanguage" type="text" style="width: 100%"  value="<?php esc_attr_e($this->settings['giphyLanguage']); ?>" />
+                            <input name="giphyLanguage" type="text" style="width: 100%"  value="<?php esc_attr_e(wp_unslash($this->settings['giphyLanguage'])); ?>" />
                         </td>
                     </tr>
                     </tbody>
                 </table>
 
                 <h1>Stipop.io Stickers Integration</h1>
-                <p style="font-size: 1.3rem;background: white;border: 1px solid #ccc;padding: 15px;">
-                    <strong>Stipop.io changed their plans and allows only 100 monthly active users instead of 10000 for free.</strong>
+                <p style="font-size: 1rem;background: white;border: 1px solid #ccc;padding: 15px;">
+                    <strong>Stipop.io changed their plans and allows only 20 monthly active users instead of 10000 for free.</strong>
                     <br><br>
-                    If you have more then 100 monthly users active, consider disabling stickers or subscribe to Stipop.io paid options.
+                    If you have more than 20 monthly users active using stickers, consider disabling stickers or subscribe to Stipop.io paid options.
                     <br><br>
                     To activate stickers you need to register <a href="https://www.wordplus.org/stipopregister" target="_blank">here</a> and insert API Key which you will get after registration in the settings below.
+                    <br><br>
+                    Because of this limitations and very expensive plans of Stipop.io, it's planned to find and integrate other sticker provider.
                 </p>
 
                 <?php
@@ -2749,60 +3716,100 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                     <tbody>
                     <tr valign="top" class="">
                         <th scope="row" valign="top">
-                            <?php _e( 'Stipop.io API Key', 'bp-better-messages' ); ?>
-                            <p><?php _e('Leave this field empty to disable stickers', 'bp-better-messages'); ?></p>
+                            <?php _ex( 'Stipop.io API Key', 'Settings page', 'bp-better-messages' ); ?>
+                            <p><?php _ex('Leave this field empty to disable stickers', 'Settings page', 'bp-better-messages'); ?></p>
                         </th>
                         <td>
-                            <input name="stipopApiKey" type="text" style="width: 100%"  value="<?php esc_attr_e($this->settings['stipopApiKey']); ?>" />
+                            <input name="stipopApiKey" type="text" style="width: 100%"  value="<?php esc_attr_e(wp_unslash($this->settings['stipopApiKey'])); ?>" />
                         </td>
                     </tr>
                     <tr valign="top" class="">
                         <th scope="row" valign="top">
-                            <?php _e( 'Language', 'bp-better-messages' ); ?>
-                            <p><?php _e('Two letter language code for showing stickers which best fits this language', 'bp-better-messages'); ?></p>
-                            <p><?php _e('For example (en, ko, es)', 'bp-better-messages'); ?></p>
+                            <?php _ex( 'Language', 'Settings page', 'bp-better-messages' ); ?>
+                            <p><?php _ex('Two letter language code for showing stickers which best fits this language', 'Settings page', 'bp-better-messages'); ?></p>
+                            <p><?php _ex('For example (en, ko, es)', 'Settings page', 'bp-better-messages'); ?></p>
                         </th>
                         <td>
-                            <input name="stipopLanguage" type="text" style="width: 100%"  value="<?php esc_attr_e($this->settings['stipopLanguage']); ?>" />
+                            <input name="stipopLanguage" type="text" style="width: 100%"  value="<?php esc_attr_e(wp_unslash($this->settings['stipopLanguage'])); ?>" />
                         </td>
                     </tr>
                     </tbody>
                 </table>
             </div>
 
-            <div id="bm-buddypress" class="bpbm-subtab <?php if($active_integration === 'bm-buddypress') echo 'active'; ?>">
+            <div id="integrations_bm-buddypress" class="bpbm-subtab <?php if($active_integration === 'integrations_bm-buddypress') echo 'active'; ?>">
                 <?php if ( ! class_exists( 'BuddyPress' ) ) { ?>
-                <div class="bp-better-messages-connection-check bpbm-error" style="margin: 20px 0;">
-                    <p><?php echo sprintf(esc_html_x('Website must to have %s plugin to be installed.', 'Settings page', 'bp-better-messages'), '<a href="https://wordpress.org/plugins/buddypress/" target="_blank">BuddyPress</a>'); ?></p>
-                    <p><small><?php echo esc_attr_x('This notice will be hidden when BuddyPress plugin is installed', 'Settings page', 'bp-better-messages'); ?></small></p>
-                </div>
+                    <div class="bp-better-messages-connection-check bpbm-error" style="margin: 20px 0;">
+                        <p><?php echo sprintf(esc_html_x('Website must to have %s plugin to be installed.', 'Settings page', 'bp-better-messages'), '<a href="https://wordpress.org/plugins/buddypress/" target="_blank">BuddyPress</a>'); ?></p>
+                        <p><small><?php echo esc_attr_x('This notice will be hidden when BuddyPress plugin is installed', 'Settings page', 'bp-better-messages'); ?></small></p>
+                    </div>
                 <?php } ?>
                 <table class="form-table">
                     <tbody>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _e( 'Only Friends Mode', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Allow only friends to send messages each other', 'bp-better-messages' ); ?></p>
+                    <tr>
+                        <th scope="row">
+                            <?php _ex( 'BuddyPress Integration', 'Settings page','bp-better-messages' ); ?>
                         </th>
                         <td>
-                            <input name="friendsMode" type="checkbox" <?php disabled( ! function_exists('friends_check_friendship') ); ?>  <?php checked( $this->settings[ 'friendsMode' ] && function_exists('friends_check_friendship'), '1' ); ?> value="1" />
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="bpForceMiniChat" type="checkbox" <?php disabled( ! class_exists( 'BuddyPress' ) ); ?>  <?php checked( $this->settings[ 'bpForceMiniChat' ] && class_exists( 'BuddyPress' ), '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || ! class_exists( 'BuddyPress' ) ) echo 'disabled'; ?> />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Advanced Mini Chats', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Open mini chat instead of redirecting to standalone messages page, when clicking private messages button in members directory or member profile', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php printf(_x( 'Mini Chats must be enabled. Ensure they are enabled <a href="%s">here</a>', 'Settings page', 'bp-better-messages' ), '#mini-widgets'); ?></p>
+                                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="profileAudioCall" type="checkbox" <?php checked( $this->settings[ 'profileAudioCall' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Audio Call button in user profile', 'Settings page','bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add audio call button to user profile', 'Settings page','bp-better-messages' ); ?></p>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="profileVideoCall" type="checkbox" <?php checked( $this->settings[ 'profileVideoCall' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Video Call button in user profile', 'Settings page','bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add video call button to user profile', 'Settings page','bp-better-messages' ); ?></p>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="userListButton" type="checkbox" <?php checked( $this->settings[ 'userListButton' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Show Private Message Link at Members List', 'Settings page','bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Some themes does not shows private message button automatically.', 'Settings page','bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php _ex( 'You can enable this to show private message button at your members list if its missing', 'Settings page','bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <th colspan="2" style="padding-left: 20px;">
+                                            BuddyPress Profile Slug
+                                            <p style="font-size: 10px;"><?php _ex( 'Change messages tab URL slug in BuddyPress profile ("messages" slug is not allowed)', 'Settings page','bp-better-messages' ); ?></p>
+
+                                            <input style="margin: 10px 0 0;padding: 0 8px;" type="text" name="bpProfileSlug" value="<?php echo esc_attr( wp_unslash($this->settings[ 'bpProfileSlug' ]) ); ?>">
+                                        </th>
+                                    </tr>
+
+                                    </tbody>
+                                </table>
+                            </fieldset>
                         </td>
                     </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Advanced Mini Chats', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Open mini chat instead of redirecting to standalone messages page, when clicking private messages button in members directory or member profile', 'Settings page', 'bp-better-messages' ); ?></p>
-                            <p style="font-size: 10px;"><?php printf(_x( 'Mini Chats must be enabled. Ensure they are enabled <a href="%s">here</a>', 'Settings page', 'bp-better-messages' ), '#mini-widgets'); ?></p>
-                        </th>
-                        <td>
-                            <input name="bpForceMiniChat" type="checkbox" <?php disabled( ! class_exists( 'BuddyPress' ) ); ?>  <?php checked( $this->settings[ 'bpForceMiniChat' ] && class_exists( 'BuddyPress' ), '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() || ! class_exists( 'BuddyPress' ) ) echo 'disabled'; ?> />
-                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
-
-                        </td>
-                    </tr>
-
                     <tr>
                         <th scope="row">
                             <?php _ex( 'BuddyPress Friends', 'Settings page','bp-better-messages' ); ?>
@@ -2811,6 +3818,16 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                             <fieldset>
                                 <table class="widefat bm-switcher-table">
                                     <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="friendsMode" type="checkbox" <?php disabled( ! function_exists('friends_check_friendship') ); ?>  <?php checked( $this->settings[ 'friendsMode' ] && function_exists('friends_check_friendship'), '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Only Friends Mode', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Allow only friends to send messages each other', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php _ex( 'This will also remove not friends users from search results.', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
                                     <tr>
                                         <td>
                                             <input type="checkbox" name="miniFriendsEnable" <?php disabled( ! function_exists('friends_get_friend_user_ids') ); ?> <?php checked( $this->settings[ 'miniFriendsEnable' ] && function_exists('friends_get_friend_user_ids'), '1' ); ?> value="1">
@@ -2847,34 +3864,35 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                     <tr valign="top" class="">
                         <th scope="row" valign="top">
-                            <?php _e( 'Enable Messages for BuddyPress Groups', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Enable messages for BuddyPress groups', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input name="enableGroups" type="checkbox" <?php if ( ! bp_is_active( 'groups' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'enableGroups' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Enable file uploading in BuddyPress Groups Messages', 'Settings page', 'bp-better-messages' ); ?>
-                        </th>
-                        <td>
-                            <input name="enableGroupsFiles" type="checkbox" <?php if ( ! bp_is_active( 'groups' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'enableGroupsFiles' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
                             <?php _ex( 'BuddyPress Groups', 'Settings page', 'bp-better-messages' ); ?>
                         </th>
                         <td>
 
                             <table class="widefat bm-switcher-table">
                                 <tbody>
+
                                 <tr>
                                     <td>
-                                        <input name="enableMiniGroups" type="checkbox" <?php if ( ! bp_is_active( 'groups' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'enableMiniGroups' ], '1' ); ?> value="1" />
+                                        <input name="enableGroups" type="checkbox" <?php if ( ! bm_bp_is_active( 'groups' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'enableGroups' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Enable Messages', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enable messages for BuddyPress groups', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+
+                                <tr>
+                                    <td>
+                                        <input name="enableGroupsFiles" type="checkbox" <?php if ( ! bm_bp_is_active( 'groups' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'enableGroupsFiles' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Enable File Uploading', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enable file uploading in BuddyPress Groups Messages', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <input name="enableMiniGroups" type="checkbox" <?php if ( ! bm_bp_is_active( 'groups' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'enableMiniGroups' ], '1' ); ?> value="1" />
                                     </td>
                                     <th>
                                         <?php _ex( 'Mini Widget', 'Settings page', 'bp-better-messages' ); ?>
@@ -2883,7 +3901,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                 </tr>
                                 <tr>
                                     <td>
-                                        <input name="combinedGroupsEnable" type="checkbox" <?php if ( ! bp_is_active( 'groups' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'combinedGroupsEnable' ], '1' ); ?> value="1" />
+                                        <input name="combinedGroupsEnable" type="checkbox" <?php if ( ! bm_bp_is_active( 'groups' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'combinedGroupsEnable' ], '1' ); ?> value="1" />
                                     </td>
                                     <th>
                                         <?php _ex( 'Combined View', 'Settings page', 'bp-better-messages' ); ?>
@@ -2892,11 +3910,38 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                 </tr>
                                 <tr>
                                     <td>
-                                        <input type="checkbox" name="mobileGroupsEnable" <?php disabled( ! bp_is_active( 'groups' ) ); ?> <?php checked( $this->settings[ 'mobileGroupsEnable' ], '1' ); ?> value="1">
+                                        <input type="checkbox" name="mobileGroupsEnable" <?php disabled( ! bm_bp_is_active( 'groups' ) ); ?> <?php checked( $this->settings[ 'mobileGroupsEnable' ], '1' ); ?> value="1">
                                     </td>
                                     <th>
                                         <?php _ex( 'Mobile View', 'Settings page', 'bp-better-messages' ); ?>
                                         <p style="font-size: 10px;"><?php _ex( 'Shows Groups as tab at bottom of Mobile View', 'Settings page','bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <input name="enableGroupsEmails" type="checkbox" <?php if ( ! bm_bp_is_active( 'groups' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'enableGroupsEmails' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Email Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'When enabled users will receive email notifications for Group Chats', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <input name="enableGroupsPushs" type="checkbox" <?php if ( ! bm_bp_is_active( 'groups' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'enableGroupsPushs' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Push Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'When enabled users will receive push notifications for Group Chats', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <?php Better_Messages()->functions->license_proposal(); ?>
+                                    </th>
+                                </tr>
+                                <tr>
+                                    <th colspan="2" style="padding-left: 20px;">
+                                        <?php _ex( 'URL Slug', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Change messages tab URL slug in BuddyPress group', 'Settings page', 'bp-better-messages' ); ?></p>
+
+                                        <input type="text" name="bpGroupSlug" style="margin: 10px 0 0;padding: 0 8px;" value="<?php echo esc_attr( wp_unslash($this->settings[ 'bpGroupSlug' ]) ); ?>">
                                     </th>
                                 </tr>
                                 </tbody>
@@ -2906,105 +3951,45 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                     <tr valign="top" class="">
                         <th scope="row" valign="top">
-                            <?php _e( 'Enable Email Notifications for BuddyPress Groups', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'When enabled users will receive email notifications for Group Chats', 'bp-better-messages' ); ?></p>
+                            <?php _ex( 'Other', 'Settings page', 'bp-better-messages' ); ?>
                         </th>
                         <td>
-                            <input name="enableGroupsEmails" type="checkbox" <?php if ( ! bp_is_active( 'groups' ) ) echo 'disabled'; ?> <?php checked( $this->settings[ 'enableGroupsEmails' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">
-                            <?php _e( 'BuddyPress Group Slug', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Change messages tab URL slug in BuddyPress group', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <fieldset>
-                                <label><input type="text" name="bpGroupSlug" value="<?php echo esc_attr( $this->settings[ 'bpGroupSlug' ] ); ?>"></label>
-                            </fieldset>
-                        </td>
-                    </tr>
 
-                    <?php
-                    $buddyboss_installed = ( class_exists('BuddyBoss_Theme') || function_exists( 'buddyboss_theme_register_required_plugins' ) );
-                    ?>
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _ex( 'Replace BuddyBoss Header Messages', 'Settings page', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _ex( 'Replaces BuddyBoss Header Messages with plugin native messages layout', 'Settings page', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input name="replaceBuddyBossHeader" type="checkbox" <?php if ( ! $buddyboss_installed ) echo 'disabled'; ?> <?php checked( $this->settings[ 'replaceBuddyBossHeader' ], '1' ); ?> value="1" />
+                            <table class="widefat bm-switcher-table">
+                                <tbody>
+                                <?php if(  function_exists( 'bbapp_send_push_notification' ) ) { ?>
+                                    <tr>
+                                        <td>
+                                            <input name="bpAppPush" type="checkbox" <?php checked( $this->settings[ 'bpAppPush' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable BuddyBoss App Push Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Enable push notifications on new messages in BuddyBoss application when user is offline.', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                <?php } ?>
+                                <tr>
+                                    <td>
+                                        <input name="bpFallback" type="checkbox" <?php checked( $this->settings[ 'bpFallback' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Enable fallback when sending new message', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enable fallback when sending function with buddypress native messages_new_message function.', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        <p style="font-size: 10px;"><?php _ex( 'This is disabled by default as it can cause issues with some plugins.', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                </tbody>
+                            </table>
                         </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _e( 'Limit calls only to the friends', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Allow only friends to make calls between each other (admins always can call)', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input name="callsLimitFriends" type="checkbox" <?php disabled( ! function_exists('friends_get_friend_user_ids') ); ?> <?php checked( $this->settings[ 'callsLimitFriends' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _e( 'Audio Call button in user profile', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Add audio call button to user profile', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input name="profileAudioCall" type="checkbox" <?php checked( $this->settings[ 'profileAudioCall' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _e( 'Video Call button in user profile', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Add video call button to user profile', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input name="profileVideoCall" type="checkbox" <?php checked( $this->settings[ 'profileVideoCall' ], '1' ); ?> value="1" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                            <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <th scope="row">
-                            <?php _e( 'BuddyPress Profile Slug', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Change messages tab URL slug in BuddyPress profile ("messages" slug is not allowed)', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <fieldset>
-                                <label><input type="text" name="bpProfileSlug" value="<?php echo esc_attr( $this->settings[ 'bpProfileSlug' ] ); ?>"></label>
-                            </fieldset>
-                        </td>
-                    </tr>
-
-                    <tr valign="top" class="">
-                        <th scope="row" valign="top">
-                            <?php _e( 'Compatibility Mode', 'bp-better-messages' ); ?>
-                            <p style="font-size: 10px;"><?php _e( 'Enable this option if shortcode displayed instead of plugin in BuddyPress profile/groups', 'bp-better-messages' ); ?></p>
-                        </th>
-                        <td>
-                            <input type="checkbox" name="compatibilityMode" <?php checked( $this->settings[ 'compatibilityMode' ], '1' ); ?> value="1" />
-                        </td>
-                    </tr>
                     </tbody>
                 </table>
             </div>
 
-            <div id="mycred" class="bpbm-subtab ">
+            <div id="integrations_mycred" class="bpbm-subtab ">
                 <?php if ( ! class_exists( 'myCRED_Core' ) ) { ?>
                     <div class="bp-better-messages-connection-check bpbm-error" style="margin: 20px 0;">
-                        <p><?php echo sprintf(esc_html_x('Website must to have %s plugin to be installed.', 'bp-better-messages'), '<a href="https://www.wordplus.org/mc" target="_blank">MyCRED</a>'); ?></p>
-                        <p><small><?php esc_attr_e('This notice will be hidden when MyCRED plugin is installed', 'bp-better-messages'); ?></small></p>
-                    </div>
-                <?php } else { ?>
-                    <div class="bp-better-messages-connection-check" style="margin: 20px 0;">
-                        <p><?php echo sprintf(esc_html_x('Plugin also support %s addon, so please use it carefully together with this settings as double charge can occur.', 'Settings page', 'bp-better-messages'), '<a href="https://www.wordplus.org/mcbc" target="_blank">MyCRED BP Charges</a>'); ?></p>
+                        <p><?php echo sprintf(esc_html_x('Website must to have %s plugin to be installed.', 'Settings page', 'bp-better-messages'), '<a href="https://www.wordplus.org/mc" target="_blank">MyCRED</a>'); ?></p>
+                        <p><small><?php echo esc_attr_x('This notice will be hidden when MyCRED plugin is installed', 'Settings page', 'bp-better-messages'); ?></small></p>
                     </div>
                 <?php } ?>
                 <table class="form-table">
@@ -3024,7 +4009,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                     </tr>
                                     </thead>
                                     <tbody>
-                                    <?php foreach( $roles as $slug => $role ){
+                                    <?php foreach( $wp_roles as $slug => $role ){
                                         $value = 0;
 
                                         if( isset($this->settings['myCredNewMessageCharge'][$slug])){
@@ -3050,9 +4035,10 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                             <p style="font-size: 10px;"><?php _ex( 'HTML Allowed', 'Settings page', 'bp-better-messages' ); ?></p>
                         </th>
                         <td>
-                            <input type="text" style="width: 100%" name="myCredNewMessageChargeMessage" value="<?php esc_attr_e($this->settings['myCredNewMessageChargeMessage']); ?>">
+                            <input type="text" style="width: 100%" name="myCredNewMessageChargeMessage" value="<?php esc_attr_e(wp_unslash($this->settings['myCredNewMessageChargeMessage'])); ?>">
                         </td>
                     </tr>
+
                     <tr valign="top" class="">
                         <th scope="row" valign="top">
                             <?php _ex( 'Price for new starting new conversation', 'Settings page', 'bp-better-messages' ); ?>
@@ -3069,7 +4055,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                                     </tr>
                                     </thead>
                                     <tbody>
-                                    <?php foreach( $roles as $slug => $role ){
+                                    <?php foreach( $wp_roles as $slug => $role ){
                                         $value = 0;
 
                                         if( isset($this->settings['myCredNewThreadCharge'][$slug])){
@@ -3091,22 +4077,104 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                     <tr valign="top" class="">
                         <th scope="row" valign="top" style="width: 320px;">
-                            <?php _ex( 'Message when user can`t send start new conversation', 'Settings page', 'bp-better-messages' ); ?>
+                            <?php _ex( 'Message when user can`t start new conversation', 'Settings page', 'bp-better-messages' ); ?>
                             <p style="font-size: 10px;"><?php _ex( 'HTML Allowed', 'Settings page', 'bp-better-messages' ); ?></p>
                         </th>
                         <td>
-                            <input type="text" style="width: 100%" name="myCredNewThreadChargeMessage" value="<?php esc_attr_e($this->settings['myCredNewThreadChargeMessage']); ?>">
+                            <input type="text" style="width: 100%" name="myCredNewThreadChargeMessage" value="<?php esc_attr_e(wp_unslash($this->settings['myCredNewThreadChargeMessage'])); ?>">
                         </td>
                     </tr>
+
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top">
+                            <?php _ex( 'Price for private calls', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-size: 10px;"><?php _ex( 'The charge will be applied to the caller. Users are billed per minute. First minute is charged immediately after call started.', 'Settings page', 'bp-better-messages' ); ?></p>
+                            <p style="font-size: 10px;"><?php _ex( 'Use 0 if this is free', 'Settings page', 'bp-better-messages' ); ?></p>
+                        </th>
+                        <td>
+                            <div style="position: relative">
+                                <?php $license_message = Better_Messages()->functions->license_proposal( true );
+                                if( ! empty( $license_message ) ) { ?>
+                                    <div style="box-sizing: border-box;position:absolute;background: #ffffffb8;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
+                                        <?php echo $license_message; ?>
+                                    </div>
+                                <?php } ?>
+                                <div class="bp-better-messages-roles-list">
+                                    <table style="width: 100%">
+                                        <thead>
+                                        <tr>
+                                            <th><?php _ex('Role', 'Settings page', 'bp-better-messages'); ?></th>
+                                            <th><?php _ex('Price', 'Settings page', 'bp-better-messages'); ?></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <?php foreach( $wp_roles as $slug => $role ){
+                                            $value = 0;
+
+                                            if( isset($this->settings['myCredCallPricing'][$slug])){
+                                                $value = $this->settings['myCredCallPricing'][$slug]['value'];
+                                            }
+                                            ?>
+                                            <tr>
+                                                <td><?php echo $role['name']; ?></td>
+                                                <td>
+                                                    <input name="myCredCallPricing[<?php echo $slug; ?>][value]" type="number" min="0" value="<?php esc_attr_e($value); ?>">
+                                                </td>
+                                            </tr>
+                                        <?php } ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top" style="width: 320px;">
+                            <?php _ex( 'Message when user can`t start new call', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-size: 10px;"><?php _ex( 'HTML Allowed', 'Settings page', 'bp-better-messages' ); ?></p>
+                        </th>
+                        <td>
+                            <div style="position: relative">
+                                <?php $license_message = Better_Messages()->functions->license_proposal( true );
+                                if( ! empty( $license_message ) ) { ?>
+                                    <div style="box-sizing: border-box;position:absolute;background: #ffffff;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
+                                        <?php echo $license_message; ?>
+                                    </div>
+                                <?php } ?>
+                                <input type="text" style="width: 100%" name="myCredCallPricingStartMessage" value="<?php esc_attr_e(wp_unslash($this->settings['myCredCallPricingStartMessage'])); ?>">
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top" style="width: 320px;">
+                            <?php _ex( 'Message when user has no enough point to continue call', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-size: 10px;"><?php _ex( 'HTML Allowed', 'Settings page', 'bp-better-messages' ); ?></p>
+                        </th>
+                        <td>
+                            <div style="position: relative">
+                                <?php $license_message = Better_Messages()->functions->license_proposal( true );
+                                if( ! empty( $license_message ) ) { ?>
+                                    <div style="box-sizing: border-box;position:absolute;background: #ffffff;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
+                                        <?php echo $license_message; ?>
+                                    </div>
+                                <?php } ?>
+                                <input type="text" style="width: 100%" name="myCredCallPricingEndMessage" value="<?php esc_attr_e(wp_unslash($this->settings['myCredCallPricingEndMessage'])); ?>">
+                            </div>
+                        </td>
+                    </tr>
+
                     </tbody>
                 </table>
             </div>
 
-            <div id="bm-bbpress" class="bpbm-subtab ">
-                <?php if ( ! class_exists( 'bbPress' ) ) { ?>
+
+            <div id="integrations_gamipress" class="bpbm-subtab ">
+                <?php if ( ! class_exists( 'GamiPress' ) ) { ?>
                     <div class="bp-better-messages-connection-check bpbm-error" style="margin: 20px 0;">
-                        <p><?php echo sprintf(esc_html_x('Website must to have %s plugin to be installed.', 'Settings page', 'bp-better-messages'), '<a href="https://wordpress.org/plugins/bbpress/" target="_blank">bbPress</a>'); ?></p>
-                        <p><small><?php echo esc_attr_x('This notice will be hidden when bbPress plugin is installed', 'Settings page', 'bp-better-messages'); ?></small></p>
+                        <p><?php echo sprintf(esc_html_x('Website must to have %s plugin to be installed.', 'Settings page', 'bp-better-messages'), '<a href="https://www.wordplus.org/gamipress" target="_blank">GamiPress</a>'); ?></p>
+                        <p><small><?php echo esc_attr_x('This notice will be hidden when GamiPress plugin is installed', 'Settings page', 'bp-better-messages'); ?></small></p>
                     </div>
                 <?php } ?>
                 <table class="form-table">
@@ -3114,10 +4182,197 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                     <tr valign="top" class="">
                         <th scope="row" valign="top">
-                            <?php _ex( 'Show link in bbPress author details', 'Settings page', 'bp-better-messages' ); ?>
+                            <?php _ex( 'Point Type', 'Settings page', 'bp-better-messages' ); ?>
                         </th>
                         <td>
-                            <input name="bbPressAuthorDetailsLink" type="checkbox" <?php checked( $this->settings[ 'bbPressAuthorDetailsLink' ], '1' ); ?> value="1" />
+                            <?php if( function_exists('gamipress_get_points_types') ){ ?>
+                                <?php $point_types = gamipress_get_points_types();
+                                if( count( $point_types ) === 0 ){
+                                    echo sprintf( __( 'No points types configured, visit %s to configure some points types.', 'gamipress' ), '<a href="' . admin_url( 'edit.php?post_type=points-type' ) . '" target="_blank">' . __( 'this page', 'gamipress' ) . '</a>' );
+                                } else {
+                                    ?>
+                                    <select name="GamiPressPointType">
+                                        <?php foreach( $point_types as $slug => $point_type ){ ?>
+                                            <option <?php selected( $this->settings[ 'GamiPressPointType' ], $slug ); ?> value="<?php echo esc_attr( $slug ); ?>"><?php echo $point_type['singular_name']; ?></option>
+                                        <?php } ?>
+                                    </select>
+                                    <?php
+                                }
+                            } else { ?>
+                                <div class="bp-better-messages-connection-check bpbm-error" style="margin: 0;">
+                                    <p><?php echo sprintf(esc_html_x('Website must to have %s plugin to be installed.', 'Settings page', 'bp-better-messages'), '<a href="https://www.wordplus.org/gamipress" target="_blank">GamiPress</a>'); ?></p>
+                                </div>
+                            <?php } ?>
+                        </td>
+                    </tr>
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top">
+                            <?php _ex( 'Price for new message in the conversation', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-size: 10px;"><?php _ex( 'Use 0 if this is free', 'Settings page', 'bp-better-messages' ); ?></p>
+                        </th>
+                        <td>
+                            <div class="bp-better-messages-roles-list">
+                                <table style="width: 100%">
+                                    <thead>
+                                    <tr>
+                                        <th><?php _ex('Role', 'Settings page', 'bp-better-messages'); ?></th>
+                                        <th><?php _ex('Price', 'Settings page', 'bp-better-messages'); ?></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <?php foreach( $wp_roles as $slug => $role ){
+                                        $value = 0;
+
+                                        if( isset($this->settings['GamiPressNewMessageCharge'][$slug])){
+                                            $value = $this->settings['GamiPressNewMessageCharge'][$slug]['value'];
+                                        }
+                                        ?>
+                                        <tr>
+                                            <td><?php echo $role['name']; ?></td>
+                                            <td>
+                                                <input name="GamiPressNewMessageCharge[<?php echo $slug; ?>][value]" type="number" min="0" value="<?php esc_attr_e($value); ?>">
+                                            </td>
+                                        </tr>
+                                    <?php } ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top" style="width: 320px;">
+                            <?php _ex( 'Message when user can`t send new reply', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-size: 10px;"><?php _ex( 'HTML Allowed', 'Settings page', 'bp-better-messages' ); ?></p>
+                        </th>
+                        <td>
+                            <input type="text" style="width: 100%" name="GamiPressNewMessageChargeMessage" value="<?php esc_attr_e(wp_unslash($this->settings['GamiPressNewMessageChargeMessage'])); ?>">
+                        </td>
+                    </tr>
+
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top">
+                            <?php _ex( 'Price for new starting new conversation', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-size: 10px;"><?php _ex( 'The charge will be applied additionally to the message price', 'Settings page', 'bp-better-messages' ); ?></p>
+                            <p style="font-size: 10px;"><?php _ex( 'Use 0 if this is free', 'Settings page', 'bp-better-messages' ); ?></p>
+                        </th>
+                        <td>
+                            <div class="bp-better-messages-roles-list">
+                                <table style="width: 100%">
+                                    <thead>
+                                    <tr>
+                                        <th><?php _ex('Role', 'Settings page', 'bp-better-messages'); ?></th>
+                                        <th><?php _ex('Price', 'Settings page', 'bp-better-messages'); ?></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <?php foreach( $wp_roles as $slug => $role ){
+                                        $value = 0;
+
+                                        if( isset($this->settings['GamiPressNewThreadCharge'][$slug])){
+                                            $value = $this->settings['GamiPressNewThreadCharge'][$slug]['value'];
+                                        }
+                                        ?>
+                                        <tr>
+                                            <td><?php echo $role['name']; ?></td>
+                                            <td>
+                                                <input name="GamiPressNewThreadCharge[<?php echo $slug; ?>][value]" type="number" min="0" value="<?php esc_attr_e($value); ?>">
+                                            </td>
+                                        </tr>
+                                    <?php } ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top" style="width: 320px;">
+                            <?php _ex( 'Message when user can`t start new conversation', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-size: 10px;"><?php _ex( 'HTML Allowed', 'Settings page', 'bp-better-messages' ); ?></p>
+                        </th>
+                        <td>
+                            <input type="text" style="width: 100%" name="GamiPressNewThreadChargeMessage" value="<?php esc_attr_e(wp_unslash($this->settings['GamiPressNewThreadChargeMessage'])); ?>">
+                        </td>
+                    </tr>
+
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top">
+                            <?php _ex( 'Price for private calls', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-size: 10px;"><?php _ex( 'The charge will be applied to the caller. Users are billed per minute. First minute is charged immediately after call started.', 'Settings page', 'bp-better-messages' ); ?></p>
+                            <p style="font-size: 10px;"><?php _ex( 'Use 0 if this is free', 'Settings page', 'bp-better-messages' ); ?></p>
+                        </th>
+                        <td>
+                            <div style="position: relative">
+                                <?php $license_message = Better_Messages()->functions->license_proposal( true );
+                                if( ! empty( $license_message ) ) { ?>
+                                    <div style="box-sizing: border-box;position:absolute;background: #ffffffb8;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
+                                        <?php echo $license_message; ?>
+                                    </div>
+                                <?php } ?>
+                                <div class="bp-better-messages-roles-list">
+                                    <table style="width: 100%">
+                                        <thead>
+                                        <tr>
+                                            <th><?php _ex('Role', 'Settings page', 'bp-better-messages'); ?></th>
+                                            <th><?php _ex('Price', 'Settings page', 'bp-better-messages'); ?></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <?php foreach( $wp_roles as $slug => $role ){
+                                            $value = 0;
+
+                                            if( isset($this->settings['GamiPressCallPricing'][$slug])){
+                                                $value = $this->settings['GamiPressCallPricing'][$slug]['value'];
+                                            }
+                                            ?>
+                                            <tr>
+                                                <td><?php echo $role['name']; ?></td>
+                                                <td>
+                                                    <input name="GamiPressCallPricing[<?php echo $slug; ?>][value]" type="number" min="0" value="<?php esc_attr_e($value); ?>">
+                                                </td>
+                                            </tr>
+                                        <?php } ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top" style="width: 320px;">
+                            <?php _ex( 'Message when user can`t start new call', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-size: 10px;"><?php _ex( 'HTML Allowed', 'Settings page', 'bp-better-messages' ); ?></p>
+                        </th>
+                        <td>
+                            <div style="position: relative">
+                                <?php $license_message = Better_Messages()->functions->license_proposal( true );
+                                if( ! empty( $license_message ) ) { ?>
+                                    <div style="box-sizing: border-box;position:absolute;background: #ffffff;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
+                                        <?php echo $license_message; ?>
+                                    </div>
+                                <?php } ?>
+                                <input type="text" style="width: 100%" name="GamiPressCallPricingStartMessage" value="<?php esc_attr_e(wp_unslash($this->settings['GamiPressCallPricingStartMessage'])); ?>">
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top" style="width: 320px;">
+                            <?php _ex( 'Message when user has no enough point to continue call', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-size: 10px;"><?php _ex( 'HTML Allowed', 'Settings page', 'bp-better-messages' ); ?></p>
+                        </th>
+                        <td>
+                            <div style="position: relative">
+                                <?php $license_message = Better_Messages()->functions->license_proposal( true );
+                                if( ! empty( $license_message ) ) { ?>
+                                    <div style="box-sizing: border-box;position:absolute;background: #ffffff;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
+                                        <?php echo $license_message; ?>
+                                    </div>
+                                <?php } ?>
+                                <input type="text" style="width: 100%" name="GamiPressCallPricingEndMessage" value="<?php esc_attr_e(wp_unslash($this->settings['GamiPressCallPricingEndMessage'])); ?>">
+                            </div>
                         </td>
                     </tr>
 
@@ -3125,61 +4380,16 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 </table>
             </div>
 
+
         </div>
 
-
-        <div id="sounds" class="bpbm-tab">
-            <table class="form-table">
-                <tbody>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Message notification sound volume', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'From 0 to 100 (0 to disable)', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input type="number" name="notificationSound" min="0" max="100" value="<?php echo esc_attr( $this->settings[ 'notificationSound' ] ); ?>">
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Message sent sound volume', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'From 0 to 100 (0 to disable)', 'bp-be    tter-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input type="number" name="sentSound" min="0" max="100" value="<?php echo esc_attr( $this->settings[ 'sentSound' ] ); ?>">
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Incoming call sound volume', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'From 0 to 100 (0 to disable)', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input type="number" name="callSound" min="0" max="100" value="<?php echo esc_attr( $this->settings[ 'callSound' ] ); ?>" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> >
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _e( 'Outgoing call sound volume', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _e( 'From 0 to 100 (0 to disable)', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input type="number" name="dialingSound" min="0" max="100" value="<?php echo esc_attr( $this->settings[ 'dialingSound' ] ); ?>" <?php  if( ! BP_Better_Messages()->functions->can_use_premium_code()  || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> >
-                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div id="export-import" class="bpbm-tab">
+        <div id="tools" class="bpbm-tab">
             <table class="form-table">
                 <tbody>
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 150px;">
-                        <?php _e( 'Export Settings', 'bp-better-messages' ); ?>
-                        <p style="font-weight: normal"><?php _e('Copy settings, so you can import them later to another website', 'bp-better-messages'); ?></p>
+                        <?php _ex( 'Export Settings', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-weight: normal"><?php _ex('Copy settings, so you can import them later to another website', 'Settings page', 'bp-better-messages'); ?></p>
                     </th>
                     <td>
                         <?php
@@ -3191,8 +4401,8 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 150px;">
-                        <?php _e( 'Import Settings', 'bp-better-messages' ); ?>
-                        <p style="font-weight: normal"><?php _e('Paste settings copied before', 'bp-better-messages'); ?></p>
+                        <?php _ex( 'Import Settings', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-weight: normal"><?php _ex('Paste settings copied before', 'Settings page', 'bp-better-messages'); ?></p>
                     </th>
                     <td>
                         <textarea id="bpbm-import-area" style="width: 100%;height: 200px;"></textarea>
@@ -3200,7 +4410,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
 
                         <script type="text/javascript">
 
-                            var button = jQuery('#export-import-tab');
+                            var button = jQuery('#tools-tab');
 
                             var bpbmsettingsLoaded = false;
                             function loadSettingsBase64(){
@@ -3259,8 +4469,176 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                         </script>
                     </td>
                 </tr>
+
+
+                <?php
+                $tables = Better_Messages_Rest_Api_DB_Migrate()->get_tables();
+                ?>
+                <tr valign="top" class="">
+                    <th scope="row" valign="top" style="width: 150px;">
+                        <?php _ex( 'Database', 'Settings page','bp-better-messages' ); ?>
+                    </th>
+                    <td>
+                        <table class="widefat widefat-standard " style="padding: 10px">
+                            <tbody>
+                            <tr>
+                                <th colspan="2">
+                                    <?php _ex( 'Database info', 'Settings page','bp-better-messages' ); ?>
+                                </th>
+                            </tr>
+                            <tr>
+                                <th>
+                                    <?php _ex( 'UTF8MB4 Encoding', 'Settings page','bp-better-messages' ); ?>
+                                </th>
+                                <td><?php
+                                    if( $wpdb->has_cap( 'utf8mb4' ) ){
+                                        echo '<span style="color:green">';
+                                        _ex('Supported', 'Settings page','bp-better-messages' );
+                                        echo '</span>';
+                                    } else {
+                                        echo '<span style="color:red">';
+                                        _ex('Not Supported', 'Settings page','bp-better-messages' );
+                                        echo '</span>';
+                                    }
+                                    ?></td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">
+                                    <?php _ex( 'Database tables', 'Settings page','bp-better-messages' ); ?>
+                                </th>
+                            </tr>
+                            <?php foreach( $tables as $table ){
+                                $exists = false;
+                                $collation = '';
+                                $query = $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) );
+
+                                if ( $wpdb->get_var( $query ) == $table ) {
+                                    $exists = true;
+
+                                    $table_info = $wpdb->get_row($wpdb->prepare('SHOW TABLE STATUS WHERE NAME LIKE %s;', $table));
+                                    if( $table_info && isset( $table_info->Collation ) ){
+                                        $collation = $table_info->Collation;
+                                    }
+                                }
+                                ?>
+                                <tr>
+                                    <th><?php echo $table; ?></th>
+                                    <td><?php
+                                        if( $exists ){
+                                            echo '<span style="color:green">';
+                                            _ex('Table exists', 'Settings page','bp-better-messages' );
+                                            if( $collation ){
+                                                echo ' (' . $collation . ')';
+                                            }
+                                            echo '</span>';
+                                        } else {
+                                            echo '<span style="color:red">';
+                                            _ex('Table not exists', 'Settings page','bp-better-messages' );
+                                            echo '</span>';
+                                        }
+                                        ?></td>
+                                </tr>
+                            <?php } ?>
+                            <?php
+                            $last_sync = get_option('bm_sync_user_roles_index_finish', false);
+                            $last_sync = ( $last_sync ) ? date('d-m-Y H:i:m', $last_sync) : '-';
+
+                            $next_sync = wp_next_scheduled( 'better_messages_sync_user_index_weekly' );
+                            $next_sync = ( $next_sync ) ? date('d-m-Y H:i:m', $next_sync) : '-';
+                            ?>
+                            <tr>
+                                <th>
+                                    <?php _ex( 'User Index', 'Settings page','bp-better-messages' ); ?>
+                                </th>
+                                <td>
+                                    <p><?php _ex( 'Last full synchronization', 'Settings page','bp-better-messages' ); ?>: <?php echo $last_sync; ?></p>
+                                    <p><?php _ex( 'Next full synchronization', 'Settings page','bp-better-messages' ); ?>: <?php echo $next_sync; ?></p>
+
+                                    <p><span id="bm-sync-users" class="button"><?php _ex( 'Synchronize now', 'Settings page','bp-better-messages' ); ?></span></p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    <?php _ex( 'Convert to UTF8MB4', 'Settings page','bp-better-messages' ); ?>
+                                    <p style="font-weight:normal;font-size:13px"><?php _ex( 'Convert database tables to utf8mb4. You do not need to do this if your database tables are already converted to utf8mb4.', 'Settings page','bp-better-messages' ); ?></p>
+                                </th>
+                                <td>
+                                    <span id="bm-convert-database" class="button"><?php _ex( 'Convert', 'Settings page','bp-better-messages' ); ?></span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    <?php _ex( 'Reset Database', 'Settings page','bp-better-messages' ); ?>
+                                    <p style="font-weight:normal;font-size:13px"><?php _ex( 'Complete delete database data and reinstall the tables', 'Settings page','bp-better-messages' ); ?></p>
+                                </th>
+                                <td>
+                                    <span id="bm-reset-database" class="button" style="color:#d63638;border-color:#d63638;"><?php _ex( 'Reset Database', 'Settings page','bp-better-messages' ); ?></span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
                 </tbody>
             </table>
+
+            <script type="text/javascript">
+                var resetBtn = jQuery('#bm-reset-database');
+
+                resetBtn.on('click', function(event){
+                    event.preventDefault();
+                    var confirm = prompt('Please confirm the deletion of all database messages and reinstalling tables. This action is not reversible. Please make backup before doing this. Write RESET to confirm.');
+
+                    if( confirm === 'RESET' ){
+                        jQuery.post('<?php echo admin_url('admin-ajax.php'); ?>', {
+                            'action'   : 'better_messages_admin_reset_database',
+                            'nonce'    : '<?php echo wp_create_nonce( 'bm-reset-database' ); ?>'
+                        }, function(response){
+                            alert( response )
+                        });
+                    }
+                });
+
+                var convertBtn = jQuery('#bm-convert-database');
+
+                convertBtn.on('click', function(event){
+                    event.preventDefault();
+                    var _confirm = confirm('Please confirm the action.');
+
+                    if( _confirm ){
+                        jQuery.post('<?php echo admin_url('admin-ajax.php'); ?>', {
+                            'action'   : 'better_messages_admin_convert_database',
+                            'nonce'    : '<?php echo wp_create_nonce( 'bm-convert-database' ); ?>'
+                        }, function(response){
+                            alert( response )
+                            location.reload();
+                        });
+                    }
+
+                });
+
+                var syncUserBtn = jQuery('#bm-sync-users');
+
+                syncUserBtn.on('click', function(event) {
+                    event.preventDefault();
+
+                    if( syncUserBtn.hasClass('disabled') ) return;
+
+                    var _confirm = confirm('Please confirm the action. If you have many users, this action can take few minutes to complete.');
+
+                    if (_confirm) {
+                        syncUserBtn.addClass('disabled');
+
+                        jQuery.post('<?php echo admin_url('admin-ajax.php'); ?>', {
+                            'action': 'better_messages_admin_sync_users',
+                            'nonce': '<?php echo wp_create_nonce('bm-sync-users'); ?>'
+                        }, function (response) {
+                            alert(response)
+                            location.reload();
+                        });
+                    }
+                });
+            </script>
         </div>
 
         <div id="shortcodes" class="bpbm-tab">
@@ -3268,100 +4646,122 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
                 <tbody>
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 350px;">
-                        <?php _e( 'Unread messages counter', 'bp-better-messages' ); ?>
-                        <p style="font-weight: normal"><?php _e('Show unread messages counter anywhere in your website', 'bp-better-messages'); ?></p>
-                        <p style="font-weight: normal"><?php _e('To add this shortcode to your menu item you can use <a href="https://wordpress.org/plugins/shortcode-in-menus/" target="_blank">Shortcode in Menus</a> plugin.', 'bp-better-messages'); ?></p>
+                        <?php _ex( 'Unread messages counter', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-weight: normal"><?php _ex('Show unread messages counter anywhere in your website', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('To add this shortcode to your menu item you can use <a href="https://wordpress.org/plugins/shortcode-in-menus/" target="_blank">Shortcode in Menus</a> plugin.', 'Settings page', 'bp-better-messages'); ?></p>
+
+                        <a href="https://www.better-messages.com/docs/shortcodes/better_messages_unread_counter" class="button bm-docs-btn" target="_blank">Docs <span class="dashicons dashicons-external"></span></a>
                     </th>
                     <td>
-                        <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[bp_better_messages_unread_counter hide_when_no_messages="1" preserve_space="1"]'>
+                        <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[better_messages_unread_counter hide_when_no_messages="1" preserve_space="1"]'>
                     </td>
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 350px;">
-                        <?php _e( 'My messages URL', 'bp-better-messages' ); ?>
-                        <p style="font-weight: normal"><?php _e('Return url to logged in user inbox', 'bp-better-messages'); ?></p>
+                        <?php _ex( 'My messages URL', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-weight: normal"><?php _ex('Return url to logged in user inbox', 'Settings page', 'bp-better-messages'); ?></p>
                         <p style="font-weight: normal"><?php
-                            $result = do_shortcode('[bp_better_messages_my_messages_url]');
+                            $result = do_shortcode('[better_messages_my_messages_url]');
                             if( ! empty( $result ) ) {
-                                _e('For example: ', 'bp-better-messages');
+                                _ex('For example: ', 'Settings page', 'bp-better-messages');
                                 echo '<strong>' . $result . '</strong>';
                             }
-                        ?></p>
+                            ?></p>
+
+                        <a href="https://www.better-messages.com/docs/shortcodes/better_messages_my_messages_url" class="button bm-docs-btn" target="_blank">Docs <span class="dashicons dashicons-external"></span></a>
                     </th>
                     <td>
-                        <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[bp_better_messages_my_messages_url]'>
+                        <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[better_messages_my_messages_url]'>
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 350px;">
-                        <?php _e( 'Private Message Button', 'bp-better-messages' ); ?>
-                        <p style="font-weight: normal"><?php _e('Shows private message button', 'bp-better-messages'); ?></p>
-                        <p style="font-weight: normal"><?php _e('This shortcode will try to find user_id from environment, for example author of post and display Private Message button.', 'bp-better-messages'); ?></p>
-                        <p style="font-weight: normal"><?php _e('If user_id not found it will not display anything. You can force user id with user_id="1" attribute.', 'bp-better-messages'); ?></p>
+                        <?php _ex( 'Private Message Button', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-weight: normal"><?php _ex('Shows private message button', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('This shortcode will try to find user_id from environment, for example author of post and display Private Message button.', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('You can force user id with user_id="1" attribute.', 'Settings page', 'bp-better-messages'); ?></p>
+
+                        <a href="https://www.better-messages.com/docs/shortcodes/better_messages_pm_button" class="button bm-docs-btn" target="_blank">Docs <span class="dashicons dashicons-external"></span></a>
                     </th>
                     <td>
-                        <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[bp_better_messages_pm_button text="Private Message" subject="Have a question to you" message="Lorem Ipsum is simply dummy text of the printing and typesetting industry." target="_self" class="extra-class" fast_start="0" url_only="0"]'>
+                        <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[better_messages_pm_button text="Private Message" subject="Have a question to you" message="Lorem Ipsum is simply dummy text of the printing and typesetting industry." target="_self" class="extra-class" fast_start="0" url_only="0"]'>
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 350px;">
-                        <?php _e( 'Video Call Button', 'bp-better-messages' ); ?>
-                        <p style="font-weight: normal"><?php _e('Shows video call button', 'bp-better-messages'); ?></p>
-                        <p style="font-weight: normal"><?php _e('This shortcode will try to find user_id from environment, for example author of post and display Video Call button.', 'bp-better-messages'); ?></p>
-                        <p style="font-weight: normal"><?php _e('If user_id not found it will not display anything. You can force user id with user_id="1" attribute.', 'bp-better-messages'); ?></p>
+                        <?php _ex( 'Single Conversation Display', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-weight: normal"><?php _ex('Shows single conversation at any page', 'Settings page', 'bp-better-messages'); ?></p>
+
+                        <a href="https://www.better-messages.com/docs/shortcodes/better_messages_single_conversation" class="button bm-docs-btn" target="_blank">Docs <span class="dashicons dashicons-external"></span></a>
                     </th>
                     <td>
+                        <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[better_messages_single_conversation thread_id="55"]'>
+                    </td>
+                </tr>
+
+                <tr valign="top" class="">
+                    <th scope="row" valign="top" style="width: 350px;">
+                        <?php _ex( 'Mini Chat Button', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-weight: normal"><?php _ex('Shows mini chat button (opens mini chat with user on click)', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('This button will work only if Mini Chats option is enabled', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('This shortcode will try to find user_id from environment, for example author of post and display Mini Chat button.', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('You can force user id with user_id="1" attribute.', 'Settings page', 'bp-better-messages'); ?></p>
+                        <a href="https://www.better-messages.com/docs/shortcodes/better_messages_mini_chat_button" class="button bm-docs-btn" target="_blank">Docs <span class="dashicons dashicons-external"></span></a>
+                    </th>
+                    <td style="position: relative">
                         <div style="position: relative">
-                        <?php $license_message = BP_Better_Messages()->functions->license_proposal( true );
-                        if( ! empty( $license_message ) ) { ?>
-                            <div style="box-sizing: border-box;position:absolute;background: #ffffff;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
-                                <?php echo $license_message; ?>
-                            </div>
-                        <?php } ?>
-                        <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[bp_better_messages_video_call_button text="Video Call" url_only="0" class="extra-class"]'>
+                            <?php $license_message = Better_Messages()->functions->license_proposal( true );
+                            if( ! empty( $license_message ) ) { ?>
+                                <div style="box-sizing: border-box;position:absolute;background: #ffffff;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
+                                    <?php echo $license_message; ?>
+                                </div>
+                            <?php } ?>
+                            <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[better_messages_mini_chat_button text="Private Message" class="extra-class"]'>
                         </div>
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 350px;">
-                        <?php _e( 'Audio Call Button', 'bp-better-messages' ); ?>
-                        <p style="font-weight: normal"><?php _e('Shows audio call button', 'bp-better-messages'); ?></p>
-                        <p style="font-weight: normal"><?php _e('This shortcode will try to find user_id from environment, for example author of post and display Audio Call button.', 'bp-better-messages'); ?></p>
-                        <p style="font-weight: normal"><?php _e('If user_id not found it will not display anything. You can force user id with user_id="1" attribute.', 'bp-better-messages'); ?></p>
+                        <?php _ex( 'Video Call Button', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-weight: normal"><?php _ex('Shows video call button', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('This shortcode will try to find user_id from environment, for example author of post and display Video Call button.', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('You can force user id with user_id="1" attribute.', 'Settings page', 'bp-better-messages'); ?></p>
+                        <a href="https://www.better-messages.com/docs/shortcodes/better_messages_video_call_button" class="button bm-docs-btn" target="_blank">Docs <span class="dashicons dashicons-external"></span></a>
                     </th>
-                    <td style="position: relative">
+                    <td>
                         <div style="position: relative">
-                            <?php $license_message = BP_Better_Messages()->functions->license_proposal( true );
+                            <?php $license_message = Better_Messages()->functions->license_proposal( true );
                             if( ! empty( $license_message ) ) { ?>
                                 <div style="box-sizing: border-box;position:absolute;background: #ffffff;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
                                     <?php echo $license_message; ?>
                                 </div>
                             <?php } ?>
-                            <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[bp_better_messages_audio_call_button text="Audio Call" url_only="0" class="extra-class"]'>
+                            <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[better_messages_video_call_button text="Video Call" url_only="0" class="extra-class"]'>
                         </div>
                     </td>
                 </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 350px;">
-                        <?php _e( 'Mini Chat Button', 'bp-better-messages' ); ?>
-                        <p style="font-weight: normal"><?php _e('Shows mini chat button (opens mini chat with user on click)', 'bp-better-messages'); ?></p>
-                        <p style="font-weight: normal"><?php _e('This button will work only if Mini Chats option is enabled', 'bp-better-messages'); ?></p>
-                        <p style="font-weight: normal"><?php _e('This shortcode will try to find user_id from environment, for example author of post and display Mini Chat button.', 'bp-better-messages'); ?></p>
-                        <p style="font-weight: normal"><?php _e('If user_id not found it will not display anything. You can force user id with user_id="1" attribute.', 'bp-better-messages'); ?></p>
+                        <?php _ex( 'Audio Call Button', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-weight: normal"><?php _ex('Shows audio call button', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('This shortcode will try to find user_id from environment, for example author of post and display Audio Call button.', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('You can force user id with user_id="1" attribute.', 'Settings page', 'bp-better-messages'); ?></p>
+                        <a href="https://www.better-messages.com/docs/shortcodes/better_messages_audio_call_button" class="button bm-docs-btn" target="_blank">Docs <span class="dashicons dashicons-external"></span></a>
                     </th>
+
                     <td style="position: relative">
                         <div style="position: relative">
-                            <?php $license_message = BP_Better_Messages()->functions->license_proposal( true );
+                            <?php $license_message = Better_Messages()->functions->license_proposal( true );
                             if( ! empty( $license_message ) ) { ?>
                                 <div style="box-sizing: border-box;position:absolute;background: #ffffff;width: 100%;height: 100%;text-align: center;display: flex;align-items: center;justify-content: center;">
                                     <?php echo $license_message; ?>
                                 </div>
                             <?php } ?>
-                            <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[bp_better_messages_mini_chat_button text="Private Message" class="extra-class"]'>
+                            <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[better_messages_audio_call_button text="Audio Call" url_only="0" class="extra-class"]'>
                         </div>
                     </td>
                 </tr>
@@ -3371,8 +4771,7 @@ if (isset($roles['administrator'])) unset($roles['administrator']);
         </div>
 
         <p class="submit">
-            <input type="submit" name="save" id="submit" class="button button-primary"
-                   value="<?php _e( 'Save Changes', 'bp-better-messages' ); ?>">
+            <input type="submit" name="save" id="submit" class="button button-primary" value="<?php _ex( 'Save Changes', 'Settings page', 'bp-better-messages' ); ?>">
         </p>
     </form>
 </div>

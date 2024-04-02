@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 1.0.0
  */
-class BP_Better_Messages_Group extends BP_Group_Extension
+class Better_Messages_Group extends BP_Group_Extension
 {
 
     public static function instance()
@@ -17,7 +17,7 @@ class BP_Better_Messages_Group extends BP_Group_Extension
 
         // Only run these methods if they haven't been run previously
         if ( null === $instance ) {
-            $instance = new BP_Better_Messages_Group;
+            $instance = new Better_Messages_Group;
             $instance->setup_hooks();
         }
 
@@ -32,8 +32,18 @@ class BP_Better_Messages_Group extends BP_Group_Extension
      */
     public function __construct()
     {
+        if( Better_Messages()->settings['enableGroups'] === '1' ){
+            add_action('bp_ready', array( $this, 'init_group' ), 20 );
+
+            add_filter('better_messages_thread_title', array( $this, 'group_thread_title' ), 10, 3 );
+            add_filter('better_messages_thread_image', array( $this, 'group_thread_image' ), 10, 3 );
+            add_filter('better_messages_thread_url',   array( $this, 'group_thread_url' ), 10, 3 );
+        }
+    }
+
+    public function init_group(){
         $args = array(
-            'slug'              => BP_Better_Messages()->settings['bpGroupSlug'],
+            'slug'              => Better_Messages()->settings['bpGroupSlug'],
             'name'              => __( 'Messages', 'bp-better-messages' ),
             'nav_item_position' => 105,
             'enable_nav_item'   => apply_filters( 'bp_better_messages_enable_groups_tab', true ),
@@ -42,17 +52,77 @@ class BP_Better_Messages_Group extends BP_Group_Extension
             'access'            => 'member'
         );
 
-        if( BP_Better_Messages()->settings['enableGroups'] === '1' ){
-            global $bp;
-            if( isset( $bp->groups->current_group->id ) ) {
-                $enabled = ($this->is_group_messages_enabled( $bp->groups->current_group->id ) === 'enabled' );
-                if( $enabled ){
-                    parent::init( $args );
-                }
-            } else if(  is_customize_preview() ){
+        global $bp;
+
+        if( isset( $bp->groups->current_group->id ) ) {
+            $enabled = ( $this->is_group_messages_enabled( $bp->groups->current_group->id ) === 'enabled' );
+            if( $enabled ){
                 parent::init( $args );
             }
+        } else if(  is_customize_preview() ){
+            parent::init( $args );
         }
+    }
+
+    /**
+     * @param string $title
+     * @param int $thread_id
+     * @param BM_Thread $thread
+     * @return string
+     */
+    public function group_thread_title(string $title, int $thread_id, $thread ){
+        $thread_type = Better_Messages()->functions->get_thread_type( $thread_id );
+        if( $thread_type !== 'group' ) return $title;
+
+        $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'group_id');
+        $group = new BP_Groups_Group( (int) $group_id );
+        if( $group->id > 0 ) {
+            return bp_get_group_name($group);
+        } else {
+            return $title;
+        }
+    }
+
+    /**
+     * @param string $title
+     * @param int $thread_id
+     * @param BM_Thread $thread
+     * @return string
+     */
+    public function group_thread_image($image, int $thread_id, $thread ){
+        $thread_type = Better_Messages()->functions->get_thread_type( $thread_id );
+        if( $thread_type !== 'group' ) return $image;
+
+        $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'group_id');
+
+        $avatar = bp_core_fetch_avatar( array(
+            'item_id'    => $group_id,
+            'avatar_dir' => 'group-avatars',
+            'object'     => 'group',
+            'type'       => 'thumb',
+            'html'       => false
+        ));
+
+        if( $avatar ){
+            return $avatar;
+        }
+
+        return $image;
+    }
+
+    /**
+     * @param string $title
+     * @param int $thread_id
+     * @param BM_Thread $thread
+     * @return string
+     */
+    public function group_thread_url(string $title, int $thread_id, $thread ){
+        $thread_type = Better_Messages()->functions->get_thread_type( $thread_id );
+        if( $thread_type !== 'group' ) return $title;
+
+        $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'group_id');
+        $group = new BP_Groups_Group( $group_id );
+        return bp_get_group_permalink( $group );
     }
 
     /**
@@ -62,36 +132,72 @@ class BP_Better_Messages_Group extends BP_Group_Extension
      */
     public function setup_hooks()
     {
-        if( BP_Better_Messages()->settings['enableGroups'] === '1' ) {
-        add_action( 'groups_join_group',            array( $this, 'on_groups_member_status_change'), 10, 2 );
-        add_action( 'groups_leave_group',           array( $this, 'on_groups_member_status_change'), 10, 2 );
-        add_action( 'groups_ban_member',            array( $this, 'on_groups_member_status_change'), 10, 2 );
-        add_action( 'groups_remove_member',         array( $this, 'on_groups_member_status_change'), 10, 2 );
-        add_action( 'groups_unban_member',          array( $this, 'on_groups_member_status_change'), 10, 2 );
-        add_action( 'groups_group_request_managed', array( $this, 'on_groups_member_status_change'), 10, 1 );
-        add_action( 'groups_member_after_remove',   array( $this, 'groups_member_after_remove'), 10, 1 );
+        if( Better_Messages()->settings['enableGroups'] === '1' ) {
+            add_action( 'groups_join_group',            array( $this, 'on_groups_member_status_change'), 10, 2 );
+            add_action( 'groups_leave_group',           array( $this, 'on_groups_member_status_change'), 10, 2 );
+            add_action( 'groups_ban_member',            array( $this, 'on_groups_member_status_change'), 10, 2 );
+            add_action( 'groups_remove_member',         array( $this, 'on_groups_member_status_change'), 10, 2 );
+            add_action( 'groups_unban_member',          array( $this, 'on_groups_member_status_change'), 10, 2 );
+            add_action( 'groups_group_request_managed', array( $this, 'on_groups_member_status_change'), 10, 1 );
+            add_action( 'groups_member_after_remove',   array( $this, 'groups_member_after_remove'), 10, 1 );
 
-        add_action( 'bp_invitations_accepted_invite', array( $this, 'bp_invitations_accepted_invite'), 10, 1 );
+            add_action( 'groups_member_after_save',      array( $this, 'on_group_member_change' ) );
+            add_action( 'groups_member_after_remove',    array( $this, 'on_group_member_change' ) );
+            add_action( 'bp_groups_member_after_delete', array( $this, 'group_member_deleted' ), 999, 2 );
 
-        add_action( 'groups_delete_group',  array( $this, 'on_delete_group'), 10, 1 );
+            add_action( 'bp_invitations_accepted_invite',    array( $this, 'bp_invitations_accepted_invite'), 10, 1 );
 
-        add_action( 'bp_rest_group_members_create_item', array( $this, 'on_groups_member_rest_update'), 10, 5 );
-        add_action( 'bp_rest_group_members_update_item', array( $this, 'on_groups_member_rest_update'), 10, 5 );
-        add_action( 'bp_rest_group_members_delete_item', array( $this, 'on_groups_member_rest_update'), 10, 5 );
+            add_action( 'groups_delete_group',               array( $this, 'on_delete_group'), 10, 1 );
 
-            add_action('bp_after_group_settings_admin', array($this, 'layout_group_setting'), 10);
+            add_action( 'bp_rest_group_members_create_item', array( $this, 'on_groups_member_rest_update'), 10, 5 );
+            add_action( 'bp_rest_group_members_update_item', array( $this, 'on_groups_member_rest_update'), 10, 5 );
+            add_action( 'bp_rest_group_members_delete_item', array( $this, 'on_groups_member_rest_update'), 10, 5 );
+
+            add_filter( 'better_messages_rest_thread_item', array( $this, 'rest_thread_item'), 10, 3 );
+
+            add_action('bp_after_group_settings_admin',         array($this, 'layout_group_setting'), 10);
             add_action('bp_after_group_settings_creation_step', array($this, 'layout_group_setting'), 10);
-            add_action( 'groups_settings_updated',           array( $this, 'group_setting_update'), 10 );
-            add_action( 'groups_create_group_step_complete', array( $this, 'group_setting_create'), 10 );
+            add_action( 'groups_settings_updated',              array( $this, 'group_setting_update'), 10 );
+            add_action( 'groups_create_group_step_complete',    array( $this, 'group_setting_create'), 10 );
+            add_filter( 'better_messages_has_access_to_group_chat', array( $this, 'has_access_to_group_chat' ), 10, 3 );
 
-            if( BP_Better_Messages()->settings['enableGroupsFiles'] === '0' ) {
+            if( Better_Messages()->settings['enableGroupsFiles'] === '0' ) {
                 add_action('bp_better_messages_user_can_upload_files', array($this, 'disable_upload_files'), 10, 3);
             }
         }
     }
 
+    public function on_group_member_change($group_member){
+        $group_id  = $group_member->group_id;
+        $thread_id = $this->get_group_thread_id( $group_id );
+        $this->sync_thread_members( $thread_id );
+    }
+
+    public function group_member_deleted( $user_id, $group_id ){
+        $thread_id = $this->get_group_thread_id( $group_id );
+        $this->sync_thread_members( $thread_id );
+    }
+
+    public function has_access_to_group_chat( $has_access, $thread_id, $user_id ){
+        $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'group_id');
+        if ( !! $group_id ) {
+            return BP_Groups_Member::check_is_member( $user_id, $group_id );
+        }
+
+        return $has_access;
+    }
+
+
+    public function rest_thread_item( $thread_item, $thread_id, $thread_type ){
+        if( $thread_type !== 'group'){
+            return $thread_item;
+        }
+
+        return $thread_item;
+    }
+
     public function disable_upload_files( $can_upload, $user_id, $thread_id ){
-        if( BP_Better_Messages()->functions->get_thread_type( $thread_id ) === 'group' ) {
+        if( Better_Messages()->functions->get_thread_type( $thread_id ) === 'group' ) {
             return false;
         }
 
@@ -111,20 +217,20 @@ class BP_Better_Messages_Group extends BP_Group_Extension
         global $wpdb;
 
         $thread_id = (int) $wpdb->get_var( $wpdb->prepare( "
-        SELECT bpbm_threads_id 
-        FROM `" . bpbm_get_table('threadsmeta') . "` 
+        SELECT bm_thread_id 
+        FROM `" . bm_get_table('threadsmeta') . "` 
         WHERE `meta_key` = 'group_id' 
         AND   `meta_value` = %s
         ", $group_id ) );
 
         if( !! $thread_id ){
-            BP_Better_Messages()->functions->delete_thread_meta( $thread_id, 'group_id' );
-            BP_Better_Messages()->functions->delete_thread_meta( $thread_id, 'group_thread' );
+            Better_Messages()->functions->delete_thread_meta( $thread_id, 'group_id' );
+            Better_Messages()->functions->delete_thread_meta( $thread_id, 'group_thread' );
         }
     }
 
     public function is_group_messages_enabled( $group_id = false ){
-        if( BP_Better_Messages()->settings['enableGroups'] !== '1' ){
+        if( Better_Messages()->settings['enableGroups'] !== '1' ){
             return 'disabled';
         }
 
@@ -200,42 +306,40 @@ class BP_Better_Messages_Group extends BP_Group_Extension
         global $wpdb;
 
         $thread_id = (int) $wpdb->get_var( $wpdb->prepare( "
-        SELECT bpbm_threads_id 
-        FROM `" . bpbm_get_table('threadsmeta') . "` 
+        SELECT bm_thread_id 
+        FROM `" . bm_get_table('threadsmeta') . "` 
         WHERE `meta_key` = 'group_id' 
         AND   `meta_value` = %s
         ", $group_id ) );
 
-        $recipients_count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*)  FROM `" . bpbm_get_table('recipients') . "` WHERE `thread_id` = %d", $thread_id));
+        $thread_exist = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*)  FROM `" . bm_get_table('threads') . "` WHERE `id` = %d", $thread_id));
 
-        if( $recipients_count === 0 ){
+        if( $thread_exist === 0 ){
             $thread_id = false;
         }
 
         if( ! $thread_id ) {
             $wpdb->query( $wpdb->prepare( "
             DELETE  
-            FROM `" . bpbm_get_table('threadsmeta') . "` 
+            FROM `" . bm_get_table('threadsmeta') . "` 
             WHERE `meta_key` = 'group_id' 
             AND   `meta_value` = %s
             ", $group_id ) );
 
-            $last_thread = intval($wpdb->get_var("SELECT MAX(thread_id) FROM `" . bpbm_get_table('messages') . "`;"));
-            $thread_id = $last_thread + 1;
             $group = new BP_Groups_Group( $group_id );
 
             $wpdb->insert(
-                bpbm_get_table('messages'),
+                bm_get_table('threads'),
                 array(
-                    'sender_id' => 0,
-                    'thread_id' => $thread_id,
                     'subject' => $group->name,
-                    'message' => '<!-- BBPM START THREAD -->'
+                    'type'    => 'group'
                 )
             );
 
-            BP_Better_Messages()->functions->update_thread_meta( $thread_id, 'group_thread', true );
-            BP_Better_Messages()->functions->update_thread_meta( $thread_id, 'group_id', $group_id );
+            $thread_id = $wpdb->insert_id;
+
+            Better_Messages()->functions->update_thread_meta( $thread_id, 'group_thread', true );
+            Better_Messages()->functions->update_thread_meta( $thread_id, 'group_id', $group_id );
 
             $this->sync_thread_members( $thread_id );
         }
@@ -244,9 +348,9 @@ class BP_Better_Messages_Group extends BP_Group_Extension
     }
 
     public function sync_thread_members( $thread_id ){
-        wp_cache_delete( 'thread_recipients_' . $thread_id, 'bp_messages' );
-        wp_cache_delete( 'bm_thread_recipients_' . $thread_id, 'bp_messages' );
-        $group_id = BP_Better_Messages()->functions->get_thread_meta( $thread_id, 'group_id' );
+        wp_cache_delete( 'thread_recipients_' . $thread_id, 'bm_messages' );
+        wp_cache_delete( 'bm_thread_recipients_' . $thread_id, 'bm_messages' );
+        $group_id = Better_Messages()->functions->get_thread_meta( $thread_id, 'group_id' );
         $group    = new BP_Groups_Group( $group_id );
 
         if( ! $group ) {
@@ -256,11 +360,13 @@ class BP_Better_Messages_Group extends BP_Group_Extension
         global $wpdb;
         $members   = BP_Groups_Member::get_group_member_ids( $group_id );
         $array     = [];
+        $user_ids  = [];
+        $removed_ids = [];
 
         /**
          * All users ids in thread
          */
-        $recipients = BP_Messages_Thread::get_recipients_for_thread( $thread_id );
+        $recipients = Better_Messages()->functions->get_recipients( $thread_id );
 
         foreach( $members as $index => $member ){
             if( isset( $recipients[$member] ) ){
@@ -268,59 +374,68 @@ class BP_Better_Messages_Group extends BP_Group_Extension
                 continue;
             }
 
+            $user_ids[] = $member;
+
             $array[] = [
                 $member,
                 $thread_id,
                 0,
                 0,
-                0,
             ];
         }
 
+        $changes = false;
+
         if( count($array) > 0 ) {
-            $sql = "INSERT INTO " . bpbm_get_table('recipients') . "
-            (user_id, thread_id, unread_count, sender_only, is_deleted)
+            $sql = "INSERT IGNORE INTO " . bm_get_table('recipients') . "
+            (user_id, thread_id, unread_count, is_deleted)
             VALUES ";
 
             $values = [];
 
             foreach ($array as $item) {
-                $values[] = $wpdb->prepare( "(%d, %d, %d, %d, %d)", $item );
+                $values[] = $wpdb->prepare( "(%d, %d, %d, %d)", $item );
             }
 
             $sql .= implode( ',', $values );
 
             $wpdb->query( $sql );
+            $changes = true;
         }
 
         if( count($recipients) > 0 ) {
             foreach ($recipients as $user_id => $recipient) {
-                global $wpdb;
-                $wpdb->delete( bpbm_get_table('recipients'), [
+                $wpdb->delete( bm_get_table('recipients'), [
                     'thread_id' => $thread_id,
                     'user_id'   => $user_id
                 ], ['%d','%d'] );
+
+                $removed_ids[] = $user_id;
             }
+
+            $changes = true;
         }
 
-        BP_Better_Messages()->hooks->clean_thread_cache( $thread_id );
+        Better_Messages()->hooks->clean_thread_cache( $thread_id );
+
+        if( $changes ){
+            do_action( 'better_messages_thread_updated', $thread_id );
+            do_action( 'better_messages_info_changed', $thread_id );
+            do_action( 'better_messages_participants_added', $thread_id, $user_ids );
+            do_action( 'better_messages_participants_removed', $thread_id, $removed_ids );
+        }
 
         return true;
     }
 
     function display( $group_id = NULL ) {
-        $compatibilityMode = BP_Better_Messages()->settings['compatibilityMode'] === '1';
-        if( $compatibilityMode ) {
-            echo do_shortcode('[bp_better_messages_group group_id="' . $group_id . '"]');
-        } else {
-            echo '[bp_better_messages_group group_id="' . $group_id . '"]';
-        }
+        echo Better_Messages()->functions->get_group_page( $group_id );
     }
 }
 
-bp_register_group_extension( 'BP_Better_Messages_Group' );
+bp_register_group_extension( 'Better_Messages_Group' );
 
-function BP_Better_Messages_Group()
+function Better_Messages_Group()
 {
-    return BP_Better_Messages_Group::instance();
+    return Better_Messages_Group::instance();
 }

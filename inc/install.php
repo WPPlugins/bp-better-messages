@@ -48,58 +48,12 @@ function bp_install_email_templates()
     }
 }
 
-add_action( 'bp_better_messages_activation', 'bpbp_install_tables' );
-function bpbp_install_tables(){
-    require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
-    $sql             = array();
-    $charset_collate = $GLOBALS['wpdb']->get_charset_collate();
+add_action( 'bp_better_messages_activation', 'bm_install_tables' );
+function bm_install_tables(){
+    require_once("api/db-migrate.php");
 
-    $sql[] = "CREATE TABLE " . bpbm_get_table('messages') . " (
-				id bigint(20) NOT NULL AUTO_INCREMENT PRIMARY KEY,
-				thread_id bigint(20) NOT NULL,
-				sender_id bigint(20) NOT NULL,
-				subject varchar(200) NOT NULL,
-				message longtext NOT NULL,
-				date_sent datetime NOT NULL,
-				KEY sender_id (sender_id),
-				KEY thread_id (thread_id)
-			) {$charset_collate};";
-
-    $sql[] = "CREATE TABLE " . bpbm_get_table('recipients') . " (
-				id bigint(20) NOT NULL AUTO_INCREMENT PRIMARY KEY,
-				user_id bigint(20) NOT NULL,
-				thread_id bigint(20) NOT NULL,
-				unread_count int(10) NOT NULL DEFAULT '0',
-				sender_only tinyint(1) NOT NULL DEFAULT '0',
-				is_deleted tinyint(1) NOT NULL DEFAULT '0',
-				KEY user_id (user_id),
-				KEY thread_id (thread_id),
-				KEY is_deleted (is_deleted),
-				KEY sender_only (sender_only),
-				KEY unread_count (unread_count)
-			) {$charset_collate};";
-
-    $sql[] = "CREATE TABLE " . bpbm_get_table('meta') . " (
-				id bigint(20) NOT NULL AUTO_INCREMENT PRIMARY KEY,
-				message_id bigint(20) NOT NULL,
-				meta_key varchar(255) DEFAULT NULL,
-				meta_value longtext DEFAULT NULL,
-				KEY message_id (message_id),
-				KEY meta_key (meta_key(191))
-			) {$charset_collate};";
-
-
-    $sql[] = "CREATE TABLE " . bpbm_get_table('threadsmeta') . " (
-      `meta_id` bigint(20) NOT NULL AUTO_INCREMENT,
-      `bpbm_threads_id` bigint(20) NOT NULL,
-      `meta_key` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-      `meta_value` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-      PRIMARY KEY (`meta_id`),
-      KEY `meta_key` (`meta_key`(191)),
-      KEY `thread_id` (`bpbm_threads_id`) USING BTREE
-    ) {$charset_collate};";
-
-    dbDelta( $sql );
+    Better_Messages_Rest_Api_DB_Migrate::instance()->install_tables();
+    Better_Messages_Rest_Api_DB_Migrate::instance()->migrations();
 }
 
 add_action( 'bp_better_messages_deactivation', 'bp_better_messages_unschedule_cron' );
@@ -113,6 +67,11 @@ function bp_better_messages_unschedule_cron()
 
 function bp_better_messages_activation()
 {
+    require_once trailingslashit( dirname(__FILE__) ) . 'api/db-migrate.php';
+    require_once trailingslashit( dirname(__FILE__) ) . 'users.php';
+    Better_Messages_Rest_Api_DB_Migrate()->install_tables();
+    Better_Messages_Rest_Api_DB_Migrate()->migrations();
+
     do_action( 'bp_better_messages_activation' );
 }
 

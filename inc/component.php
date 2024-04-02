@@ -7,8 +7,10 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 1.0.0
  */
-class BP_Better_Messages_Component extends BP_Component
+class Better_Messages_Component extends BP_Component
 {
+
+    public $was_redirected;
 
     public static function instance()
     {
@@ -18,7 +20,7 @@ class BP_Better_Messages_Component extends BP_Component
 
         // Only run these methods if they haven't been run previously
         if ( null === $instance ) {
-            $instance = new BP_Better_Messages_Component;
+            $instance = new Better_Messages_Component;
         }
 
         // Always return the instance
@@ -52,7 +54,10 @@ class BP_Better_Messages_Component extends BP_Component
      */
     public function setup_hooks()
     {
-        add_action( 'init', array( $this, 'remove_standard_tab' ) );
+        add_action( 'bp_ready', array( $this, 'remove_standard_tab' ) );
+
+        add_filter('bp_get_canonical_url', array( $this, 'override_canonical_url' ), 20, 2 );
+        add_filter('bp_nouveau_get_nav_link', array( $this, 'override_message_tab_url'), 20, 3 );
     }
 
 
@@ -62,13 +67,26 @@ class BP_Better_Messages_Component extends BP_Component
         $bp->members->nav->delete_nav( 'messages' );
     }
 
-    /**
-     * Include component files.
-     *
-     * @since 1.0.0
-     */
-    public function includes( $includes = array() )
+    public function override_message_tab_url($link, $nav_item, $displayed_nav)
     {
+        if( isset($nav_item['component_id']) && $nav_item['component_id'] === 'bp_better_messages_tab' ){
+            return Better_Messages()->functions->get_link( bp_displayed_user_id() );
+        }
+
+        return $link;
+    }
+
+    public function override_canonical_url( $canonical_url, $args )
+    {
+        if( Better_Messages()->settings['chatPage'] !== '0' ) return $canonical_url;
+
+        $requested_url  = bp_get_requested_url();
+        $slug = Better_Messages()->settings['bpProfileSlug'];
+        if( basename( $requested_url ) === $slug ){
+            return $requested_url;
+        }
+
+        return $canonical_url;
     }
 
     /**
@@ -78,7 +96,7 @@ class BP_Better_Messages_Component extends BP_Component
      */
     public function setup_globals( $args = array() )
     {
-        $slug = BP_Better_Messages()->settings['bpProfileSlug'];
+        $slug = Better_Messages()->settings['bpProfileSlug'];
 
         // All globals for component.
         $args = array(
@@ -103,7 +121,7 @@ class BP_Better_Messages_Component extends BP_Component
         // Menus for logged in user
         if ( ! is_user_logged_in() ) return;
 
-        $messages_total = BP_Messages_Thread::get_total_threads_for_user( get_current_user_id(), 'inbox', 'unread' );
+        $messages_total = Better_Messages()->functions->get_total_threads_for_user( Better_Messages()->functions->get_current_user_id(), 'unread' );
         $class = ( 0 === $messages_total ) ? 'no-count' : '';
 
         $title = sprintf( _x( 'Messages <span class="%s bp-better-messages-unread count">%s</span>', 'Messages list sub nav', 'bp-better-messages' ), esc_attr( $class ), bp_core_number_format( $messages_total ) );
@@ -112,21 +130,18 @@ class BP_Better_Messages_Component extends BP_Component
             'parent' => buddypress()->my_account_menu_id,
             'id'     => 'bp-messages-' . $this->id,
             'title'  => $title,
-            'href'   => BP_Better_Messages()->functions->get_link( get_current_user_id() )
+            'href'   => Better_Messages()->functions->get_link( Better_Messages()->functions->get_current_user_id() )
         );
 
         $wp_admin_nav[] = array(
             'parent' => 'bp-messages-' . $this->id,
             'id'     => 'bp-messages-' . $this->id . '-threads',
-            'title'  => __( 'Threads', 'bp-better-messages' ),
-            'href'   => BP_Better_Messages()->functions->get_link( get_current_user_id() )
+            'title'  => __( 'Conversations', 'bp-better-messages' ),
+            'href'   => Better_Messages()->functions->get_link( Better_Messages()->functions->get_current_user_id() )
         );
 
-
-        if( BP_Better_Messages()->settings['disableFavoriteMessages'] === '0' ) {
-            $href = add_query_arg([
-                'starred' => ''
-            ], BP_Better_Messages()->functions->get_link(get_current_user_id()));
+        if( Better_Messages()->settings['disableFavoriteMessages'] === '0' ) {
+            $href = Better_Messages()->functions->add_hash_arg('favorited', [], Better_Messages()->functions->get_link( Better_Messages()->functions->get_current_user_id() ));
 
             $wp_admin_nav[] = array(
                 'parent' => 'bp-messages-' . $this->id,
@@ -136,15 +151,13 @@ class BP_Better_Messages_Component extends BP_Component
             );
         }
 
-        if( BP_Better_Messages()->settings['disableNewThread'] === '0' || current_user_can('manage_options') ) {
-            $href = add_query_arg([
-                'new-message' => ''
-            ], BP_Better_Messages()->functions->get_link(get_current_user_id()));
+        if( Better_Messages()->settings['disableNewThread'] === '0' || current_user_can('manage_options') ) {
+            $href = Better_Messages()->functions->add_hash_arg('new-conversation', [], Better_Messages()->functions->get_link( Better_Messages()->functions->get_current_user_id() ));
 
             $wp_admin_nav[] = array(
                 'parent' => 'bp-messages-' . $this->id,
                 'id' => 'bp-messages-' . $this->id . '-new-message',
-                'title' => __('New Thread', 'bp-better-messages'),
+                'title' => __('New Conversation', 'bp-better-messages'),
                 'href' => $href
             );
         }
@@ -159,17 +172,17 @@ class BP_Better_Messages_Component extends BP_Component
      */
     public function setup_nav( $main_nav = array(), $sub_nav = array() )
     {
-        if ( ! bp_is_active( 'messages' ) ) return false;
+        if ( ! bm_bp_is_active( 'messages' ) ) return false;
 
         if( bp_is_my_profile() ) {
-            $messages_total = BP_Messages_Thread::get_total_threads_for_user(get_current_user_id(), 'inbox', 'unread');
+            $messages_total = Better_Messages()->functions->get_total_threads_for_user(Better_Messages()->functions->get_current_user_id(), 'unread');
             $class = (0 === $messages_total || $messages_total == false) ? 'no-count' : 'count';
             $nave = sprintf(_x('Messages <span class="%s">%s</span>', 'Messages list sub nav', 'bp-better-messages'), esc_attr($class), bp_core_number_format($messages_total));
         } else {
             $nave = _x('Messages', 'Messages list sub nav', 'bp-better-messages');
         }
 
-        $slug = BP_Better_Messages()->settings['bpProfileSlug'];
+        $slug = Better_Messages()->settings['bpProfileSlug'];
 
         $main_nav = array(
             'name'                    => $nave,
@@ -179,7 +192,7 @@ class BP_Better_Messages_Component extends BP_Component
             'user_has_access'         => bp_is_my_profile(),
             'default_subnav_slug'     => $slug,
             'item_css_id'             => $this->id,
-            'show_for_displayed_user' => bp_core_can_edit_settings()
+            'show_for_displayed_user' => false
         );
 
         parent::setup_nav( $main_nav, $sub_nav );
@@ -208,12 +221,10 @@ class BP_Better_Messages_Component extends BP_Component
      */
     public function content()
     {
-        $compatibilityMode = BP_Better_Messages()->settings['compatibilityMode'] === '1';
-
-        if( $compatibilityMode ) {
-            echo do_shortcode('[bp_better_messages]');
+        if( function_exists('bp_is_user') && bp_is_user() ) {
+            echo Better_Messages()->functions->get_page();
         } else {
-            echo '[bp_better_messages]';
+            echo Better_Messages()->functions->get_page( true );
         }
     }
 
@@ -231,7 +242,14 @@ class BP_Better_Messages_Component extends BP_Component
     }
 }
 
-function BP_Better_Messages_Tab()
+function Better_Messages_Tab()
 {
-    return BP_Better_Messages_Component::instance();
+    return Better_Messages_Component::instance();
+}
+
+if( ! function_exists('BP_Better_Messages_Tab') ) {
+    function BP_Better_Messages_Tab()
+    {
+        return Better_Messages_Tab();
+    }
 }

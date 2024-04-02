@@ -1,6 +1,15 @@
 <?php
 global $wpdb;
 
+
+if( ! function_exists('bp_esc_sql_order') ) {
+    function bp_esc_sql_order($order = '')
+    {
+        $order = strtoupper(trim($order));
+        return 'DESC' === $order ? 'DESC' : 'ASC';
+    }
+}
+
 if( ! function_exists('bp_core_get_username') ){
     function bp_core_get_username( $user_id = 0, $user_nicename = false, $user_login = false ) {
         $username = get_the_author_meta( 'nicename', $user_id );
@@ -219,9 +228,10 @@ if( ! function_exists('bp_core_get_user_displayname') ) {
 
 if( ! function_exists('bp_loggedin_user_id') ) {
     function bp_loggedin_user_id() {
-        return get_current_user_id();
+        return Better_Messages()->functions->get_current_user_id();
     }
 }
+
 if( ! function_exists('bp_displayed_user_id') ) {
     function bp_displayed_user_id() {
         global $authordata;
@@ -243,251 +253,13 @@ function bp_messages_is_message_starred( $mid = 0, $user_id = 0 ) {
         return false;
     }
 
-    $starred = array_flip( (array) bp_messages_get_meta( $mid, 'starred_by_user', false ) );
+    $starred = array_flip( (array) Better_Messages()->functions->get_message_meta( $mid, 'starred_by_user', false ) );
 
     if ( isset( $starred[$user_id] ) ) {
         return true;
     } else {
         return false;
     }
-}
-}
-
-
-if( ! function_exists('messages_mark_thread_read') ) {
-function messages_mark_thread_read( $thread_id ) {
-    return BP_Messages_Thread::mark_as_read( $thread_id );
-}
-}
-
-
-if( ! function_exists('bp_messages_delete_meta') ) {
-function bp_messages_delete_meta( $message_id, $meta_key = false, $meta_value = false, $delete_all = false ) {
-    // Legacy - if no meta_key is passed, delete all for the item.
-    if ( empty( $meta_key ) ) {
-        global $wpdb;
-
-        $keys = $wpdb->get_col( $wpdb->prepare( "SELECT meta_key FROM " . bpbm_get_table('meta') . " WHERE message_id = %d", $message_id ) );
-
-        // With no meta_key, ignore $delete_all.
-        $delete_all = false;
-    } else {
-        $keys = array( $meta_key );
-    }
-
-    $retval = false;
-
-    // No keys, so stop now!
-    if ( empty( $keys ) ) {
-        return $retval;
-    }
-
-    add_filter( 'query', 'bp_filter_metaid_column_name' );
-
-    foreach ( $keys as $key ) {
-        $retval = delete_metadata( 'message', $message_id, $key, $meta_value, $delete_all );
-    }
-
-    remove_filter( 'query', 'bp_filter_metaid_column_name' );
-
-    return $retval;
-}
-}
-
-if( ! function_exists('bp_messages_get_meta') ) {
-    function bp_messages_get_meta( $message_id, $meta_key = '', $single = true ) {
-        add_filter( 'query', 'bp_filter_metaid_column_name' );
-        $retval = get_metadata( 'message', $message_id, $meta_key, $single );
-        remove_filter( 'query', 'bp_filter_metaid_column_name' );
-
-        return $retval;
-    }
-}
-
-if( ! function_exists('bp_messages_update_meta') ) {
-function bp_messages_update_meta( $message_id, $meta_key, $meta_value, $prev_value = '' ) {
-    add_filter( 'query', 'bp_filter_metaid_column_name' );
-    $retval = update_metadata( 'message', $message_id, $meta_key, $meta_value, $prev_value );
-    remove_filter( 'query', 'bp_filter_metaid_column_name' );
-
-    return $retval;
-}
-}
-
-
-if( ! function_exists('bp_messages_add_meta') ) {
-function bp_messages_add_meta( $message_id, $meta_key, $meta_value, $unique = false ) {
-    add_filter( 'query', 'bp_filter_metaid_column_name' );
-    $retval = add_metadata( 'message', $message_id, $meta_key, $meta_value, $unique );
-    remove_filter( 'query', 'bp_filter_metaid_column_name' );
-
-    return $retval;
-}
-}
-
-
-if( ! function_exists('messages_new_message') ) {
-function messages_new_message( $args = '' ) {
-
-    // Parse the default arguments.
-    $r = bp_parse_args( $args, array(
-        'sender_id'  => bp_loggedin_user_id(),
-        'thread_id'  => false,   // False for a new message, thread id for a reply to a thread.
-        'recipients' => array(), // Can be an array of usernames, user_ids or mixed.
-        'subject'    => false,
-        'content'    => false,
-        'date_sent'  => bp_core_current_time(),
-        'error_type' => 'bool'
-    ), 'messages_new_message' );
-
-    // Bail if no sender or no content.
-    if ( empty( $r['sender_id'] ) || empty( $r['content'] ) ) {
-        if ( 'wp_error' === $r['error_type'] ) {
-            if ( empty( $r['sender_id'] ) ) {
-                $error_code = 'messages_empty_sender';
-                $feedback   = __( 'Your message was not sent. Please use a valid sender.', 'bp-better-messages' );
-            } else {
-                $error_code = 'messages_empty_content';
-                $feedback   = __( 'Your message was not sent. Please enter some content.', 'bp-better-messages' );
-            }
-
-            return new WP_Error( $error_code, $feedback );
-
-        } else {
-            return false;
-        }
-    }
-
-    // Create a new message object.
-    $message            = new BP_Messages_Message;
-    $message->thread_id = $r['thread_id'];
-    $message->sender_id = $r['sender_id'];
-    $message->subject   = $r['subject'];
-    $message->message   = $r['content'];
-    $message->date_sent = $r['date_sent'];
-
-    // If we have a thread ID...
-    if ( ! empty( $r['thread_id'] ) ) {
-
-        // ...use the existing recipients
-        $thread              = new BP_Messages_Thread( $r['thread_id'] );
-        $message->recipients = $thread->get_recipients();
-
-        // Strip the sender from the recipient list, and unset them if they are
-        // not alone. If they are alone, let them talk to themselves.
-        if ( isset( $message->recipients[ $r['sender_id'] ] ) && ( count( $message->recipients ) > 1 ) ) {
-            unset( $message->recipients[ $r['sender_id'] ] );
-        }
-
-        // Set a default reply subject if none was sent.
-        if ( empty( $message->subject ) ) {
-            $message->subject = sprintf( __( 'Re: %s', 'bp-better-messages' ), $thread->messages[0]->subject );
-        }
-
-        // ...otherwise use the recipients passed
-    } else {
-
-        // Bail if no recipients.
-        if ( empty( $r['recipients'] ) ) {
-            if ( 'wp_error' === $r['error_type'] ) {
-                return new WP_Error( 'message_empty_recipients', __( 'Message could not be sent. Please enter a recipient.', 'bp-better-messages' ) );
-            } else {
-                return false;
-            }
-        }
-
-        // Set a default subject if none exists.
-        if ( empty( $message->subject ) ) {
-            $message->subject = __( 'No Subject', 'bp-better-messages' );
-        }
-
-        // Setup the recipients array.
-        $recipient_ids = array();
-
-        // Invalid recipients are added to an array, for future enhancements.
-        $invalid_recipients = array();
-
-        // Loop the recipients and convert all usernames to user_ids where needed.
-        foreach ( (array) $r['recipients'] as $recipient ) {
-
-            // Trim spaces and skip if empty.
-            $recipient = trim( $recipient );
-            if ( empty( $recipient ) ) {
-                continue;
-            }
-
-            // Check user_login / nicename columns first
-            // @see http://buddypress.trac.wordpress.org/ticket/5151.
-            if ( bp_is_username_compatibility_mode() ) {
-                $recipient_id = bp_core_get_userid( urldecode( $recipient ) );
-            } else {
-                $recipient_id = bp_core_get_userid_from_nicename( $recipient );
-            }
-
-            // Check against user ID column if no match and if passed recipient is numeric.
-            if ( empty( $recipient_id ) && is_numeric( $recipient ) ) {
-                if ( bp_core_get_core_userdata( (int) $recipient ) ) {
-                    $recipient_id = (int) $recipient;
-                }
-            }
-
-            // Decide which group to add this recipient to.
-            if ( empty( $recipient_id ) ) {
-                $invalid_recipients[] = $recipient;
-            } else {
-                $recipient_ids[] = (int) $recipient_id;
-            }
-        }
-
-        // Strip the sender from the recipient list, and unset them if they are
-        // not alone. If they are alone, let them talk to themselves.
-        $self_send = array_search( $r['sender_id'], $recipient_ids );
-        if ( ! empty( $self_send ) && ( count( $recipient_ids ) > 1 ) ) {
-            unset( $recipient_ids[ $self_send ] );
-        }
-
-        // Remove duplicates & bail if no recipients.
-        $recipient_ids = array_unique( $recipient_ids );
-        if ( empty( $recipient_ids ) ) {
-            if ( 'wp_error' === $r['error_type'] ) {
-                return new WP_Error( 'message_invalid_recipients', __( 'Message could not be sent because you have entered an invalid username. Please try again.', 'bp-better-messages' ) );
-            } else {
-                return false;
-            }
-        }
-
-        // Format this to match existing recipients.
-        foreach ( (array) $recipient_ids as $i => $recipient_id ) {
-            $message->recipients[ $i ]          = new stdClass;
-            $message->recipients[ $i ]->user_id = $recipient_id;
-        }
-    }
-
-    // Bail if message failed to send.
-    $send = $message->send();
-    if ( false === is_int( $send ) ) {
-        if ( 'wp_error' === $r['error_type'] ) {
-            if ( is_wp_error( $send ) ) {
-                return $send;
-            } else {
-                return new WP_Error( 'message_generic_error', __( 'Message was not sent. Please try again.', 'bp-better-messages' ) );
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Fires after a message has been successfully sent.
-     *
-     * @since 1.1.0
-     *
-     * @param BP_Messages_Message $message Message object. Passed by reference.
-     */
-    do_action_ref_array( 'messages_message_sent', array( &$message ) );
-
-    // Return the thread ID.
-    return $message->thread_id;
 }
 }
 
@@ -557,21 +329,6 @@ function bp_core_current_time( $gmt = true, $type = 'mysql' ) {
 }
 }
 
-
-
-if( ! function_exists('bp_messages_update_meta_cache') ) {
-    function bp_messages_update_meta_cache($message_ids = false)
-    {
-        bp_update_meta_cache(array(
-            'object_ids' => $message_ids,
-            'object_type' => 'messages',
-            'cache_group' => 'message_meta',
-            'object_column' => 'message_id',
-            'meta_table' => bpbm_get_table('meta'),
-            'cache_key_prefix' => 'bp_messages_meta'
-        ));
-    }
-}
 
 if( ! function_exists('bp_update_meta_cache') ) {
 function bp_update_meta_cache( $args = array() ) {
@@ -728,16 +485,16 @@ function bp_core_get_suggestions( $args ) {
     return apply_filters( 'bp_core_get_suggestions', $retval, $args );
 }
 }
+
 if( ! function_exists('is_buddypress') ) {
     function is_buddypress() {
         return false;
     }
 }
 
-if( ! function_exists('bp_is_active') ) {
-    function bp_is_active( $component = '', $feature = '' ) {
-        $retval = false;
-        return apply_filters( 'bp_is_active', $retval, $component );
+if( ! function_exists('bp_is_email_customizer') ) {
+    function bp_is_email_customizer() {
+        return false;
     }
 }
 
@@ -747,7 +504,7 @@ function bp_is_user_active( $user_id = 0 ) {
 
     // Default to current user.
     if ( empty( $user_id ) && is_user_logged_in() ) {
-        $user_id = bp_loggedin_user_id();
+        $user_id = Better_Messages()->functions->get_current_user_id()();
     }
 
     // No user to check.
@@ -855,10 +612,10 @@ if( ! function_exists('bp_filter_metaid_column_name') ) {
     if( ! function_exists('messages_check_thread_access') ) {
     function messages_check_thread_access( $thread_id, $user_id = 0 ) {
         if ( empty( $user_id ) ) {
-            $user_id = bp_loggedin_user_id();
+            $user_id = Better_Messages()->functions->get_current_user_id()();
         }
 
-        return BP_Better_Messages()->functions->check_access( $thread_id, $user_id );
+        return Better_Messages()->functions->check_access( $thread_id, $user_id );
     }
 }
 
@@ -866,78 +623,15 @@ if( ! function_exists('messages_get_message_thread_id') ) {
 function messages_get_message_thread_id( $message_id = 0 ) {
     global $wpdb;
 
-    return (int) $wpdb->get_var( $wpdb->prepare( "SELECT thread_id FROM " . bpbm_get_table('messages') . " WHERE id = %d", $message_id ) );
+    return (int) $wpdb->get_var( $wpdb->prepare( "SELECT thread_id FROM " . bm_get_table('messages') . " WHERE id = %d", $message_id ) );
 }}
-
-if( ! function_exists('bp_messages_star_set_action') ) {
-    function bp_messages_star_set_action( $args = array() ) {
-        $r = wp_parse_args( $args, array(
-            'action'     => 'star',
-            'thread_id'  => 0,
-            'message_id' => 0,
-            'user_id'    => bp_displayed_user_id(),
-            'bulk'       => false
-        ) );
-
-        // Set thread ID.
-        if ( ! empty( $r['thread_id'] ) ) {
-            $thread_id = (int) $r['thread_id'];
-        } else {
-            $thread_id = messages_get_message_thread_id( $r['message_id'] );
-        }
-        if ( empty( $thread_id ) ) {
-            return false;
-        }
-
-        // Check if user has access to thread.
-        if( ! messages_check_thread_access( $thread_id, $r['user_id'] ) ) {
-            return false;
-        }
-
-        $is_starred = bp_messages_is_message_starred( $r['message_id'], $r['user_id'] );
-
-        // Star.
-        if ( 'star' == $r['action'] ) {
-            if ( true === $is_starred ) {
-                return true;
-            } else {
-                bp_messages_add_meta( $r['message_id'], 'starred_by_user', $r['user_id'] );
-                return true;
-            }
-            // Unstar.
-        } else {
-            // Unstar one message.
-            if ( false === $r['bulk'] ) {
-                if ( false === $is_starred ) {
-                    return true;
-                } else {
-                    bp_messages_delete_meta( $r['message_id'], 'starred_by_user', $r['user_id'] );
-                    return true;
-                }
-
-                // Unstar all messages in a thread.
-            } else {
-                $thread = new BP_Messages_Thread( $thread_id );
-                $mids = wp_list_pluck( $thread->messages, 'id' );
-
-                foreach ( $mids as $mid ) {
-                    if ( true === bp_messages_is_message_starred( $mid, $r['user_id'] ) ) {
-                        bp_messages_delete_meta( $mid, 'starred_by_user', $r['user_id'] );
-                    }
-                }
-
-                return true;
-            }
-        }
-    }
-}
 
 if( ! function_exists('bp_update_user_last_activity') ){
     function bp_update_user_last_activity( $user_id = 0, $time = '' ) {
 
         // Fall back on current user.
         if ( empty( $user_id ) ) {
-            $user_id = bp_loggedin_user_id();
+            $user_id = Better_Messages()->functions->get_current_user_id()();
         }
 
         // Bail if the user id is 0, as there's nothing to update.
@@ -950,38 +644,13 @@ if( ! function_exists('bp_update_user_last_activity') ){
             $time = bp_core_current_time();
         }
 
-        $updated = update_user_meta( $user_id, 'bpbm_last_activity', $time );
+        Better_Messages()->users->update_last_activity( $user_id, $time );
 
         if( class_exists( 'BP_Core_User' ) ){
             return BP_Core_User::update_last_activity( $user_id, $time );
         } else {
             return true;
         }
-    }
-}
-
-if(! function_exists('bp_core_enqueue_livestamp')){
-    function bp_core_enqueue_livestamp() {
-        // If bp-livestamp isn't enqueued, do it now.
-        if ( wp_script_is( 'bp-livestamp' ) ) {
-            return;
-        }
-
-        /*
-         * Only enqueue Moment.js locale if we registered it in
-         * bp_core_register_common_scripts().
-         */
-        if ( wp_script_is( 'bp-moment-locale', 'registered' ) ) {
-            wp_enqueue_script( 'bp-moment-locale' );
-
-            if ( function_exists( 'wp_add_inline_script' ) ) {
-                //wp_add_inline_script ( 'bp-livestamp', bp_core_moment_js_config() );
-            } else {
-                add_action( 'wp_footer', '_bp_core_moment_js_config_footer', 20 );
-            }
-        }
-
-        wp_enqueue_script( 'bp-livestamp' );
     }
 }
 
