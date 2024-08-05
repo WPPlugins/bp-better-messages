@@ -253,7 +253,7 @@ if ( !class_exists( 'Better_Messages_Urls' ) ):
                 </span>
             </a>
             <?php
-            return ob_get_clean();
+            return str_replace("\n", "", ob_get_clean());
         }
 
         public function fetch_meta_tags( $url )

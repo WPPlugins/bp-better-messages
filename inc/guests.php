@@ -5,11 +5,8 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
 
     class Better_Messages_Guests
     {
-
         private $table;
-
         private $current_guest_id = false;
-
         private $guest_authorization_failed = false;
         private $guest_authorization_failed_reason = '';
 
@@ -35,7 +32,7 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
             #add_action('wp_footer', array($this, 'html_element'), 999);
             add_action('rest_api_init', array($this, 'rest_api_init'));
             add_filter('better_messages_rest_is_user_authorized', array($this, 'guest_auth'), 10, 2);
-            add_filter('better_messages_rest_user_item', array($this, 'guest_user_item'), 10, 3);
+            add_filter('better_messages_rest_user_item', array($this, 'guest_user_item'), 30, 3);
             add_filter('better_messages_guest_user_id', array( $this, 'guest_user_id' ) );
 
             add_filter( 'better_messages_user_config', array( $this, 'user_config'), 10 );
@@ -98,9 +95,8 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
             $guest = $this->get_guest_user( $guest_id );
 
             if( $guest ) {
-                if ($guest_secret === $guest->secret) {
+                if ( ! empty( $guest_secret ) && ! empty( $guest->secret ) && $guest_secret === $guest->secret) {
                     $this->current_guest_id = $guest_id;
-
                     $this->update_last_active( $guest_id );
                     return true;
                 } else {
@@ -251,7 +247,21 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
             if( $guest_user ){
                 $item['name'] = $guest_user->name;
 
-                if( ! empty( $guest_user->email ) ){
+                if( ! empty( $guest_user->ip ) && str_starts_with($guest_user->ip, 'ai-chat-bot-') ){
+                    $item['is_bot'] = true;
+                    $bot_id = str_replace('ai-chat-bot-', '', $guest_user->ip);
+
+                    if( has_post_thumbnail( $bot_id ) ) {
+                        $image_id = get_post_thumbnail_id($bot_id);
+
+                        if ($image_id) {
+                            $image_src = wp_get_attachment_image_src($image_id, [100, 100]);
+                            if ($image_src) {
+                                $item['avatar'] = $image_src[0];
+                            }
+                        }
+                    }
+                } else if( ! empty( $guest_user->email ) ){
                     $avatar = get_avatar_url( $guest_user->email );
                     if( $avatar ){
                         $item['avatar'] = $avatar;

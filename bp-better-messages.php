@@ -5,84 +5,116 @@
     Plugin Name: Better Messages
     Plugin URI: https://www.wordplus.org
     Description: Realtime private messaging system for WordPress
-    Version: 2.4.36
+    Version: 2.5.19
     Author: WordPlus
     Author URI: https://www.wordplus.org
     Requires PHP: 7.1
     Requires at least: 5.9.0
     License: GPLv3
     Text Domain: bp-better-messages
-    Domain Path: /languages*/
+    Domain Path: /languages    */
 defined( 'ABSPATH' ) || exit;
-
 if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
-    class Better_Messages
-    {
-        public  $version = '2.4.36' ;
-        public  $db_version = '1.0.3' ;
-        public  $realtime ;
-        public  $path ;
-        public  $url ;
-        public  $settings ;
+    class Better_Messages {
+        public $version = '2.5.19';
+
+        public $db_version = '1.0.4';
+
+        public $realtime;
+
+        public $path;
+
+        public $url;
+
+        public $settings;
+
         /** @var Better_Messages_Options $options */
-        public  $options ;
+        public $options;
+
         /** @var Better_Messages_Functions $functions */
-        public  $functions ;
+        public $functions;
+
         /** @var Better_Messages_Shortcodes $shortcodes */
-        public  $shortcodes ;
+        public $shortcodes;
+
         /** @var Better_Messages_Rest_Api $api */
-        public  $api ;
+        public $api;
+
         /** @var Better_Messages_Stickers $stickers */
-        public  $stickers ;
+        public $stickers;
+
         /** @var Better_Messages_Mentions $mentions */
-        public  $mentions ;
+        public $mentions;
+
         /** @var Better_Messages_Giphy $giphy */
-        public  $giphy ;
+        public $giphy;
+
         /** @var Better_Messages_Urls $urls */
-        public  $urls ;
+        public $urls;
+
         /** @var Better_Messages_Files $files */
-        public  $files ;
+        public $files;
+
         /** @var Better_Messages_Mini_List $mini_list */
-        public  $mini_list ;
+        public $mini_list;
+
         /** @var Better_Messages_Emojis $emoji */
-        public  $emoji ;
+        public $emoji;
+
         /** @var Better_Messages_Chats $chats */
-        public  $chats ;
+        public $chats;
+
         /** @var Better_Messages_Notifications $notifications */
-        public  $notifications ;
+        public $notifications;
+
         /** @var Better_Messages_Component $tab */
-        public  $tab ;
+        public $tab;
+
         /** @var Better_Messages_Hooks $hooks */
-        public  $hooks ;
+        public $hooks;
+
         /** @var Better_Messages_Group $groups */
-        public  $groups ;
+        public $groups;
+
         /** @var Better_Messages_Customize $customize */
-        public  $customize ;
+        public $customize;
+
         /** @var Better_Messages_User_Config $user_config */
-        public  $user_config ;
+        public $user_config;
+
         /** @var Better_Messages_Moderation $moderation */
-        public  $moderation ;
+        public $moderation;
+
         /** @var Better_Messages_Users $users */
-        public  $users ;
+        public $users;
+
         /** @var Better_Messages_Guests $guests */
-        public  $guests ;
+        public $guests;
+
         /** @var Better_Messages_Cleaner $cleaner */
-        public  $cleaner ;
+        public $cleaner;
+
         /** @var Better_Messages_WebSocket $functions */
-        public  $websocket = false ;
+        public $websocket = false;
+
         /** @var Better_Messages_Calls $calls */
-        public  $calls = false ;
+        public $calls = false;
+
         /** @var Better_Messages_Calls_Group $group_calls */
-        public  $group_calls = false ;
+        public $group_calls = false;
+
+        /** @var Better_Messages_AI $group_calls */
+        public $ai = false;
+
         /** @var Better_Messages_Mobile_App $mobile_app */
-        public  $mobile_app = false ;
-        public  $script_variables ;
-        public static function instance()
-        {
+        public $mobile_app = false;
+
+        public $script_variables;
+
+        public static function instance() {
             // Store the instance locally to avoid private static replication
-            static  $instance = null ;
+            static $instance = null;
             // Only run these methods if they haven't been run previously
-            
             if ( null === $instance ) {
                 $instance = new Better_Messages();
                 $instance->load_textDomain();
@@ -90,35 +122,31 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 $instance->setup_actions();
                 $instance->setup_classes();
             }
-            
             // Always return the instance
             return $instance;
             // The last metroid is in captivity. The galaxy is at peace.
         }
-        
-        public function setup_vars()
-        {
-            global  $wpdb ;
+
+        public function setup_vars() {
+            global $wpdb;
             $wpdb->__set( 'bm_threadmeta', bm_get_table( 'threadsmeta' ) );
             $wpdb->__set( 'bm_messagemeta', bm_get_table( 'meta' ) );
             $this->realtime = false;
             $this->path = plugin_dir_path( __FILE__ );
             $this->url = plugin_dir_url( __FILE__ );
         }
-        
-        public function setup_actions()
-        {
+
+        public function setup_actions() {
             $this->require_files();
-            add_action( 'wp_enqueue_scripts', array( $this, 'load_scripts' ) );
+            add_action( 'wp_enqueue_scripts', array($this, 'load_scripts') );
             //add_filter( 'script_loader_tag',  array( $this, 'script_loader_tag' ), 10, 3);
-            add_action( 'admin_enqueue_scripts', array( $this, 'load_admin_scripts' ) );
+            add_action( 'admin_enqueue_scripts', array($this, 'load_admin_scripts') );
         }
-        
+
         /**
          * Require necessary files
          */
-        public function require_files()
-        {
+        public function require_files() {
             require_once 'inc/classes/message.php';
             require_once 'inc/classes/thread.php';
             require_once 'inc/functions-global.php';
@@ -149,6 +177,7 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             require_once 'addons/giphy.php';
             require_once 'addons/reactions.php';
             require_once 'inc/customize.php';
+            require_once 'addons/ai/ai.php';
             require_once Better_Messages()->path . 'vendor/AES256.php';
             require_once Better_Messages()->path . 'vendor/randomizer/randomizer-start.php';
             require_once Better_Messages()->path . 'vendor/random-name-generator/random-name-generator.php';
@@ -156,9 +185,8 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 return $this->path . 'assets/images/icon.png';
             } );
         }
-        
-        public function setup_classes()
-        {
+
+        public function setup_classes() {
             $this->functions = Better_Messages_Functions();
             $this->options = Better_Messages_Options();
             $this->load_options();
@@ -185,12 +213,11 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             $this->api = Better_Messages_Rest_Api();
             $this->cleaner = Better_Messages_Cleaner();
             $this->moderation = Better_Messages_Moderation();
-            
+            $this->ai = Better_Messages_AI();
             if ( bm_bp_is_active( 'groups' ) ) {
                 require_once 'inc/component-group.php';
                 $this->groups = Better_Messages_Group();
             }
-            
             if ( file_exists( $this->path . 'addons/calls.php' ) && Better_Messages()->functions->can_use_premium_code_premium_only() ) {
                 require_once $this->path . 'addons/calls.php';
             }
@@ -209,27 +236,23 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             }
             $this->customize = Better_Messages_Customize();
         }
-        
-        public function load_options()
-        {
+
+        public function load_options() {
             $this->settings = $this->options->settings;
             $this->settings = apply_filters( 'bp_better_messages_overwrite_settings', $this->settings );
         }
-        
-        public function load_textDomain()
-        {
+
+        public function load_textDomain() {
             load_plugin_textdomain( 'bp-better-messages', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
         }
-        
-        public function load_admin_scripts()
-        {
+
+        public function load_admin_scripts() {
             $this->enqueue_admin_js();
             $this->enqueue_admin_css();
             return true;
         }
-        
-        public function load_scripts()
-        {
+
+        public function load_scripts() {
             if ( !is_user_logged_in() && !Better_Messages()->guests->guest_access_enabled() ) {
                 return false;
             }
@@ -237,50 +260,43 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             $this->enqueue_css();
             return true;
         }
-        
-        public function ensure_version_included( $src, $handle )
-        {
-            
+
+        public function ensure_version_included( $src, $handle ) {
             if ( $handle === 'better-messages' ) {
                 $parsed_vars = parse_url( $src, PHP_URL_QUERY );
                 $version_included = false;
-                
                 if ( $parsed_vars ) {
                     parse_str( $parsed_vars, $url_vars );
                     if ( isset( $url_vars['ver'] ) ) {
                         $version_included = true;
                     }
                 }
-                
                 if ( !$version_included ) {
                     $src = add_query_arg( 'ver', $this->version, $src );
                 }
             }
-            
             return $src;
         }
-        
-        public function enqueue_admin_css()
-        {
+
+        public function enqueue_admin_css() {
             $current_screen = get_current_screen();
             $suffix = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min' );
             $version = $this->version;
-            if ( empty($suffix) ) {
+            if ( empty( $suffix ) ) {
                 $version .= filemtime( $this->path . 'assets/admin/admin' . $suffix . '.css' );
             }
             $include_css = false;
             switch ( $current_screen->id ) {
                 case 'toplevel_page_bp-better-messages':
                 case 'edit-bpbm-chat':
+                case 'bm-ai-chat-bot':
                 case 'bpbm-chat':
                     $include_css = true;
                     break;
                 default:
-                    
                     if ( str_ends_with( $current_screen->id, 'better-messages-viewer' ) ) {
                         $include_css = true;
                     } else {
-                        
                         if ( str_ends_with( $current_screen->id, 'better-messages-mobile-app' ) ) {
                             $include_css = true;
                         } else {
@@ -288,9 +304,7 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                                 $include_css = true;
                             }
                         }
-                    
                     }
-            
             }
             if ( $include_css ) {
                 wp_enqueue_style(
@@ -301,23 +315,21 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 );
             }
         }
-        
-        public function enqueue_admin_js()
-        {
+
+        public function enqueue_admin_js() {
             $current_screen = get_current_screen();
             $include_js = false;
             switch ( $current_screen->id ) {
                 case 'toplevel_page_bp-better-messages':
                 case 'edit-bpbm-chat':
+                case 'bm-ai-chat-bot':
                 case 'bpbm-chat':
                     $include_js = true;
                     break;
                 default:
-                    
                     if ( str_ends_with( $current_screen->id, 'better-messages-viewer' ) ) {
                         $include_js = true;
                     } else {
-                        
                         if ( str_ends_with( $current_screen->id, 'better-messages-mobile-app' ) ) {
                             $include_js = true;
                         } else {
@@ -325,9 +337,7 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                                 $include_js = true;
                             }
                         }
-                    
                     }
-            
             }
             if ( !$include_js ) {
                 return;
@@ -337,7 +347,7 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             if ( $is_dev && file_exists( $this->path . 'assets/admin/admin.js' ) ) {
                 $file_name = 'admin.js';
             }
-            $dependencies = array( 'jquery', 'wp-i18n' );
+            $dependencies = array('jquery', 'wp-i18n');
             wp_register_script(
                 'better-messages-admin',
                 plugins_url( 'assets/admin/' . $file_name, __FILE__ ),
@@ -352,24 +362,24 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             wp_localize_script( 'better-messages-admin', 'Better_Messages_Admin', $script_variables );
             wp_enqueue_script( 'better-messages-admin' );
         }
-        
-        public  $css_loaded = false ;
-        public function enqueue_css( $force = false )
-        {
+
+        public $css_loaded = false;
+
+        public function enqueue_css( $force = false ) {
             if ( !$force && $this->css_loaded ) {
                 return;
             }
-            if ( !has_action( 'style_loader_src', array( $this, 'ensure_version_included' ) ) ) {
+            if ( !has_action( 'style_loader_src', array($this, 'ensure_version_included') ) ) {
                 add_action(
                     'style_loader_src',
-                    array( $this, 'ensure_version_included' ),
+                    array($this, 'ensure_version_included'),
                     999,
                     2
                 );
             }
             $suffix = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min' );
             $version = $this->version;
-            if ( empty($suffix) ) {
+            if ( empty( $suffix ) ) {
                 $version .= filemtime( $this->path . 'assets/css/bp-messages' . $suffix . '.css' );
             }
             wp_register_style(
@@ -383,31 +393,31 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             wp_enqueue_style( 'better-messages' );
             $this->css_loaded = true;
         }
-        
-        public  $js_loaded = false ;
-        public function enqueue_js()
-        {
+
+        public $js_loaded = false;
+
+        public function enqueue_js() {
             if ( $this->js_loaded ) {
                 return;
             }
-            if ( !has_action( 'script_loader_src', array( $this, 'ensure_version_included' ) ) ) {
+            if ( !has_action( 'script_loader_src', array($this, 'ensure_version_included') ) ) {
                 add_action(
                     'script_loader_src',
-                    array( $this, 'ensure_version_included' ),
+                    array($this, 'ensure_version_included'),
                     999,
                     2
                 );
             }
             do_action( 'better_messages_register_script_dependencies' );
             $suffix = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min' );
-            $dependencies = apply_filters( 'better_messages_script_dependencies', array( 'wp-i18n' ) );
+            $dependencies = apply_filters( 'better_messages_script_dependencies', array('wp-i18n') );
             $is_dev = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG;
             $file_name = 'bp-messages-free.min.js';
             if ( $is_dev && file_exists( $this->path . 'assets/js/bp-messages.js' ) ) {
                 $file_name = 'bp-messages.js';
             }
             $version = $this->version;
-            if ( empty($suffix) ) {
+            if ( empty( $suffix ) ) {
                 $version .= filemtime( $this->path . 'assets/js/' . $file_name );
             }
             wp_register_script(
@@ -423,9 +433,8 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             wp_enqueue_script( 'better-messages' );
             $this->js_loaded = true;
         }
-        
-        public function script_loader_tag( $tag, $handle, $src )
-        {
+
+        public function script_loader_tag( $tag, $handle, $src ) {
             if ( $handle === 'better-messages' ) {
                 if ( false === stripos( $tag, 'async' ) ) {
                     $tag = str_replace( ' src', ' async="async" src', $tag );
@@ -433,25 +442,20 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             }
             return $tag;
         }
-        
-        public function get_script_variables()
-        {
+
+        public function get_script_variables() {
             $enableSound = '1';
-            
             if ( Better_Messages()->settings['allowSoundDisable'] === '1' ) {
                 $disabled = Better_Messages()->functions->get_user_meta( get_current_user_id(), 'bpbm_disable_sound_notification', true ) === 'yes';
                 if ( $disabled ) {
                     $enableSound = '0';
                 }
             }
-            
-            
             if ( is_user_logged_in() ) {
                 $unread_count = Better_Messages()->functions->get_total_threads_for_user( get_current_user_id(), 'unread' );
             } else {
                 $unread_count = 0;
             }
-            
             $ukey = Better_Messages()->functions->get_user_secret_key( get_current_user_id() );
             $locale = sanitize_file_name( strtolower( get_locale() ) );
             $locale = str_replace( '_', '-', $locale );
@@ -477,16 +481,16 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 'assets'             => plugin_dir_url( __FILE__ ) . 'assets/',
                 'sounds'             => apply_filters( 'bp_better_messages_sounds_assets', plugin_dir_url( __FILE__ ) . 'assets/sounds/' ),
                 'soundLevels'        => array(
-                'notification' => $this->settings['notificationSound'] / 100,
-                'sent'         => $this->settings['sentSound'] / 100,
-                'calling'      => $this->settings['callSound'] / 100,
-                'dialing'      => $this->settings['dialingSound'] / 100,
-            ),
+                    'notification' => $this->settings['notificationSound'] / 100,
+                    'sent'         => $this->settings['sentSound'] / 100,
+                    'calling'      => $this->settings['callSound'] / 100,
+                    'dialing'      => $this->settings['dialingSound'] / 100,
+                ),
                 'color'              => get_theme_mod( 'main-bm-color', '#21759b' ),
                 'darkColor'          => get_theme_mod( 'main-bm-color-dark', '#fff' ),
                 'locale'             => $locale,
-                'stickers'           => ( !empty($this->settings['stipopApiKey']) ? '1' : '0' ),
-                'gifs'               => ( !empty($this->settings['giphyApiKey']) ? '1' : '0' ),
+                'stickers'           => ( !empty( $this->settings['stipopApiKey'] ) ? '1' : '0' ),
+                'gifs'               => ( !empty( $this->settings['giphyApiKey'] ) ? '1' : '0' ),
                 'realtime'           => ( $this->realtime ? '1' : '0' ),
                 'minHeight'          => (int) $this->settings['messagesMinHeight'],
                 'maxHeight'          => (int) apply_filters( 'bp_better_messages_max_height', $this->settings['messagesHeight'] ),
@@ -505,20 +509,18 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 'suggestions'        => ( $this->settings['enableUsersSuggestions'] == '1' ? '1' : '0' ),
                 'friends'            => ( $friends ? '1' : '0' ),
                 'groups'             => ( $groups ? '1' : '0' ),
-                'userBlock'          => ( $this->settings['allowUsersBlock'] == '1' ? '1' : '0' ),
                 'newThread'          => ( $this->settings['disableNewThread'] == '1' && !current_user_can( 'manage_options' ) ? '0' : '1' ),
                 'mobileFullScreen'   => ( $this->settings['mobileFullScreen'] == '1' ? '1' : '0' ),
                 'autoFullScreen'     => ( $this->settings['autoFullScreen'] == '1' ? '1' : '0' ),
                 'tapToOpen'          => ( $this->settings['tapToOpenMsg'] == '1' ? '1' : '0' ),
-                'blockUsers'         => ( $this->settings['allowUsersBlock'] == '1' ? '1' : '0' ),
                 'emojiHash'          => get_option( 'bm-emoji-hash', '' ),
                 'emojiSet'           => $this->settings['emojiSet'],
                 'sprite'             => Better_Messages_Emojis()->getSpriteUrl(),
                 'search'             => ( $this->settings['disableSearch'] == '1' ? '0' : '1' ),
                 'datePosition'       => ( get_theme_mod( 'bm-date-position', 'message' ) === 'stack' ? 'stack' : 'message' ),
                 'timeFormat'         => ( get_theme_mod( 'bm-time-format', '24' ) === '12' ? '12' : '24' ),
-                'avatars'            => ( in_array( get_theme_mod( 'bm-avatars-list', 'show' ), [ 'hide_private', 'hide_groups', 'hide' ] ) ? get_theme_mod( 'bm-avatars-list', 'show' ) : 'show' ),
-                'subName'            => ( in_array( get_theme_mod( 'bm-private-sub-name', 'show' ), [ 'online', 'subject', 'hide' ] ) ? get_theme_mod( 'bm-private-sub-name', 'show' ) : 'online' ),
+                'avatars'            => ( in_array( get_theme_mod( 'bm-avatars-list', 'show' ), ['hide_private', 'hide_groups', 'hide'] ) ? get_theme_mod( 'bm-avatars-list', 'show' ) : 'show' ),
+                'subName'            => ( in_array( get_theme_mod( 'bm-private-sub-name', 'show' ), ['online', 'subject', 'hide'] ) ? get_theme_mod( 'bm-private-sub-name', 'show' ) : 'online' ),
                 'touchEnter'         => ( $this->settings['disableEnterForTouch'] == '1' ? '0' : '1' ),
                 'loginUrl'           => apply_filters( 'better_messages_login_url', wp_login_url( add_query_arg( [] ) ) ),
                 'total_unread'       => (int) $unread_count,
@@ -542,7 +544,7 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 'userSettings'       => ( $this->settings['disableUserSettings'] == '1' ? '0' : '1' ),
                 'miniSync'           => ( $this->settings['miniChatDisableSync'] != '1' ? '1' : '0' ),
                 'pinning'            => ( $this->settings['pinnedThreads'] == '1' ? '1' : '0' ),
-                'mobileOnsite'       => ( in_array( $this->settings['mobileOnsiteLocation'], [ 'top', 'bottom' ] ) ? $this->settings['mobileOnsiteLocation'] : 'auto' ),
+                'mobileOnsite'       => ( in_array( $this->settings['mobileOnsiteLocation'], ['top', 'bottom'] ) ? $this->settings['mobileOnsiteLocation'] : 'auto' ),
                 'enableSound'        => $enableSound,
                 'guests'             => ( Better_Messages()->guests->guest_access_enabled() ? '1' : '0' ),
             );
@@ -555,30 +557,23 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             if ( Better_Messages_Rest_Api_Bulk_Message()->has_access() ) {
                 $script_variables['canBulk'] = '1';
             }
-            
             if ( $this->settings['enableReactions'] == '1' ) {
                 $script_variables['reactions'] = Better_Messages_Reactions::instance()->get_reactions();
                 $script_variables['reactionsList'] = ( $this->settings['enableReactionsPopup'] == '1' ? '1' : '0' );
             }
-            
-            
             if ( $friends ) {
                 $script_variables['combinedFriends'] = ( $this->settings['combinedFriendsEnable'] == '1' ? '1' : '0' );
                 $script_variables['miniFriends'] = ( $this->settings['miniFriendsEnable'] == '1' ? '1' : '0' );
                 $script_variables['mobileFriends'] = ( $this->settings['mobileFriendsEnable'] == '1' ? '1' : '0' );
             }
-            
-            
             if ( $groups ) {
                 $script_variables['combinedGroups'] = ( $this->settings['combinedGroupsEnable'] == '1' ? '1' : '0' );
                 $script_variables['miniGroups'] = ( $this->settings['enableMiniGroups'] == '1' ? '1' : '0' );
                 $script_variables['mobileGroups'] = ( $this->settings['mobileGroupsEnable'] == '1' ? '1' : '0' );
             }
-            
             if ( $this->realtime && $this->settings['userStatuses'] ) {
                 $script_variables['userStatuses'] = $this->websocket->get_all_statuses();
             }
-            
             if ( is_user_logged_in() ) {
                 $user_data = $this->functions->rest_user_item( get_current_user_id(), false );
                 $script_variables['me'] = [
@@ -587,50 +582,43 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                     'avatar' => base64_encode( $user_data['avatar'] ),
                 ];
             }
-            
             $script_variables['ukey'] = $ukey;
             $this->script_variables = apply_filters( 'bp_better_messages_script_variable', $script_variables );
             return $this->script_variables;
         }
-    
+
     }
+
     if ( !class_exists( 'BP_Better_Messages' ) ) {
-        class BP_Better_Messages extends Better_Messages
-        {
+        class BP_Better_Messages extends Better_Messages {
         }
+
     }
     if ( !function_exists( 'BP_Better_Messages' ) ) {
         /**
          * Fallback to old naming
          * @return Better_Messages|null
          */
-        function BP_Better_Messages()
-        {
+        function BP_Better_Messages() {
             return Better_Messages();
         }
-    
+
     }
-    function Better_Messages()
-    {
+    function Better_Messages() {
         return Better_Messages::instance();
     }
-    
-    function bm_bp_is_active( $component = '', $feature = '' )
-    {
-        
+
+    function bm_bp_is_active(  $component = '', $feature = ''  ) {
         if ( function_exists( 'bp_is_active' ) ) {
             return bp_is_active( $component, $feature );
         } else {
             return false;
         }
-    
     }
-    
-    function bm_get_table( $table )
-    {
-        global  $wpdb ;
+
+    function bm_get_table(  $table  ) {
+        global $wpdb;
         $bp_prefix = apply_filters( 'bp_core_get_table_prefix', $wpdb->base_prefix );
-        
         if ( function_exists( 'buddypress' ) && bm_bp_is_active( 'messages' ) ) {
             switch ( $table ) {
                 case 'threads':
@@ -645,13 +633,11 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                     return $bp_prefix . 'bm_message_recipients';
                     break;
                 case 'notifications':
-                    
                     if ( isset( buddypress()->notifications ) ) {
                         return buddypress()->notifications->table_name;
                     } else {
                         return false;
                     }
-                    
                     break;
                 case 'threadsmeta':
                     return $bp_prefix . 'bm_thread_meta';
@@ -705,35 +691,28 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                     break;
             }
         }
-        
         return false;
     }
-    
-    function Better_Messages_Incompatible_PHP()
-    {
-        echo  '<div class="notice notice-error">' ;
-        echo  '<p><b>Better Messages</b> require at least <b>PHP 7.1</b>, currently running PHP <b>' . PHP_VERSION . '</b>.</p>' ;
-        echo  '<p>Please upgrade your website PHP version to use Better Messages.</p>' ;
-        echo  '<p class="button-container"><a class="button button-primary" href="https://wordpress.org/support/update-php/" target="_blank" rel="noopener" style="vertical-align: middle;">Learn more about updating PHP <span class="screen-reader-text">(opens in a new tab)</span><span aria-hidden="true" class="dashicons dashicons-external"></span></a>	</p>' ;
-        echo  '</div>' ;
+
+    function Better_Messages_Incompatible_PHP() {
+        echo '<div class="notice notice-error">';
+        echo '<p><b>Better Messages</b> require at least <b>PHP 7.1</b>, currently running PHP <b>' . PHP_VERSION . '</b>.</p>';
+        echo '<p>Please upgrade your website PHP version to use Better Messages.</p>';
+        echo '<p class="button-container"><a class="button button-primary" href="https://wordpress.org/support/update-php/" target="_blank" rel="noopener" style="vertical-align: middle;">Learn more about updating PHP <span class="screen-reader-text">(opens in a new tab)</span><span aria-hidden="true" class="dashicons dashicons-external"></span></a>	</p>';
+        echo '</div>';
     }
-    
-    function Better_Messages_Init()
-    {
-        
+
+    function Better_Messages_Init() {
         if ( version_compare( PHP_VERSION, '7.1' ) < 0 ) {
             add_action( 'admin_notices', 'Better_Messages_Incompatible_PHP' );
             return;
         }
-        
-        
         if ( class_exists( 'BuddyPress' ) && bm_bp_is_active( 'messages' ) ) {
             Better_Messages();
         } else {
             $is_activating_buddypress = isset( $_GET['plugin'] ) && isset( $_GET['action'] ) && strpos( $_GET['plugin'], 'bp-loader.php' ) !== false && $_GET['action'] == 'activate';
             $is_activating_buddypress_2 = isset( $_GET['plugin'] ) && isset( $_GET['action'] ) && strpos( $_GET['plugin'], 'bp-loader.php' ) !== false && $_GET['action'] == 'activate-plugin';
             $is_activating_buddypress_3 = isset( $_GET['plugins'] ) && isset( $_GET['action'] ) && strpos( $_GET['plugins'], 'bp-loader.php' ) !== false && $_GET['action'] == 'update-selected';
-            
             if ( $is_activating_buddypress || $is_activating_buddypress_2 || $is_activating_buddypress_3 ) {
                 Better_Messages();
             } else {
@@ -744,11 +723,9 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 require_once 'vendor/buddypress/class-bp-members-suggestions.php';
                 Better_Messages();
             }
-        
         }
-    
     }
-    
+
     // Uncanny Automator
     require_once trailingslashit( dirname( __FILE__ ) ) . 'addons/uncanny/uncanny-automator-better-messages.php';
     // AutomatorWP
@@ -757,13 +734,10 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
     require_once trailingslashit( dirname( __FILE__ ) ) . 'inc/install.php';
     register_activation_hook( __FILE__, 'bp_better_messages_activation' );
     register_deactivation_hook( __FILE__, 'bp_better_messages_deactivation' );
-    
     if ( !function_exists( 'bpbm_fs' ) ) {
         // Create a helper function for easy SDK access.
-        function bpbm_fs()
-        {
-            global  $bbm_fs ;
-            
+        function bpbm_fs() {
+            global $bbm_fs;
             if ( !isset( $bbm_fs ) ) {
                 if ( !defined( 'WP_FS__PRODUCT_1557_MULTISITE' ) ) {
                     define( 'WP_FS__PRODUCT_1557_MULTISITE', true );
@@ -780,24 +754,28 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                     'has_addons'     => true,
                     'has_paid_plans' => true,
                     'trial'          => array(
-                    'days'               => 3,
-                    'is_require_payment' => true,
-                ),
+                        'days'               => 3,
+                        'is_require_payment' => true,
+                    ),
                     'menu'           => array(
-                    'slug'    => 'bp-better-messages',
-                    'support' => false,
-                ),
+                        'slug'    => 'bp-better-messages',
+                        'support' => false,
+                    ),
                     'is_live'        => true,
                 ) );
             }
-            
             return $bbm_fs;
         }
-        
+
         // Init Freemius.
         bpbm_fs();
         // Signal that SDK was initiated.
         do_action( 'bbm_fs_loaded' );
+        bpbm_fs()->add_filter( 'templates/checkout.php', function ( $template ) {
+            if ( false !== strpos( $template, '&billing_cycle=annual' ) ) {
+                $template = str_replace( '&billing_cycle=annual', '&billing_cycle=annual&show_monthly_switch=true', $template );
+            }
+            return $template;
+        } );
     }
-
 }

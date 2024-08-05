@@ -126,6 +126,8 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
         }
 
         public function search_friends( $result, $search, $user_id  ){
+            if( $user_id < 0 ) return $result;
+
             $friends = UM()->Friends_API()->api()->friends( $user_id );
 
             if( !! $friends && count( $friends ) > 0 ) {
@@ -345,6 +347,8 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
             $notFriends = array();
 
             foreach($recipients as $recipient){
+                if( $recipient < 0 ) continue;
+
                 $user = get_userdata($recipient);
 
                 if( ! UM()->Friends_API()->api()->is_friend( Better_Messages()->functions->get_current_user_id(), $user->ID ) ) {
@@ -372,7 +376,7 @@ if ( !class_exists( 'Better_Messages_Ultimate_Member' ) ){
             /**
              * Allow users reply to admins even if not friends
              */
-            if( current_user_can('manage_options') || user_can( $friend_id, 'manage_options' ) ) {
+            if( current_user_can('manage_options') || user_can( $friend_id, 'manage_options' ) || $friend_id < 0 ) {
                 return $allowed;
             }
 

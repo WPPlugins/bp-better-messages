@@ -337,14 +337,14 @@ table.build-info-table button {
 .bm-list-wrapper table.clickable tbody tr:hover td input {
   cursor: default;
 }
-.bm-list-wrapper table tbody tr td.user-td {
+.bm-list-wrapper table tbody tr td .user-td {
   display: flex;
   align-content: center;
   justify-content: flex-start;
   align-items: center;
   white-space: nowrap;
 }
-.bm-list-wrapper table tbody tr td.user-td > * {
+.bm-list-wrapper table tbody tr td .user-td > * {
   margin-right: 5px;
 }
 .bm-list-wrapper table tbody tr td img {
@@ -673,6 +673,44 @@ table.build-info-table button {
 }
 .bm-chat-settings .better-messages-roles-table .bm-role-checkbox {
   text-align: center;
+}
+
+.bm-ai-chat-bot-settings .bm-help-icon {
+  font-size: 16px;
+  margin-left: 5px;
+  display: inline-block;
+  vertical-align: top;
+}
+.bm-ai-chat-bot-settings .bm-ai-chat-bot-setting {
+  margin: 20px 0;
+}
+.bm-ai-chat-bot-settings .bm-ai-chat-bot-setting label {
+  font-size: 13px;
+  font-weight: bold;
+}
+.bm-ai-chat-bot-settings .bm-ai-chat-bot-setting .form-table label {
+  font-weight: normal;
+}
+.bm-ai-chat-bot-settings .bm-ai-chat-bot-setting .form-table .bm-html-allowed {
+  color: gray;
+  font-size: 12px;
+  margin-left: 5px;
+}
+.bm-ai-chat-bot-settings .bm-ai-chat-bot-setting .form-table th {
+  width: 100px;
+}
+.bm-ai-chat-bot-settings .bm-ai-chat-bot-setting .form-table td input[type=text] {
+  width: 100%;
+}
+
+.bm-admin-error {
+  display: block;
+  margin: 10px 0;
+  border: 1px solid #f5c6cb;
+  color: #721c24;
+  background-color: #f8d7da;
+  padding: 15px;
+  line-height: 24px;
 }
 
 /*# sourceMappingURL=admin.css.map */

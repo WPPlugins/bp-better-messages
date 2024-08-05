@@ -346,7 +346,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             $message = 'User iphone joined';
             return $message;
         }
-        public function wp_on_deleted_user( $user_id, $reassign, $user ){
+        public function wp_on_deleted_user( $user_id, $reassign = null, $user = null ){
             if( Better_Messages()->settings['deleteMessagesOnUserDelete'] === '1' && ! wp_get_scheduled_event( 'better_messages_on_deleted_user', [ $user_id ] ) ){
                 wp_schedule_single_event( time(), 'better_messages_on_deleted_user', [ $user_id ] );
             }
@@ -854,15 +854,14 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                             break;
                     }
 
-                    $since = time() - $timeAgo;
-                    $datetime = date('Y-m-d H:i:s', $since);
+                    $since = Better_Messages()->functions->get_microtime() - $timeAgo * 10000;
 
                     $count = $wpdb->get_var($wpdb->prepare( "
                         SELECT COUNT(*)
                         FROM " . bm_get_table('messages') . "
                         WHERE `sender_id`  = %d
-                        AND   `date_sent`  > %s
-                    ", $sender_id, $datetime ));
+                        AND   `created_at`  > %d
+                    ", $sender_id, $since ));
 
                     if( $count >= $value ){
                         $errors['restrictRateLimitReply'] = Better_Messages()->settings['rateLimitReplyMessage'];
@@ -943,15 +942,14 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                             break;
                     }
 
-                    $since = time() - $timeAgo;
-                    $datetime = date('Y-m-d H:i:s', $since);
+                    $since = Better_Messages()->functions->get_microtime() - $timeAgo * 10000;
 
                     $count = $wpdb->get_var($wpdb->prepare( "
                         SELECT COUNT(*)
                         FROM " . bm_get_table('messages') . "
                         WHERE `sender_id`  = %d
-                        AND   `date_sent`  > %s
-                    ", $user_id, $datetime ));
+                        AND   `created_at`  > %d
+                    ", $user_id, $since ));
 
                     if( $count >= $value ){
                         $is_restricted = true;
@@ -1347,13 +1345,22 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             if(class_exists('WooCommerce')){ ?>
                 jQuery(document).on('bp-better-messages-update-unread', function( event ) {
                     var unread = parseInt(event.detail.unread);
-                    var element = jQuery('.woocommerce-MyAccount-navigation-link--bp-messages a .bp-better-messages-unread');
-                    if( element.length === 0 ){
-                        jQuery('<span class="bp-better-messages-unread bpbmuc bpbmuc-preserve-space bpbmuc-hide-when-null" data-count="' + unread + '">' + unread + '</span>').appendTo('.woocommerce-MyAccount-navigation-link--bp-messages a');
+                    var element = document.querySelector('.woocommerce-MyAccount-navigation-link--bp-messages a .bp-better-messages-unread');
+
+                    if ( ! element ) {
+                        var newElement = document.createElement('span');
+                        newElement.className = 'bp-better-messages-unread bpbmuc bpbmuc-preserve-space bpbmuc-hide-when-null';
+                        newElement.dataset.count = unread;
+                        newElement.textContent = unread;
+
+                        var parentElement = document.querySelector('.woocommerce-MyAccount-navigation-link--bp-messages a');
+
+                        if( parentElement ) {
+                            parentElement.appendChild(newElement);
+                        }
                     }
                 });
             <?php
-                //
             }
 
             if( class_exists('BuddyBoss_Theme') ){ ?>
@@ -1656,7 +1663,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             /**
              * Allow users reply to admins even if not friends
              */
-            if( current_user_can('manage_options') || user_can( $friend_id, 'manage_options' ) ) {
+            if( current_user_can('manage_options') || user_can( $friend_id, 'manage_options' ) || $friend_id < 0 ) {
                 return $allowed;
             }
 
@@ -1704,6 +1711,8 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             if( ! is_array( $recipients ) ) $recipients = [ $recipients ];
 
             foreach($recipients as $recipient){
+                if( $recipient < 0 ) continue;
+
                 $user = get_userdata($recipient);
 
                 $who_can_start = Better_Messages_User_Config()->get_who_can_start_value( $user->ID );
@@ -1749,7 +1758,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             $notFriends = array();
 
             foreach( $recipients as $recipient ){
-                if( ! friends_check_friendship( Better_Messages()->functions->get_current_user_id(), $recipient ) ) {
+                if( $recipient > 0 && ! friends_check_friendship( Better_Messages()->functions->get_current_user_id(), $recipient ) ) {
                     $notFriends[] = Better_Messages()->functions->get_name($recipient);
                 }
             }

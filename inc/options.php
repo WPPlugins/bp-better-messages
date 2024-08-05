@@ -79,6 +79,7 @@ class Better_Messages_Options
             'UMuserListButton'            => '1',
             'combinedView'                => '1',
             'enablePushNotifications'     => '0',
+            'pushNotificationsLogic'      => 'offline',
             'colorGeneral'                => '#21759b',
             'encryptionEnabled'           => '1',
             'encryptionLocal'             => '0',
@@ -206,7 +207,7 @@ class Better_Messages_Options
             'UMenableGroups'                => '0',
             'UMenableGroupsFiles'           => '0',
             'UMenableGroupsEmails'          => '0',
-            'UMenableGroupsPushs'          => '0',
+            'UMenableGroupsPushs'           => '0',
             'UMminiGroupsEnable'            => '0',
             'UMcombinedGroupsEnable'        => '0',
             'UMmobileGroupsEnable'          => '0',
@@ -231,7 +232,9 @@ class Better_Messages_Options
             'hivepressMenuItem'             => '0',
             'redirectUnlogged'              => '0',
             'wpJobManagerIntegration'       => '0',
-            'pinnedMessages'                => '0'
+            'pinnedMessages'                => '0',
+
+            'openAiApiKey'                  => ''
         );
 
         $args = get_option( 'bp-better-chat-settings', array() );
@@ -1009,6 +1012,7 @@ class Better_Messages_Options
         wp_unschedule_hook('bp_better_messages_send_notifications');
 
         update_option( 'bp-better-chat-settings', $this->settings );
+        Better_Messages()->settings = $this->settings;
         do_action( 'bp_better_chat_settings_updated', $this->settings );
 
         update_option( 'bp-better-chat-settings-updated', true );

@@ -65,6 +65,7 @@ if ( !class_exists('Better_Messages_Emojis') ):
 
         public function get_emoji_settings(){
             $dataset = $this->getDataset();
+
             $emojis = get_option('bm-emoji-set-2');
 
             foreach( $dataset['categories'] as $category_index => $category ){

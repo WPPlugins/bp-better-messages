@@ -82,11 +82,11 @@ if ( !class_exists( 'Better_Messages_Search' ) ):
             return apply_filters( 'better_messages_search_results', $return, $search, $user_id );
         }
 
-        public function get_users_results( $search, $user_id, $excluded_ids = [] ){
+        public function get_users_results( $search, $user_id, $excluded_ids = [], $exclude_current_user = true ){
             $all_users = [];
 
             global $wpdb;
-            $only_friends = Better_Messages()->settings['searchAllUsers'] !== '1';
+            $only_friends = Better_Messages()->functions->is_friends_active() && Better_Messages()->settings['searchAllUsers'] !== '1';
 
             if( Better_Messages()->functions->is_only_friends_mode() ){
                 $only_friends = true;
@@ -145,7 +145,7 @@ if ( !class_exists( 'Better_Messages_Search' ) ):
                 " . implode(' ', $additional_sql_condition ) . "
                 ORDER BY `last_activity` DESC
                 LIMIT 0, 10
-                ", $search_sql, $search_sql, $search_sql, $search_sql, $search_sql, $user_id );
+                ", $search_sql, $search_sql, $search_sql, $search_sql, $search_sql, $exclude_current_user ? $user_id : 0 );
 
                 $users = $wpdb->get_col($sql);
 

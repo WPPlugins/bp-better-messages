@@ -46,6 +46,12 @@ if( ! class_exists( 'BM_Messages_Message' ) ):
          */
         public $date_sent;
 
+        public $created_at;
+
+        public $updated_at;
+
+        public $temp_id;
+
         /**
          * Message recipients.
          *
@@ -83,6 +89,8 @@ if( ! class_exists( 'BM_Messages_Message' ) ):
                 $this->sender_id = (int) $message->sender_id;
                 $this->message   = $message->message;
                 $this->date_sent = $message->date_sent;
+                $this->created_at = $message->created_at;
+                $this->updated_at = $message->updated_at;
             }
         }
 
@@ -99,6 +107,9 @@ if( ! class_exists( 'BM_Messages_Message' ) ):
             $this->subject   = apply_filters( 'better_messages_message_subject_before_save', $this->subject, $this->id );
             $this->message   = apply_filters( 'better_messages_message_content_before_save', $this->message, $this->id );
             $this->date_sent = apply_filters( 'better_messages_message_date_sent_before_save', $this->date_sent, $this->id );
+            $this->created_at = apply_filters( 'better_messages_message_created_at_before_save', $this->created_at, $this->id );
+            $this->updated_at = apply_filters( 'better_messages_message_updated_at_before_save', $this->updated_at, $this->id );
+            $this->temp_id = apply_filters( 'better_messages_message_temp_id_before_save', $this->temp_id, $this->id );
 
             /**
              * Fires before the current message item gets saved.
@@ -134,7 +145,7 @@ if( ! class_exists( 'BM_Messages_Message' ) ):
             }
 
             // First insert the message into the messages table.
-            if ( ! $wpdb->query( $wpdb->prepare( "INSERT INTO " . bm_get_table('messages') . " ( thread_id, sender_id, message, date_sent ) VALUES ( %d, %d, %s, %s )", $this->thread_id, $this->sender_id, $this->message, $this->date_sent ) ) ) {
+            if ( ! $wpdb->query( $wpdb->prepare( "INSERT INTO " . bm_get_table('messages') . " ( thread_id, sender_id, message, date_sent, created_at, updated_at, temp_id ) VALUES ( %d, %d, %s, %s, %d, %d, %s )", $this->thread_id, $this->sender_id, $this->message, $this->date_sent, $this->created_at, $this->updated_at, $this->temp_id ) ) ) {
                 return false;
             }
 
@@ -263,7 +274,7 @@ if( ! class_exists( 'BM_Messages_Message' ) ):
         public static function get_last_sent_for_user( $thread_id ) {
             global $wpdb;
 
-            $query = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM " . bm_get_table('messages') . " WHERE sender_id = %d AND thread_id = %d ORDER BY date_sent DESC LIMIT 1", Better_Messages()->functions->get_current_user_id(), $thread_id ) );
+            $query = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM " . bm_get_table('messages') . " WHERE sender_id = %d AND thread_id = %d ORDER BY created_at DESC LIMIT 1", Better_Messages()->functions->get_current_user_id(), $thread_id ) );
 
             return is_numeric( $query ) ? (int) $query : $query;
         }

@@ -61,7 +61,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
             if( str_starts_with( $route, '/better-messages/') && str_ends_with( $route, '/send' ) ){
                 if( isset( $result->data ) ){
                     if( isset( $result->data['code'] ) && $result->data['code'] === 'rest_cookie_invalid_nonce' ){
-                        $temp_id = $request->get_param('tmpId');
+                        $temp_id = $request->get_param('temp_id');
 
                         if( $temp_id ){
                             $temp_id_explode = explode('_', $temp_id);
@@ -346,12 +346,10 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                         if( $has_access ){
                             $message->message_id = (int) $message->id;
                             unset( $message->id );
-                            $_user_id       = (int) $message->sender_id;
-                            $_thread_id     = (int) $message->thread_id;
-                            $last_update    = (float) Better_Messages()->functions->get_message_meta( $message->message_id, 'bm_last_update', true );
-                            $created_time   = (float) Better_Messages()->functions->get_message_meta( $message->message_id, 'bm_created_time', true );
-
-                            Better_Messages()->functions->check_created_time( $message->message_id, $message->date_sent, $created_time );
+                            $_user_id            = (int) $message->sender_id;
+                            $_thread_id          = (int) $message->thread_id;
+                            $message->updated_at = (int) $message->updated_at;
+                            $message->created_at = (int) $message->created_at;
 
                             $message->sender_id  = $_user_id;
                             $message->thread_id  = $_thread_id;
@@ -361,10 +359,6 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
 
                             $message->favorited = (Better_Messages()->functions->is_message_starred($message->message_id, $current_user_id)) ? 1 : 0;
                             $message->message   = Better_Messages()->functions->format_message($message->message, (int) $message->message_id, 'stack', $current_user_id);
-
-                            $message->lastUpdate = $last_update;
-                            $message->createdAt  = $created_time;
-                            $message->tmpId      = Better_Messages()->functions->get_message_meta( $message->message_id, 'bm_tmp_id', true );
 
                             $return['messages'][] = $message;
                         }
@@ -712,7 +706,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
             $user_id = Better_Messages()->functions->get_current_user_id();
             $thread_id  = intval($request->get_param('id'));
 
-            $has_access = (bool)$wpdb->get_var( $wpdb->prepare( "
+            $has_access = (bool) $wpdb->get_var( $wpdb->prepare( "
                 SELECT COUNT(*)
                 FROM " . bm_get_table('recipients') . "
                 WHERE `thread_id`  = %d
@@ -759,8 +753,8 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
 
         public function send_message( WP_REST_Request $request ){
             $thread_id  = intval($request->get_param('id'));
-            $temp_id    = sanitize_text_field($request->get_param('tmpId'));
-            $temp_time  = sanitize_text_field($request->get_param('tmpTime'));
+            $temp_id    = sanitize_text_field($request->get_param('temp_id'));
+            $temp_time  = sanitize_text_field($request->get_param('temp_time'));
 
             $content = Better_Messages()->functions->filter_message_content($request->get_param('message'));
             $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'group_id');
@@ -790,8 +784,8 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
 
                     if( $time_diff < 600000 && $time_diff > -600000 ) {
                         $args['date_sent'] = gmdate( 'Y-m-d H:i:s',  (int) $temp_time / 10000 );
-                        $meta['bm_created_time'] = $temp_time;
-                        $meta['bm_last_update'] = $temp_time;
+                        $args['created_at'] = $temp_time;
+                        $args['updated_at'] = $temp_time;
                     }
                 }
             }
@@ -864,6 +858,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 $result = array(
                     'result'     => true,
                     'message_id' => $message_id,
+                    'thread_id'  => $thread_id,
                     'redirect'   => false
                 );
 
@@ -937,8 +932,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 'message_id'  => $message_id,
                 'return'      => 'message_id',
                 'send_push'   => false,
-                'mobile_push' => true,
-                'date_sent'   => bp_core_current_time()
+                'mobile_push' => true
             );
 
             Better_Messages()->functions->record_message_edit_history( $message_id, $old_message_content );
@@ -976,7 +970,6 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 do_action( 'better_messages_thread_self_update', $thread_id, $user_id );
                 do_action( 'better_messages_thread_updated', $thread_id, $user_id );
             }
-
 
             return true;
         }
@@ -1040,7 +1033,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 }
 
                 if( $get_all_users ) {
-                    if ( Better_Messages()->settings['searchAllUsers'] === '1' ) {
+                    if ( Better_Messages()->settings['searchAllUsers'] === '1' || ! Better_Messages()->functions->is_friends_active() ) {
                         $other_users = Better_Messages()->functions->get_users_sorted( Better_Messages()->functions->get_current_user_id(), array_keys($friends), $total_to_get );
 
                         if (count($other_users) > 0) {
@@ -1064,7 +1057,9 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
             $current_user_id = Better_Messages()->functions->get_current_user_id();
 
             $exclude_sql = '';
-            $exclude = [ $current_user_id ];
+            $exclude = [];
+            $exclude_current_user = true;
+
 
             if( $thread_id > 0 ){
                 $exclude = array_unique(array_merge($exclude, array_map('intval', array_keys(Better_Messages()->functions->get_recipients( $thread_id )))));
@@ -1072,6 +1067,11 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 if( count( $exclude ) > 0 ){
                     $exclude_sql = " AND `ID` NOT IN (" . implode(',', $exclude) . ") ";
                 }
+
+                $exclude_current_user = false;
+                //$current_user_id = 0;
+            } else {
+                $exclude[] = $current_user_id;
             }
 
             if( Better_Messages()->settings['disableUsersSearch'] === '1' ){
@@ -1093,7 +1093,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 }
             }
 
-            $suggestions = Better_Messages_Search()->get_users_results( $search, $current_user_id, $exclude );
+            $suggestions = Better_Messages_Search()->get_users_results( $search, $current_user_id, $exclude, $exclude_current_user );
 
             $users = [];
 
@@ -1135,32 +1135,28 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 INNER JOIN " . bm_get_table('recipients') . " recipients
                     ON messages.`thread_id` = recipients.`thread_id`
                     AND recipients.user_id = %d
-                LEFT JOIN " . bm_get_table('meta') . " messagesmeta ON
-                ( messagesmeta.`bm_message_id` = messages.`id`  
-                AND messagesmeta.meta_key = 'bm_last_update' )
-                WHERE messagesmeta.meta_value > %d", $current_user_id, $message_ids);
+                WHERE `messages`.`updated_at` > %d", $current_user_id, $message_ids);
 
                 $messages = $wpdb->get_results($sql);
-
             } else {
                 $message_ids = array_map('intval', $message_ids);
 
                 if( !! $thread_id && count( $message_ids ) > 0 ) {
                     $query = $wpdb->prepare( "
-                        SELECT id, thread_id, sender_id, message, date_sent
+                        SELECT id, thread_id, sender_id, message, created_at, updated_at, temp_id
                         FROM  " . bm_get_table('messages') . "
                         WHERE `thread_id` = %d
                         AND `id` IN (" . implode(',', $message_ids) . ")
-                        ORDER BY `date_sent` DESC
+                        ORDER BY `created_at` DESC
                         ", $thread_id );
 
                     $messages = $wpdb->get_results( $query );
                 } elseif ( ! $thread_id && count( $message_ids ) > 0 ) {
                     $query = $wpdb->prepare( "
-                        SELECT id, thread_id, sender_id, message, date_sent
+                        SELECT id, thread_id, sender_id, message, created_at, updated_at, temp_id
                         FROM  " . bm_get_table('messages') . "
                         WHERE `id` IN (" . implode(',', $message_ids) . ")
-                        ORDER BY `date_sent` DESC
+                        ORDER BY `created_at` DESC
                     ");
 
                     $messages = $wpdb->get_results( $query );
@@ -1183,11 +1179,8 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 $_thread_id     = (int) $message->thread_id;
                 $user_ids[]     = $user_id;
                 $thread_ids[]   = $_thread_id;
-                $last_update    = (float) Better_Messages()->functions->get_message_meta( $message->message_id, 'bm_last_update', true );
-                $created_time   = (float) Better_Messages()->functions->get_message_meta( $message->message_id, 'bm_created_time', true );
-
-                Better_Messages()->functions->check_created_time( $message->message_id, $message->date_sent, $created_time );
-
+                $message->updated_at = (int) $message->updated_at;
+                $message->created_at = (int) $message->created_at;
 
                 $messages[ $key ]->sender_id  = $user_id;
                 $messages[ $key ]->thread_id  = $_thread_id;
@@ -1210,10 +1203,6 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 } else {
                     $messages[$key]->favorited = 0;
                 }
-
-                $messages[ $key ]->lastUpdate = $last_update;
-                $messages[ $key ]->createdAt  = $created_time;
-                $messages[ $key ]->tmpId      = Better_Messages()->functions->get_message_meta( $message->message_id, 'bm_tmp_id', true );
             }
 
             if( is_null($thread_id) ) {
@@ -1294,8 +1283,13 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
             $sql = $wpdb->prepare("
                 SELECT
                 `threads`.`id`    	        as `thread_id`,
-                MAX(`messages`.`id`)        as `message_id`,
-                MAX(`messages`.`date_sent`) as `date_sent`
+                ( SELECT `id`
+                    FROM " . bm_get_table('messages') . "
+                    WHERE `thread_id` = `threads`.`id`
+                    ORDER BY `created_at` DESC
+                    LIMIT 1
+                ) as `message_id`,
+                MAX(`messages`.`created_at`) as `created_at`
                 FROM " . bm_get_table('threads') . " threads
                 INNER JOIN " . bm_get_table('recipients') . " recipients
                     ON threads.`id` = recipients.`thread_id`
@@ -1328,9 +1322,14 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
 
                 $sql = $wpdb->prepare("
                     SELECT
-                    `threads`.`id`    	        as `thread_id`,
-                    MAX(`messages`.`id`)        as `message_id`,
-                    MAX(`messages`.`date_sent`) as `date_sent`
+                    `threads`.`id`    	         as `thread_id`,
+                    ( SELECT `id`
+                        FROM " . bm_get_table('messages') . "
+                        WHERE `thread_id` = `threads`.`id`
+                        ORDER BY `created_at` DESC
+                        LIMIT 1
+                    ) as `message_id`,
+                    MAX(`messages`.`created_at`) as `created_at`
                     FROM " . bm_get_table('threads') . " threads
                     INNER JOIN " . bm_get_table('recipients') . " recipients
                         ON threads.`id` = recipients.`thread_id`
@@ -1378,19 +1377,6 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
             AND `messages`.`id` IS NULL", $since ) ) );
         }
 
-        public function get_erased_threads( $since ){
-            global $wpdb;
-
-            return array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
-                "SELECT threadsmeta.bm_thread_id, threadsmeta.meta_value
-                FROM " . bm_get_table('threads') . " threads
-                RIGHT JOIN " . bm_get_table('threadsmeta') . " threadsmeta ON
-                    `threadsmeta`.`bm_thread_id` = `threads`.`id`
-                WHERE threadsmeta.meta_value > %d
-                AND threadsmeta.meta_key = 'bm_last_update'
-                AND `threads`.`id` IS NULL", $since ) ) );
-        }
-
         public function load_more( WP_REST_Request $request ){
             global $wpdb;
 
@@ -1422,36 +1408,46 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
 
             if( $mode === 'until' ){
                 $sql = $wpdb->prepare("
-                    SELECT MIN(id)
-                    FROM `" . bm_get_table('messages') . "` 
-                    WHERE `thread_id` = %d 
-                    AND `id` <= %d
-                    ORDER BY `id` ASC
-                LIMIT 0, 20", $thread_id, $to );
+                SELECT `created_at`
+                FROM `" . bm_get_table('messages') . "` 
+                WHERE `thread_id` = %d 
+                AND `id` = %d", $thread_id, $to );
 
-                $first = (int) $wpdb->get_var( $sql );
+                $from_time = $wpdb->get_var( $sql );
 
-                if( $first ) {
+                if( $from_time ) {
                     $sql = $wpdb->prepare("
                     SELECT id
-                        FROM `" . bm_get_table('messages') . "` 
-                        WHERE `thread_id` = %d 
-                        AND `id` >= %d
-                    ORDER BY `id` DESC", $thread_id, $first);
+                    FROM `" . bm_get_table('messages') . "` 
+                    WHERE `thread_id` = %d 
+                    AND `created_at` >= %d
+                    ORDER BY `created_at` DESC", $thread_id, $from_time);
 
                     $from = array_map('intval', $wpdb->get_col($sql));
                 } else {
                     $from = [];
                 }
             } else if( $from > 0 && $to > 0 ){
-                $sql = $wpdb->prepare("SELECT id
+                $sql = $wpdb->prepare("
+                SELECT `created_at`
                 FROM `" . bm_get_table('messages') . "` 
                 WHERE `thread_id` = %d 
-                AND `id` < %d
-                ORDER BY `id` DESC
-                LIMIT %d, %d", $thread_id, $from, 0, $lazyLoadCount );
+                AND `id` = %d", $thread_id, $from );
 
-                $from = array_map('intval', $wpdb->get_col( $sql ));
+                $from_time = $wpdb->get_var( $sql );
+
+                if( $from_time ) {
+                    $sql = $wpdb->prepare("SELECT id
+                FROM `" . bm_get_table('messages') . "` 
+                WHERE `thread_id` = %d 
+                AND `created_at` < %d
+                ORDER BY `created_at` DESC
+                LIMIT %d, %d", $thread_id, $from_time, 0, $lazyLoadCount);
+
+                    $from = array_map('intval', $wpdb->get_col($sql));
+                } else {
+                    $from = [];
+                }
             }
 
             if( is_array( $from ) && count( $from ) === 0 ){
@@ -1610,8 +1606,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 `recipients`.`is_muted`     as `is_muted`,
                 `recipients`.`is_pinned`    as `is_pinned`,
                 `recipients`.`last_update`  as `last_update`,
-                MAX(`messages`.`id`)        as `last_message`,
-                MAX(`messages`.`date_sent`) as `date_sent`
+                MAX(`messages`.`created_at`) as `created_at`
                 FROM " . bm_get_table('threads') . " threads
                 INNER JOIN " . bm_get_table('recipients') . " recipients
                     ON threads.`id` = recipients.`thread_id`
@@ -1632,16 +1627,15 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
             if( count($thread_ids) > 0 ) {
                 $sql = $wpdb->prepare("
                 SELECT
-                `threads`.`id`    	        as `thread_id`,
-                `threads`.`type`    	    as `type`,
-                `threads`.`subject`    	    as `subject`,
-                `recipients`.`unread_count` as `unread_count`,
-                `recipients`.`is_muted`     as `is_muted`,
-                `recipients`.`is_pinned`    as `is_pinned`,
-                `recipients`.`last_update`  as `last_update`,
-                `recipients`.`is_deleted`   as `is_deleted`,
-                MAX(`messages`.`id`)        as `last_message`,
-                MAX(`messages`.`date_sent`) as `date_sent`
+                `threads`.`id`    	         as `thread_id`,
+                `threads`.`type`    	     as `type`,
+                `threads`.`subject`    	     as `subject`,
+                `recipients`.`unread_count`  as `unread_count`,
+                `recipients`.`is_muted`      as `is_muted`,
+                `recipients`.`is_pinned`     as `is_pinned`,
+                `recipients`.`last_update`   as `last_update`,
+                `recipients`.`is_deleted`    as `is_deleted`,
+                MAX(`messages`.`created_at`) as `created_at`
                 FROM " . bm_get_table('threads') . " threads
                 LEFT JOIN " . bm_get_table('recipients') . " recipients
                     ON threads.`id` = recipients.`thread_id`
@@ -1661,17 +1655,16 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 if( ! $personal_data ) {
                     $sql = "
                     SELECT
-                    `threads`.`id`    	        as `thread_id`,
-                    `threads`.`type`    	    as `type`,
-                    `threads`.`subject`    	    as `subject`,
-                    MAX(`messages`.`id`)        as `last_message`,
-                    MAX(`messages`.`date_sent`) as `date_sent`
+                    `threads`.`id`    	         as `thread_id`,
+                    `threads`.`type`    	     as `type`,
+                    `threads`.`subject`    	     as `subject`,
+                    MAX(`messages`.`created_at`) as `created_at`
                     FROM " . bm_get_table('threads') . " threads
                     LEFT JOIN " . bm_get_table('messages') . " messages 
                         ON threads.`id` = messages.`thread_id`
                     WHERE  `threads`.`id` IN (" . implode(',', array_map('intval', $thread_ids)) . ")
                     GROUP BY `threads`.`id`
-                    ORDER BY `messages`.`date_sent` DESC";
+                    ORDER BY `messages`.`created_at` DESC";
                 }
             }
 
@@ -1745,19 +1738,20 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 $thread_id  = (int) $thread->thread_id;
                 $is_hidden  = ( Better_Messages()->functions->get_thread_meta($thread_id, 'exclude_from_threads_list') === '1' );
                 $is_deleted = ( isset( $thread->is_deleted ) ? ($thread->is_deleted === '1') : false );
+                $moderators =  (array) Better_Messages()->functions->get_moderators( $thread_id );
 
                 $thread_item =  [
                     'thread_id'          => $thread_id,
-                    'lastMessage'        => (int) $thread->last_message,
                     'isHidden'           => (int) $is_hidden,
                     'isDeleted'          => (int) $is_deleted,
                     'type'               => $thread_type,
                     'title'              => html_entity_decode($title),
                     'subject'            => (string) html_entity_decode($thread->subject),
                     'image'              => $image,
-                    'lastTime'           => (string) $thread->date_sent,
+                    'lastTime'           => (int) $thread->created_at,
                     'participants'       => array_map('intval', array_values($_all_user_ids)),
                     'participantsCount'  => (int) count( $_all_user_ids ),
+                    'moderators'         => $moderators,
                     'url'                => $url,
                     'meta'              => [
                         'allowInvite' => Better_Messages()->functions->get_thread_meta($thread_id, 'allow_invite') === 'yes'
@@ -1836,12 +1830,18 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 }
             }
 
-            return apply_filters( 'better_messages_rest_api_update_data', [
+            $return = apply_filters( 'better_messages_rest_api_update_data', [
                 'threads'    => $threads,
                 'users'      => $users,
                 'messages'   => $messages,
                 'serverTime' => $server_time
             ], $current_user_id, 0 );
+
+            if( isset( $request ) && count($excluded) === 0 ){
+                $return['emojis'] = Better_Messages_Emojis()->get_emoji_settings();
+            }
+
+            return $return;
         }
 
         public function can_reply(WP_REST_Request $request) {
@@ -1856,7 +1856,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
             $has_access = Better_Messages()->functions->check_access( $thread_id, $user_id, 'reply' );
 
             if( ! $has_access ){
-                $temp_id = sanitize_text_field( $request->get_param('tmpId') );
+                $temp_id = sanitize_text_field( $request->get_param('temp_id') );
                 do_action('better_messages_on_message_not_sent', $thread_id, $temp_id, [] );
 
                 $thread = $this->get_threads([$thread_id]);
@@ -1915,7 +1915,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
             } else {
                 $error = new WP_Error();
 
-                $temp_id = sanitize_text_field( $request->get_param('tmpId') );
+                $temp_id = sanitize_text_field( $request->get_param('temp_id') );
                 do_action('better_messages_on_message_not_sent', $thread_id, $temp_id, $errors );
 
                 $thread = $this->get_threads( [$thread_id] );

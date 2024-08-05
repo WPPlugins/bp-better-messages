@@ -23,19 +23,16 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             /**
              * Modify message before save
              */
-            add_filter( 'bp_better_messages_pre_format_message', array( $this, 'nice_files' ), 90, 4 );
-
             add_action( 'init', array($this, 'register_cleaner') );
-
+            add_filter( 'bp_better_messages_pre_format_message', array( $this, 'nice_files' ), 90, 4 );
             add_action( 'bp_better_messages_clear_attachments', array($this, 'remove_old_attachments') );
-
             add_filter( 'better_messages_rest_message_meta', array( $this, 'files_message_meta'), 10, 4 );
 
             if ( Better_Messages()->settings['attachmentsEnable'] === '1' ) {
                 add_action( 'rest_api_init',  array( $this, 'rest_api_init' ) );
-                add_filter( 'bp_better_messages_script_variable', array( $this, 'attachments_script_vars' ), 10, 1 );
                 add_action( 'wp_enqueue_scripts', array( $this, 'load_scripts' ), 9 );
                 add_action( 'better_messages_register_script_dependencies', array($this, 'load_scripts'), 10, 1);
+                add_filter( 'bp_better_messages_script_variable', array( $this, 'attachments_script_vars' ), 10, 1 );
             }
         }
 
@@ -49,8 +46,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
             $is_dev = defined( 'BM_DEV' );
 
-            $version = '3.9.3';
-
+            $version = '3.9.5';
             $suffix = ( $is_dev ? '' : '.min' );
 
             $deps = [
@@ -97,6 +93,10 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
         }
 
         public function files_message_meta( $meta, $message_id, $thread_id, $content ){
+            if( $content === '<!-- BM-DELETED-MESSAGE -->' ){
+                return $meta;
+            }
+
             $attachments = Better_Messages()->functions->get_message_meta( $message_id, 'attachments', true );
 
             $files = [];

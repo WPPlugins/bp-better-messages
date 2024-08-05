@@ -223,6 +223,8 @@ if ( !class_exists( 'Better_Messages_Notifications' ) ):
         public function update_last_email( $user_id, $thread_id, $time ){
             global $wpdb;
 
+            if( ! $time ) $time = '1970-01-01 00:00:00';
+
             $sql = $wpdb->prepare("
             UPDATE `" . bm_get_table('recipients') . "`
             SET last_email = %s
@@ -258,7 +260,7 @@ if ( !class_exists( 'Better_Messages_Notifications' ) ):
             $select[] = "`recipients`.`thread_id`";
             $select[] = "`recipients`.`unread_count`";
             $select[] = "`recipients`.`last_email`";
-            $select[] = "(SELECT MAX(m2.date_sent) FROM `" . bm_get_table('messages') . "` `m2` WHERE `m2`.thread_id = `recipients`.thread_id) `last_date`";
+            $select[] = "(SELECT IFNULL(MAX(m2.date_sent), '1970-01-01') FROM `" . bm_get_table('messages') . "` `m2` WHERE `m2`.thread_id = `recipients`.thread_id) `last_date`";
 
             $from[] = "`" . bm_get_table('recipients') . "` `recipients` INNER JOIN `" . bm_get_table('users') . "` as `user_index` ON `recipients`.`user_id` = `user_index`.`ID`";
 
@@ -275,6 +277,7 @@ if ( !class_exists( 'Better_Messages_Notifications' ) ):
             $having[] = "( `recipients`.`last_email` IS NULL OR `recipients`.`last_email` < `last_date` )";
             $order_by = "`recipients`.`last_email` ASC";
             $limit = "0, 100";
+
 
             $select = apply_filters( 'better_messages_notifications_threads_select_sql', $select );
             $from = apply_filters( 'better_messages_notifications_threads_from_sql', $from );
@@ -715,13 +718,9 @@ if ( !class_exists( 'Better_Messages_Notifications' ) ):
 
                         if( is_array( $threads ) && count( $threads ) > 0 ){
                             foreach( $threads as $thread_id => $last_id ){
-                                $last_time = $wpdb->get_var( $wpdb->prepare(  "SELECT date_sent FROM `" . bm_get_table('messages') . "'` WHERE `thread_id` = %d AND `id` = %d", $thread_id, $last_id ) );
-                                if( ! $last_time ) {
-                                    $meta_time = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM `" . bm_get_table('meta') . "` WHERE `bm_message_id` = %d AND `meta_key` = 'bm_last_update'", $last_id ) );
-
-                                    if( $meta_time ){
-                                        $last_time = gmdate('Y-m-d H:i:s', substr($meta_time, 0, 10));
-                                    }
+                                $last_time = $wpdb->get_var( $wpdb->prepare(  "SELECT created_at FROM `" . bm_get_table('messages') . "'` WHERE `thread_id` = %d AND `id` = %d", $thread_id, $last_id ) );
+                                if( $last_time ) {
+                                    $last_time = gmdate( 'Y-m-d H:i:s', substr( $last_time, 0, 10 ) );
                                 }
 
                                 if( ! $last_time ) {

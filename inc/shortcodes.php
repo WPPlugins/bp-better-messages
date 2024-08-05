@@ -48,6 +48,7 @@ class Better_Messages_Shortcodes
         add_shortcode( 'better_messages_audio_call_button', array( $this, 'bp_better_messages_audio_call_button' ) );
 
         add_shortcode( 'better_messages_single_conversation', array( $this, 'better_messages_single_conversation' ) );
+        add_shortcode( 'better_messages_user_conversation', array( $this, 'better_messages_user_conversation' ) );
 
         add_shortcode( 'better_messages_live_chat_button',  array( $this, 'better_messages_live_chat_button' ) );
     }
@@ -128,6 +129,10 @@ class Better_Messages_Shortcodes
     }
 
     public function better_messages_single_conversation( $args ){
+        if( ! is_user_logged_in() && ! Better_Messages()->guests->guest_access_enabled() ) {
+            return Better_Messages()->functions->render_login_form();
+        }
+
         $thread_id = intval( $args['thread_id'] );
         $thread = Better_Messages()->functions->get_thread( $thread_id );
 
@@ -136,6 +141,25 @@ class Better_Messages_Shortcodes
         } else {
             return '<p>' . __('Conversation not exists', 'bp-better-messages') .  '</p>';
         }
+    }
+
+    public function better_messages_user_conversation( $args )
+    {
+        if( ! is_user_logged_in() && ! Better_Messages()->guests->guest_access_enabled() ) {
+            return Better_Messages()->functions->render_login_form();
+        }
+
+        $user_id = intval( $args['user_id'] );
+        //$thread = Better_Messages()->functions->get_thread( $thread_id );
+
+        $initialHeight = (int) apply_filters( 'bp_better_messages_max_height', Better_Messages()->settings['messagesHeight'] );
+        return '<div class="bp-messages-single-thread-wrap" style="height: ' . $initialHeight . 'px" data-user-id="' . $user_id . '">' . Better_Messages()->functions->container_placeholder() . '</div>';
+
+        /*if( $thread ) {
+            return Better_Messages()->functions->get_conversation_layout($thread_id);
+        } else {
+            return '<p>' . __('Conversation not exists', 'bp-better-messages') .  '</p>';
+        }*/
     }
 
     public function bp_better_messages(){

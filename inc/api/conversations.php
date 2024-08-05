@@ -165,24 +165,52 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Conversations' ) ):
                 );
             }
 
+            $moderator = Better_Messages()->functions->is_thread_super_moderator( $user_id, $thread_id );
+
+            if( $moderator ){
+                $moderators = Better_Messages()->functions->get_moderators( $thread_id );
+
+                $otherModerators = array_diff($moderators, [$user_id]);
+
+                if ( empty($otherModerators) ) {
+                    // There are no other moderators besides the current user
+                    return new WP_Error(
+                        'rest_forbidden',
+                        _x( 'Sorry, you are moderator of this conversation, please assign other moderator, before you can leave it', 'Rest API Error', 'bp-better-messages' ),
+                        array( 'status' => rest_authorization_required_code() )
+                    );
+                }
+
+            }
+
             return Better_Messages()->functions->remove_participant_from_thread( $thread_id, $user_id );
         }
 
         public function unmake_moderator( WP_REST_Request $request ){
-            $thread_id = intval($request->get_param('id'));
-            $user_id   = intval($request->get_param('user_id'));
-
-            if( ! current_user_can('manage_options') ) {
-                return new WP_Error(
-                    'rest_forbidden',
-                    _x( 'Sorry, you are not allowed to do that', 'Rest API Error', 'bp-better-messages' ),
-                    array( 'status' => rest_authorization_required_code() )
-                );
-            }
+            $thread_id = intval( $request->get_param('id') );
+            $user_id   = intval( $request->get_param('user_id') );
 
             $thread_type = Better_Messages()->functions->get_thread_type( $thread_id );
 
-            if( $thread_type !== 'chat-room' ){
+            if( $thread_type === 'chat-room' ){
+                if( ! current_user_can('manage_options') ) {
+                    return new WP_Error(
+                        'rest_forbidden',
+                        _x( 'Sorry, you are not allowed to do that', 'Rest API Error', 'bp-better-messages' ),
+                        array( 'status' => rest_authorization_required_code() )
+                    );
+                }
+            }  else if( $thread_type === 'thread'){
+                $can_unmake = Better_Messages()->functions->is_thread_super_moderator( Better_Messages()->functions->get_current_user_id(), $thread_id );
+
+                if( ! $can_unmake ){
+                    return new WP_Error(
+                        'rest_forbidden',
+                        _x('Sorry, you are not allowed to do that', 'Rest API Error', 'bp-better-messages'),
+                        array('status' => rest_authorization_required_code())
+                    );
+                }
+            } else {
                 return new WP_Error(
                     'rest_forbidden',
                     _x( 'Sorry, you are not allowed to do that', 'Rest API Error', 'bp-better-messages' ),
@@ -204,24 +232,34 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Conversations' ) ):
         }
 
         public function make_moderator( WP_REST_Request $request ){
-            $thread_id = intval($request->get_param('id'));
-            $user_id   = intval($request->get_param('user_id'));
-
-            if( ! current_user_can('manage_options') ) {
-                return new WP_Error(
-                    'rest_forbidden',
-                    _x( 'Sorry, you are not allowed to do that', 'Rest API Error', 'bp-better-messages' ),
-                    array( 'status' => rest_authorization_required_code() )
-                );
-            }
+            $thread_id = intval( $request->get_param('id') );
+            $user_id   = intval( $request->get_param('user_id') );
 
             $thread_type = Better_Messages()->functions->get_thread_type( $thread_id );
 
-            if( $thread_type !== 'chat-room' ){
+            if( $thread_type === 'chat-room' ) {
+                if ( ! current_user_can('manage_options') ) {
+                    return new WP_Error(
+                        'rest_forbidden',
+                        _x('Sorry, you are not allowed to do that', 'Rest API Error', 'bp-better-messages'),
+                        array('status' => rest_authorization_required_code())
+                    );
+                }
+            } else if( $thread_type === 'thread'){
+                $can_make = Better_Messages()->functions->is_thread_super_moderator( Better_Messages()->functions->get_current_user_id(), $thread_id );
+
+                if( ! $can_make ){
+                    return new WP_Error(
+                        'rest_forbidden',
+                        _x('Sorry, you are not allowed to do that', 'Rest API Error', 'bp-better-messages'),
+                        array('status' => rest_authorization_required_code())
+                    );
+                }
+            } else {
                 return new WP_Error(
                     'rest_forbidden',
-                    _x( 'Sorry, you are not allowed to do that', 'Rest API Error', 'bp-better-messages' ),
-                    array( 'status' => rest_authorization_required_code() )
+                    _x('Sorry, you are not allowed to do that', 'Rest API Error', 'bp-better-messages'),
+                    array('status' => rest_authorization_required_code())
                 );
             }
 
@@ -340,6 +378,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Conversations' ) ):
 
         public function clear_messages( WP_REST_Request $request ){
             $thread_id      = intval($request->get_param('id'));
+
             $can_erase = BP_Better_Messages()->functions->can_clear_thread( Better_Messages()->functions->get_current_user_id(), $thread_id );
 
             if( ! $can_erase ){
@@ -350,10 +389,45 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Conversations' ) ):
                 );
             }
 
-            BP_Better_Messages()->functions->clear_thread( $thread_id );
-            BP_Better_Messages()->hooks->clean_thread_cache( $thread_id );
+            set_time_limit(0);
 
-            return true;
+            global $wpdb;
+
+            $messages_count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM " . bm_get_table('messages') . " WHERE `thread_id` = %d", $thread_id));
+
+            if( $messages_count > 0 ){
+                global $wpdb;
+
+                $message_ids = $wpdb->get_col($wpdb->prepare("SELECT id FROM " . bm_get_table('messages') . " WHERE `thread_id` = %d LIMIT 0, 50", $thread_id));
+
+                if( count( $message_ids ) > 0 ){
+                    foreach ( $message_ids as $message_id ) {
+                        Better_Messages()->functions->delete_message( $message_id, $thread_id, false, 'delete' );
+                    }
+                }
+            }
+
+            $messages_count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM " . bm_get_table('messages') . " WHERE `thread_id` = %d", $thread_id));
+
+            if( $messages_count === 0 ){
+                $time = bp_core_current_time();
+
+                // Updating users unread counters in local db
+                $wpdb->prepare(
+                "UPDATE " . bm_get_table('recipients') . " 
+                SET unread_count = 0,
+                last_read = %s,
+                last_delivered = %s
+                WHERE thread_id = %d",
+                $time, $time, $thread_id );
+
+                do_action( 'better_messages_thread_updated', $thread_id );
+                do_action( 'better_messages_thread_cleared', $thread_id );
+
+                BP_Better_Messages()->hooks->clean_thread_cache( $thread_id );
+            }
+
+            return $messages_count;
         }
 
         public function get_mentions_suggestions( WP_REST_Request $request ){

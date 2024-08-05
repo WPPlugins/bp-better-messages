@@ -408,6 +408,24 @@ $all_roles['bm-guest'] = [
 
         }
 
+
+        var disableUsersSearch = $('input[name="disableUsersSearch"]');
+        var searchAllUsers = $('input[name="searchAllUsers"]');
+        var enableUsersSuggestions = $('input[name="enableUsersSuggestions"]');
+
+        function changeUsersSearch(){
+            if( disableUsersSearch.is(':checked') ){
+                searchAllUsers.attr('disabled', true);
+                enableUsersSuggestions.attr('disabled', true);
+            } else {
+                searchAllUsers.attr('disabled', false);
+                enableUsersSuggestions.attr('disabled', false);
+            }
+        }
+
+        changeUsersSearch();
+        disableUsersSearch.on('change', changeUsersSearch);
+
         var singleThreadCheckbox = $('input[name="singleThreadMode"]');
         var newThreadCheckbox = $('input[name="newThreadMode"]');
 
@@ -610,7 +628,7 @@ $all_roles['bm-guest'] = [
                         <tr class="bm-redirect-unlogged-row" style="display: none">
                             <th scope="row">
                                 <?php _ex( 'Redirect unlogged-in users to Login Page', 'Settings page', 'bp-better-messages' ); ?>
-                                <p style="font-size: 10px;"><?php _ex( 'Redirect unlogged-in users to Login page when they are visiting Better Messages Location page.', 'Settings page', 'bp-better-messages' ); ?></p>
+                                <p style="font-size: 10px;"><?php _ex( 'Redirect unlogged-in users to Login page when they are visiting Better Messages Location page', 'Settings page', 'bp-better-messages' ); ?></p>
                             </th>
                             <td>
                                 <fieldset>
@@ -988,7 +1006,6 @@ $all_roles['bm-guest'] = [
                                     <th>
                                         <?php _ex( 'Disable subject', 'Settings page', 'bp-better-messages' ); ?>
                                         <p style="font-size: 10px;"><?php _ex( 'Disable subject when starting new conversation', 'Settings page', 'bp-better-messages' ); ?></p>
-                                        <p style="font-size: 10px;"><?php _ex( 'This will also disable subjects for already started conversations', 'Settings page', 'bp-better-messages' ); ?></p>
                                     </th>
                                 </tr>
                                 </tbody>
@@ -1019,17 +1036,6 @@ $all_roles['bm-guest'] = [
 
                                 <tr valign="top" class="">
                                     <td>
-                                        <input name="searchAllUsers" type="checkbox" <?php if($this->settings[ 'disableUsersSearch' ] === '1') echo 'disabled'; ?> <?php checked( $this->settings[ 'searchAllUsers' ], '1' ); ?> value="1" />
-                                    </td>
-                                    <th>
-                                        <?php _ex( 'Search all users', 'Settings page', 'bp-better-messages' ); ?>
-                                        <p style="font-size: 10px;"><?php _ex( 'Enable search among all users when starting new conversation', 'Settings page', 'bp-better-messages' ); ?></p>
-                                        <p style="font-size: 10px;"><?php _ex( 'Otherwise search works only within friends. (Admins can search all users even if this option is disabled).', 'Settings page', 'bp-better-messages' ); ?></p>
-                                    </th>
-                                </tr>
-
-                                <tr valign="top" class="">
-                                    <td>
                                         <input name="enableUsersSuggestions" type="checkbox" <?php if($this->settings[ 'disableUsersSearch' ] === '1') echo 'disabled'; ?> <?php checked( $this->settings[ 'enableUsersSuggestions' ], '1' ); ?> value="1" />
                                     </td>
                                     <th>
@@ -1038,6 +1044,19 @@ $all_roles['bm-guest'] = [
                                         <p style="font-size: 10px;"><?php _ex( 'Friends are listed first, after that listed lastly active users', 'Settings page', 'bp-better-messages' ); ?></p>
                                     </th>
                                 </tr>
+
+                                <?php if( Better_Messages()->functions->is_friends_active() ){ ?>
+                                    <tr valign="top" class="">
+                                        <td>
+                                            <input name="searchAllUsers" type="checkbox" <?php if($this->settings[ 'disableUsersSearch' ] === '1' ) echo 'disabled'; ?> <?php checked( $this->settings[ 'searchAllUsers' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Search all users', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Enable search among all users when starting new conversation', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <p style="font-size: 10px;"><?php _ex( 'Otherwise search works only within friends. (Admins can search all users even if this option is disabled).', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                <?php } ?>
                                 </tbody>
                             </table>
                         </fieldset>
@@ -1812,6 +1831,28 @@ $all_roles['bm-guest'] = [
                         ?>
                         <input name="enablePushNotifications" type="checkbox" <?php checked( $this->settings[ 'enablePushNotifications' ], '1' ); ?> value="1" <?php  if( $disabled ) echo 'disabled'; ?> />
                         <?php echo apply_filters('better_messages_push_message_in_settings', ''); ?>
+                        <?php BP_Better_Messages()->functions->license_proposal(); ?>
+                    </td>
+                </tr>
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Send Push Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                    </th>
+                    <td>
+                        <?php $disabled = ! BP_Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium(); ?>
+
+                        <fieldset>
+                            <fieldset>
+                                <label><input type="radio" name="pushNotificationsLogic" value="offline" <?php checked( $this->settings[ 'pushNotificationsLogic' ], 'offline' ); ?>>
+                                    <?php _ex( 'When user is offline', 'Settings page', 'bp-better-messages' ); ?>
+                                </label>
+                                <br>
+                                <label><input type="radio" name="pushNotificationsLogic" value="unread" <?php checked( $this->settings[ 'pushNotificationsLogic' ], 'unread' ); ?>>
+                                    <?php _ex( 'If user is offline or did not read the message during 5 seconds', 'Settings page', 'bp-better-messages' ); ?>
+                                </label>
+                            </fieldset>
+                        </fieldset>
+
                         <?php BP_Better_Messages()->functions->license_proposal(); ?>
                     </td>
                 </tr>
@@ -2723,8 +2764,9 @@ $all_roles['bm-guest'] = [
                 <a class="nav-tab <?php if($active_integration === 'integrations_bm-ultimate-member') echo 'nav-tab-active'; ?>" id="integrations_bm-ultimate-member-tab" href="#integrations_bm-ultimate-member">Ultimate Member</a>
                 <a class="nav-tab <?php if($active_integration === 'integrations_bm-peepso') echo 'nav-tab-active'; ?>" id="integrations_bm-peepso-tab" href="#integrations_bm-peepso">PeepSo</a>
                 <a class="nav-tab" id="integrations_other-plugins-tab" href="#integrations_bm-other-plugins"><?php _ex( 'Other Plugins', 'Settings page', 'bp-better-messages' ); ?></a>
+                <a class="nav-tab" id="integrations_openai-tab" href="#integrations_openai">Open AI</a>
                 <a class="nav-tab" id="integrations_mycred-tab" href="#integrations_mycred">MyCRED</a>
-                <a class="nav-tab" id="integrations_mycred-tab" href="#integrations_gamipress">GamiPress</a>
+                <a class="nav-tab" id="integrations_gamipress-tab" href="#integrations_gamipress">GamiPress</a>
                 <a class="nav-tab" id="integrations_stickers-tab" href="#integrations_stickers"><?php _ex( 'GIFs & Stickers', 'Settings page', 'bp-better-messages' ); ?></a>
                 <a class="nav-tab" id="integrations_emojies-tab" href="#integrations_bm-emojies"><?php _ex( 'Emojis', 'Settings page','bp-better-messages' ); ?></a>
             </div>
@@ -2934,7 +2976,6 @@ $all_roles['bm-guest'] = [
             </div>
 
             <div id="integrations_bm-other-plugins" class="bpbm-subtab">
-
                 <table class="form-table">
                     <tbody>
 
@@ -3145,6 +3186,7 @@ $all_roles['bm-guest'] = [
                     </tbody>
                 </table>
             </div>
+
             <div id="integrations_bm-emojies" class="bpbm-subtab">
                 <style type="text/css">
                     .smilesList{
@@ -3985,6 +4027,38 @@ $all_roles['bm-guest'] = [
                 </table>
             </div>
 
+            <div id="integrations_openai" class="bpbm-subtab">
+                <?php if (version_compare(phpversion(), '8.1', '<')) { ?>
+                    <div class="bp-better-messages-connection-check bpbm-error" style="margin:20px 0 0;max-width:100%">
+                        <?php echo sprintf(esc_html_x('Website must to have PHP version %s or higher, currently PHP version %s is used.', 'Settings page', 'bp-better-messages'), '<strong>8.1</strong>', '<strong>' . phpversion() . '</strong>' ); ?>
+                    </div>
+                <?php } ?>
+
+                <?php
+                $openai_error = get_option( 'better_messages_openai_error', false );
+
+                if( ! empty( $openai_error ) ){
+                    echo '<div class="notice notice-error">';
+                    echo '<p><b>Open AI Error:</b> ' . $openai_error . '</p>';
+                    echo '</div>';
+                } ?>
+                <table class="form-table">
+                    <tbody>
+                    <tr valign="top" class="">
+                        <th scope="row" valign="top">
+                            <?php _ex( 'API Key', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-weight:normal">
+                                <a href="https://www.wordplus.org/open-ai-keys" target="_blank"><?php _ex( 'Get License Key', 'Settings page', 'bp-better-messages' ); ?></a>
+                            </p>
+                        </th>
+                        <td>
+                            <input name="openAiApiKey" type="text" style="width: 100%"  value="<?php esc_attr_e(wp_unslash($this->settings['openAiApiKey'])); ?>" />
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
             <div id="integrations_mycred" class="bpbm-subtab ">
                 <?php if ( ! class_exists( 'myCRED_Core' ) ) { ?>
                     <div class="bp-better-messages-connection-check bpbm-error" style="margin: 20px 0;">
@@ -4168,7 +4242,6 @@ $all_roles['bm-guest'] = [
                     </tbody>
                 </table>
             </div>
-
 
             <div id="integrations_gamipress" class="bpbm-subtab ">
                 <?php if ( ! class_exists( 'GamiPress' ) ) { ?>
@@ -4379,7 +4452,6 @@ $all_roles['bm-guest'] = [
                     </tbody>
                 </table>
             </div>
-
 
         </div>
 
@@ -4686,6 +4758,20 @@ $all_roles['bm-guest'] = [
                     </th>
                     <td>
                         <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[better_messages_pm_button text="Private Message" subject="Have a question to you" message="Lorem Ipsum is simply dummy text of the printing and typesetting industry." target="_self" class="extra-class" fast_start="0" url_only="0"]'>
+                    </td>
+                </tr>
+
+                <tr valign="top" class="">
+                    <th scope="row" valign="top" style="width: 350px;">
+                        <?php _ex( 'Live Chat Button', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-weight: normal"><?php _ex('Universal button for starting new conversation or continue existing conversation with same unique tag with any user on your website', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('This shortcode will try to find user_id from environment, for example author of post and display Private Message button.', 'Settings page', 'bp-better-messages'); ?></p>
+                        <p style="font-weight: normal"><?php _ex('You can force user id with user_id="1" attribute.', 'Settings page', 'bp-better-messages'); ?></p>
+
+                        <a href="https://www.better-messages.com/docs/shortcodes/better_messages_live_chat_button" class="button bm-docs-btn" target="_blank">Docs <span class="dashicons dashicons-external"></span></a>
+                    </th>
+                    <td>
+                        <input readonly type="text" style="width: 100%;" onclick="this.focus();this.select()" value='[better_messages_live_chat_button type="button" text="Private Message" subject="Have a question to you" unique_tag="private_conversation"]'>
                     </td>
                 </tr>
 

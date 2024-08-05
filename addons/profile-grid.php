@@ -108,12 +108,12 @@ if ( !class_exists( 'Better_Messages_Profile_Grid' ) ){
         }
 
         public function profile_tab_link( $id, $tab, $uid, $gid, $primary_gid ){
-            if(  $id === 'bm-messages' && (int) $uid === Better_Messages()->functions->get_current_user_id()  ){
+            if( $id === 'bm-messages' && (int) $uid === Better_Messages()->functions->get_current_user_id()  ){
                 echo '<li class="pm-profile-tab pm-pad10 bm-message-tab"><a class="pm-dbfl" id="bm-pg-messages-link" href="#bm-pg-messages">'
                     . _x('Messages', 'ProfileGrid Integration', 'bp-better-messages') .
                     " " . do_shortcode('[better_messages_unread_counter hide_when_no_messages="1" preserve_space="0"]') .
                     '</a><div class="pm-border-slide"></div></li>';
-            } else {
+            } else if( $id === 'bm-messages' ) {
                 echo '<div class="pm-difr pm-pad20">';
                 $url = Better_Messages()->functions->private_message_link( $uid );
                 echo '<a id="message_user" href="' . $url . '">' . _x('Message', 'ProfileGrid Integration', 'bp-better-messages') . '</a>';

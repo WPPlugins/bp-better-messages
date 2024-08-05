@@ -347,7 +347,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Admin' ) ):
             $count = $wpdb->get_var( "
             SELECT COUNT(*) 
             FROM `" . bm_get_table('messages') . "`
-            WHERE `date_sent` > '0000-00-00 00:00:00'
+            WHERE `created_at` > 0
             AND `message` != '<!-- BBPM START THREAD -->'
             $sender_sql $search_sql $thread_sql");
 
@@ -357,10 +357,10 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Admin' ) ):
                   FROM `" . bm_get_table('recipients') . "` 
                  WHERE `thread_id` = `messages`.`thread_id`) participants
                 FROM `" . bm_get_table('messages') . "` `messages`
-                WHERE `date_sent` > '0000-00-00 00:00:00'
+                WHERE `created_at` > 0
                 AND `message` != '<!-- BBPM START THREAD -->'
                 $sender_sql $search_sql $thread_sql
-                ORDER BY `id` DESC
+                ORDER BY `created_at` DESC
                 LIMIT {$offset}, {$per_page}
             ", ARRAY_A );
 
@@ -407,15 +407,28 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Admin' ) ):
                         $content .= '</div>';
                     }
 
+                    $participants_count = (int) $message['participants'];
                     $item = [
                         'id'           => $message['id'],
-                        'user'         => Better_Messages()->functions->rest_user_item( $message['sender_id'] ),
+                        'sender'       => Better_Messages()->functions->rest_user_item( $message['sender_id'] ),
                         'thread_id'    => $message['thread_id'],
                         'message'      => $content,
                         'time'         => $message['date_sent'],
                         'view_link'    => $view_link,
-                        'participants' => $message['participants']
+                        'participants' => $participants_count
                     ];
+
+                    if( $participants_count === 2 ){
+                         $recipients = Better_Messages()->functions->get_recipients( $message['thread_id'] );
+
+                         if( count($recipients) === 2 ) {
+                             $receivers = array_filter($recipients, function ($item) use ($message) {
+                                 return (int) $item->user_id !== (int) $message['sender_id'];
+                             });
+
+                             $item['receiver'] = Better_Messages()->functions->rest_user_item( reset($receivers)->user_id );
+                         }
+                    }
 
                     $return['messages'][] = $item;
                 }

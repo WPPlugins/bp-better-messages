@@ -190,7 +190,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Bulk_Message' ) ):
             $thread_ids = [];
 
             if ( ! empty( $user_query->get_results() ) ) {
-                if( $selectors['singleThread'] ) {
+                if( isset($selectors['singleThread']) && $selectors['singleThread'] ) {
                     $user_ids = [];
                     foreach ( $user_query->get_results() as $user ) { $user_ids[] = $user; }
 
@@ -223,7 +223,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Bulk_Message' ) ):
 
                         $thread_id = null;
 
-                        if( $selectors['useExistingThread'] && $selectors['useExistingThread'] === '1' ) {
+                        if( isset($selectors['useExistingThread']) && $selectors['useExistingThread'] === '1' ) {
                             $thread_id = $this->get_existing_bulk_thread_id($user);
 
                             if( $thread_id ){
@@ -318,7 +318,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Bulk_Message' ) ):
             );
 
             if( $real_query ){
-                if( $selectors['singleThread'] ) {
+                if( isset($selectors['singleThread']) && $selectors['singleThread'] ) {
                     $args['number'] = -1;
                 } else {
                     $args['number'] = $per_page;

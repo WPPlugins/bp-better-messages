@@ -176,7 +176,7 @@ if ( !class_exists( 'Better_Messages_User_Config' ) ):
                 ];
             }
 
-            if( $user_id > 0 && $notifications && Better_Messages()->settings['enablePushNotifications'] === '1' ){
+            if( $user_id > 0 && $notifications && Better_Messages()->settings['enablePushNotifications'] === '1' && ! apply_filters( 'better_messages_3rd_party_push_active', false ) ){
                 $notifications['options'][] = [
                     'id'    => 'push_notifications',
                     'label' => _x('Browser push notifications', 'User settings', 'bp-better-messages'),

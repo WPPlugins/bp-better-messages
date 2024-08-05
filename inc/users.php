@@ -177,6 +177,14 @@ class Better_Messages_Users
         INSERT INTO `{$this->roles_table}` (user_id, role)
         SELECT (-1 * id) as user_id, 'bm-guest' as role
         FROM `" . bm_get_table('guests') . "` 
+        WHERE `ip` NOT LIKE 'ai-chat-bot%'
+        ON DUPLICATE KEY UPDATE role=role;");
+
+        $wpdb->query("
+        INSERT INTO `{$this->roles_table}` (user_id, role)
+        SELECT (-1 * id) as user_id, 'bm-bot' as role
+        FROM `" . bm_get_table('guests') . "` 
+        WHERE `ip` LIKE 'ai-chat-bot%'
         ON DUPLICATE KEY UPDATE role=role;");
 
         $wpdb->query( "DELETE FROM `{$this->users_table}` WHERE ID < 0 AND ID NOT IN (SELECT (-1 * id) FROM `" . bm_get_table('guests' ) . "` WHERE `deleted_at` IS NULL )" );

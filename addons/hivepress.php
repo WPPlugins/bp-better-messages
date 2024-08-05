@@ -71,10 +71,22 @@ if ( ! class_exists( 'Better_Messages_HivePress' ) ) {
         }
         public function add_messages_menu_item( $menu )
         {
+            $items = $menu['items'];
+
+            $minOrder = PHP_INT_MAX;
+
+            foreach ($items as $item) {
+                if ($item['_order'] < $minOrder) {
+                    $minOrder = $item['_order'];
+                }
+            }
+
+            $order = $minOrder + 1;
+
             $menu['items']['bm-messages'] = apply_filters( 'better_messages_hivepress_menu_item', [
                 'label' => __('Messages', 'bp-better-messages'),
                 'url' => Better_Messages()->functions->get_user_messages_url( Better_Messages()->functions->get_current_user_id() ),
-                '_order' => 6
+                '_order' => $order
             ] );
 
             return $menu;

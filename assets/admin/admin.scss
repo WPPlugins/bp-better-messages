@@ -412,7 +412,7 @@ table.build-info-table{
     tbody {
       tr {
         td {
-          &.user-td {
+          .user-td {
             display: flex;
             align-content: center;
             justify-content: flex-start;
@@ -818,4 +818,56 @@ table.build-info-table{
       text-align: center;
     }
   }
+}
+
+
+.bm-ai-chat-bot-settings {
+  .bm-help-icon {
+    font-size: 16px;
+    margin-left: 5px;
+    display: inline-block;
+    vertical-align: top;
+  }
+
+  .bm-ai-chat-bot-setting {
+    margin: 20px 0;
+
+    label {
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .form-table {
+      label {
+        font-weight: normal;
+      }
+
+      .bm-html-allowed {
+        color: gray;
+        font-size: 12px;
+        margin-left: 5px;
+      }
+
+      th {
+        width: 100px;
+      }
+
+      td {
+        input[type="text"] {
+          width: 100%;
+        }
+      }
+    }
+  }
+}
+
+
+.bm-admin-error{
+  display: block;
+  margin: 10px 0;
+  border: 1px solid #f5c6cb;
+  color: #721c24;
+  background-color: #f8d7da;
+  padding: 15px;
+  line-height: 24px;
 }

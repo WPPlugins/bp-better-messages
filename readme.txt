@@ -2,9 +2,9 @@
 Contributors: wordplus
 Tags: BuddyPress, Ultimate Member, private message, chat, messaging
 Requires at least: 5.9.0
-Tested up to: 6.5
+Tested up to: 6.6.1
 Requires PHP: 7.1
-Stable tag: 2.4.36
+Stable tag: 2.5.19
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -47,6 +47,7 @@ https://www.youtube.com/watch?v=WdsZb8SB0S8
 * Chat Rooms
 * Voice Messages (available as addon)
 * Pinned conversations feature
+* AI Chat Bots powered by Open AI ChatGPT API
 
 **And many more features not listed here and constantly expanding**
 
@@ -165,9 +166,84 @@ You can translate plugin to your language with LocoTranslate or [participate in 
 1. Thread list screen
 1. New Thread screen
 1. Writing notification
-1. Onsite notification
+1. Onsite notifications
 
 == Changelog ==
+
+= 2.5.19 =
+* New [better_messages_live_chat_button](https://www.better-messages.com/docs/shortcodes/better_messages_live_chat_button/) shortcode
+* Allowed to select more OpenAI models for AI Chat Bots
+* Other minor bugfixes and improvements
+
+= 2.5.17 - 2.5.18 =
+* Clear messages function reworked to properly delete messages in butches when there is alot of messages in chat room, etc
+* Minor improvement for HivePress integration
+* Minor fix for ProfileGrid integration
+* Update freemius SDK to 2.7.3
+* Other minor bugfixes and improvements
+
+= 2.5.14 - 2.5.16 =
+* Minor improvement for OneSignal integration which should fix issues with OneSignal Rest API in some cases
+* Tested up to WordPress 6.6
+* Other minor bugfixes and improvements
+* 2.5.16 bumping file uploader scripts version to prevent cache issues at some websites
+
+= 2.5.12 - 2.5.13 =
+* Added option to send Web Push Notifications even if user is online, but did not read the message during 5 seconds
+* Other minor bugfixes and improvements
+
+= 2.5.11 =
+* Improved OneSignal integration to use OneSignal Rest API instead of OneSignal frontend SDK for better stability when associating user id. The code snippet for OneSignal integration is not required anymore and if you have used it, you need to delete it.
+* Other minor bugfixes and improvements
+
+= 2.5.9 - 2.5.10 =
+* Minor bugfixes and improvements
+
+= 2.5.8 =
+* Minor tuning of markdown syntax parser
+* Other minor bugfixes and improvements
+
+= 2.5.5 - 2.5.7 =
+* 2.5.7 Fixed issue with regex expression which prevented plugin from working in older safari versions after latest updates
+* 2.5.6 version only updates Freemius SDK to 2.7.2 as 2.7.1 is reported to have some issues with licensing system
+* Fixed new lines formatting when editing messages
+* Fixed possible issues with Mini Chats opening wrong conversation
+* Removed shaked effect when opening duplicated mini chats to prevent blurring of text
+* Optimized initial load requests to prevent unnecessary requests on first load
+* Admins can add themselves to the other conversations if needed
+* Other minor bugfixes and improvements
+
+= 2.5.4 =
+* Guests and AI Chat Bots are not more affected by friendships restrictions
+* Fixed emojis selector was not working on first page load in some cases
+* Other minor bugfixes and improvements
+
+= 2.5.3 =
+* Added WP Cron powered system to ensure completion of reply for AI Chat Bots
+* Other minor bugfixes and improvements
+
+= 2.5.2 =
+* Added AI Chat Bots feature powered by Open AI ChatGPT API
+* New [better_messages_user_conversation](https://www.better-messages.com/docs/shortcodes/better_messages_user_conversation) shortcode
+* Added support for Markdown syntax in messages
+* Fixed error on user status change
+* Fixed migration of message dates from BuddyPress to Better Messages
+* Other minor bugfixes and improvements
+
+= 2.5.1 =
+* Last update was fixing issue with BuddyBoss theme messages dropdown menu header after BuddyBoss theme 2.5.70 update, but it was not fixed for users who using child theme, this update should fix it for all users
+
+= 2.5.0 =
+* Major optimization of database structure by merging some required meta fields to messages table, please resave plugin settings in case you notice any issues after updated
+* Private and Group Video Calls compatibility with Chrome 124 (will be released at April 16th 2024)
+* Participants list button was removed from the chats header and replace with Conversation information subpage
+* Now it's possible to change  subjects in all private conversation & private conversations with multiple participants
+* Now it's possible to assign moderators to private conversations with multiple participants
+* Now it's possible to leave private conversations with multiple participants when other moderators are assigned
+* Minor changes to translation strings, please update your translations if your website using translations
+* Fixed potential issue in email notifications mysql
+* Fixed messages BuddyBoss theme dropdown menu header after BuddyBoss theme 2.5.70 update
+* Updated Freemius SDK to 2.7.0
 
 = 2.4.36 =
 * Optimized SQL queries for chat room auto syncing process for better performance when there is thousands of participants

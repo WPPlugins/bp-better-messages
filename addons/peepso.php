@@ -96,7 +96,7 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
         }
 
         public function search_friends( $result, $search, $user_id  ){
-            if( ! class_exists('PeepSoFriendsModel') ) return $result;
+            if( ! class_exists('PeepSoFriendsModel') || $user_id < 0 ) return $result;
 
             $friends = PeepSoFriendsModel::get_instance()->get_friends_ids( $user_id );
 
@@ -197,6 +197,8 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
             $notFriends = array();
 
             foreach($recipients as $recipient){
+                if( $recipient < 0 ) continue;
+
                 $user = get_userdata( $recipient );
 
                 if( ! PeepSoFriendsModel::get_instance()->are_friends( get_current_user_id(), $user->ID ) ) {
@@ -225,9 +227,10 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
             /**
              * Allow users reply to admins even if not friends
              */
-            if( current_user_can('manage_options') || user_can( $friend_id, 'manage_options' ) ) {
+            if( current_user_can('manage_options') || user_can( $friend_id, 'manage_options' ) || $friend_id < 0 ) {
                 return $allowed;
             }
+
 
             $allowed = PeepSoFriendsModel::get_instance()->are_friends( $user_id, $friend_id );
 

@@ -206,8 +206,6 @@ class Better_Messages_Chats
 
         $is_participant = isset( $recipients[$user_id] );
 
-        $moderators =  (array) Better_Messages()->functions->get_moderators( $thread_id );
-
         if( has_post_thumbnail( $chat_id ) ) {
             $image_id = get_post_thumbnail_id($chat_id);
 
@@ -228,9 +226,6 @@ class Better_Messages_Chats
         $thread_item['chatRoom']['onlyJoinedCanRead']    = ( $settings['only_joined_can_read'] === '1' );
         $thread_item['chatRoom']['enableFiles']          = ( $settings['enable_files'] === '1' );
         $thread_item['chatRoom']['guestAllowed']         = in_array( 'bm-guest', $settings['can_join'] );
-
-        $thread_item['moderators']                       = $moderators;
-
         $thread_item['chatRoom']['mustJoinMessage']      = $settings['must_join_message'];
         $thread_item['chatRoom']['joinButtonText']       = $settings['join_button_text'];
         $thread_item['chatRoom']['notAllowedText']       = $settings['not_allowed_text'];
@@ -485,9 +480,9 @@ class Better_Messages_Chats
                 'edit_item'     => _x( 'Edit Chat Room', 'Chat Rooms', 'bp-better-messages' ),
                 'new_item'      => _x( 'New Chat Room', 'Chat Rooms', 'bp-better-messages' ),
                 'featured_image'        => _x( 'Chat Thumbnail', 'Chat Rooms', 'bp-better-messages' ),
-                'set_featured_image'    => _x( 'Set chat thumbnail', 'Overrides the “Set featured image” phrase for this post type. Added in 4.3', 'recipe' ),
-                'remove_featured_image' => _x( 'Remove chat thumbnail', 'Overrides the “Remove featured image” phrase for this post type. Added in 4.3', 'recipe' ),
-                'use_featured_image'    => _x( 'Use as chat thumbnail', 'Overrides the “Use as featured image” phrase for this post type. Added in 4.3', 'recipe' ),
+                'set_featured_image'    => _x( 'Set chat thumbnail', 'Chat Rooms', 'bp-better-messages' ),
+                'remove_featured_image' => _x( 'Remove chat thumbnail', 'Chat Rooms', 'bp-better-messages' ),
+                'use_featured_image'    => _x( 'Use as chat thumbnail', 'Chat Rooms', 'bp-better-messages' ),
             ],
             'publicly_queryable'   => false,
             'show_ui'              => true,
@@ -555,7 +550,6 @@ class Better_Messages_Chats
         );
 
         $args = get_post_meta( $chat_id, 'bpbm-chat-settings', true );
-
 
         if( empty($args) || ! is_array($args) ){
             $args = array();

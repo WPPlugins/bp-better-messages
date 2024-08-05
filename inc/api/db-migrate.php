@@ -4,7 +4,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
     class Better_Messages_Rest_Api_DB_Migrate
     {
 
-        private $db_version = 0.9;
+        private $db_version = 1.2;
 
         public static function instance()
         {
@@ -230,9 +230,14 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                       `sender_id` bigint(20) NOT NULL,
                       `message` longtext NOT NULL,
                       `date_sent` datetime NOT NULL,
+                      `created_at` bigint(20) NOT NULL DEFAULT '0',
+                      `updated_at` bigint(20) NOT NULL DEFAULT '0',
+                      `temp_id` varchar(50) DEFAULT NULL,
                       PRIMARY KEY (`id`),
                       KEY `sender_id` (`sender_id`),
-                      KEY `thread_id` (`thread_id`)
+                      KEY `thread_id` (`thread_id`),
+                      KEY `created_at` (`created_at`),
+                      KEY `updated_at` (`updated_at`)
                     ) ENGINE=InnoDB;",
 
                 "CREATE TABLE `" . bm_get_table('meta') ."` (
@@ -460,6 +465,55 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                     "ALTER TABLE `" . bm_get_table('recipients') . "` MODIFY last_delivered DATETIME DEFAULT '1970-01-01' NOT NULL;",
                     "ALTER TABLE `" . bm_get_table('recipients') . "` MODIFY last_read DATETIME DEFAULT '1970-01-01' NOT NULL;",
                     "ALTER TABLE `" . bm_get_table('recipients') . "` MODIFY last_email DATETIME DEFAULT '1970-01-01' NOT NULL;",
+                ],
+                '1.0' => [
+                    "ALTER TABLE `" . bm_get_table('messages') ."` ADD `created_at` BIGINT NOT NULL DEFAULT '0' AFTER `date_sent`;",
+                    "ALTER TABLE `" . bm_get_table('messages') ."` ADD `updated_at` BIGINT NOT NULL DEFAULT '0' AFTER `created_at`;",
+                    "ALTER TABLE `" . bm_get_table('messages') ."` ADD `temp_id` VARCHAR(50) NULL AFTER `updated_at`;",
+                    "ALTER TABLE `" . bm_get_table('messages') ."` ADD INDEX `created_at` (`created_at`);",
+                    "ALTER TABLE `" . bm_get_table('messages') ."` ADD INDEX `updated_at` (`updated_at`);",
+                    "UPDATE `" . bm_get_table('messages') ."` `messages`
+                     INNER JOIN (
+                        SELECT bm_message_id as message_id, meta_value as last_update
+                        FROM `" . bm_get_table('meta') ."`
+                        WHERE `meta_key` = 'bm_last_update'
+                     ) AS meta_table ON `messages`.`id` = `meta_table`.`message_id`
+                     SET `messages`.`updated_at` = `meta_table`.last_update;",
+                    "UPDATE `" . bm_get_table('messages') ."` `messages`
+                     INNER JOIN (
+                        SELECT bm_message_id as message_id, meta_value as created_time
+                        FROM `" . bm_get_table('meta') ."`
+                        WHERE `meta_key` = 'bm_created_time'
+                     ) AS meta_table ON `messages`.`id` = `meta_table`.`message_id`
+                     SET `messages`.`created_at` = `meta_table`.created_time;",
+                    "DELETE FROM `" . bm_get_table('meta') ."` WHERE `meta_key` = 'bm_last_update';",
+                    "DELETE FROM `" . bm_get_table('meta') ."` WHERE `meta_key` = 'bm_created_time';",
+                    "DELETE FROM `" . bm_get_table('meta') ."` WHERE `meta_key` = 'bm_tmp_id';",
+                    "UPDATE `" . bm_get_table('messages') ."`
+                    SET `created_at` = (
+                        SELECT CONCAT(UNIX_TIMESTAMP(date_sent), '0000')
+                        FROM (SELECT * FROM `" . bm_get_table('messages') ."`) AS sub
+                        WHERE sub.`id` = `" . bm_get_table('messages') ."`.`id` AND date_sent > '1970-01-01'
+                    )
+                    WHERE `created_at` = 0;",
+                    "UPDATE `" . bm_get_table('messages') ."`
+                    SET `updated_at` = `created_at`
+                    WHERE `updated_at` = 0 AND `created_at` > 0;"
+                ],
+                '1.1' => [
+                    "ALTER TABLE `" . bm_get_table('messages') ."` CHANGE `temp_id` `temp_id` VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL;"
+                ],
+                '1.2' => [
+                    "UPDATE `" . bm_get_table('messages') ."`
+                    SET `created_at` = (
+                        SELECT CONCAT(UNIX_TIMESTAMP(date_sent), '0000')
+                        FROM (SELECT * FROM `" . bm_get_table('messages') ."`) AS sub
+                        WHERE sub.`id` = `" . bm_get_table('messages') ."`.`id` AND date_sent > '1970-01-01'
+                    )
+                    WHERE `created_at` = 0;",
+                    "UPDATE `" . bm_get_table('messages') ."`
+                    SET `updated_at` = `created_at`
+                    WHERE `updated_at` = 0 AND `created_at` > 0;"
                 ]
             ];
 
@@ -549,7 +603,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
 
                         $wpdb->query("INSERT IGNORE INTO " . bm_get_table('messages') . "
                         (id,thread_id,sender_id,message,date_sent)
-                        SELECT id,thread_id, sender_id, message, date_sent
+                        SELECT id,thread_id,sender_id,message,date_sent
                         FROM " . $wpdb->prefix . "bp_messages_messages
                         WHERE date_sent != '0000-00-00 00:00:00'");
 
@@ -562,6 +616,18 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                         (bm_message_id, meta_key, meta_value)
                         SELECT message_id, meta_key, meta_value
                         FROM " . $wpdb->prefix . "bp_messages_meta");
+
+                        $wpdb->query("UPDATE `" . bm_get_table('messages') ."`
+                        SET `created_at` = (
+                            SELECT CONCAT(UNIX_TIMESTAMP(date_sent), '0000')
+                            FROM (SELECT * FROM `" . bm_get_table('messages') ."`) AS sub
+                            WHERE sub.`id` = `" . bm_get_table('messages') ."`.`id` AND date_sent > '1970-01-01'
+                        )
+                        WHERE `created_at` = 0;");
+
+                        $wpdb->query("UPDATE `" . bm_get_table('messages') ."`
+                        SET `updated_at` = `created_at`
+                        WHERE `updated_at` = 0 AND `created_at` > 0;");
                     }
                 }
 

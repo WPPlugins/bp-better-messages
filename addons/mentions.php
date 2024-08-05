@@ -46,16 +46,15 @@ if ( !class_exists( 'Better_Messages_Mentions' ) ) {
                     $mentions_map[ (int) $thread['thread_id'] ] = $thread_index ;
                 }
 
-                $sql = $wpdb->prepare("SELECT mentions.thread_id, MAX(mentions.message_id) as message_id
-                FROM " . bm_get_table('mentions') . " mentions
-                    RIGHT JOIN `" . bm_get_table('meta') . "` messagesmeta ON
-                    messagesmeta.`bm_message_id` = mentions.`message_id` 
-                    AND messagesmeta.meta_key = 'bm_last_update'
-                    AND messagesmeta.meta_value > %d
-                WHERE mentions.`user_id`  = %d 
-                AND mentions.`thread_id` IN (" . implode(',', array_keys($mentions_map) ). ")
-                AND mentions.`type` = 'mention'
-                GROUP BY mentions.thread_id
+                $sql = $wpdb->prepare("SELECT `mentions`.`thread_id`, MAX(mentions.message_id) as `message_id`
+                FROM " . bm_get_table('mentions') . " `mentions`
+                RIGHT JOIN `" . bm_get_table('messages') . "` `messages` ON
+                    `messages`.`id` = `mentions`.`message_id` 
+                    AND `messages`.`updated_at` > %d
+                WHERE `mentions`.`user_id`  = %d 
+                AND `mentions`.`thread_id` IN (" . implode(',', array_keys($mentions_map) ). ")
+                AND `mentions`.`type` = 'mention'
+                GROUP BY `mentions`.`thread_id`
                 ", $last_time, $user_id );
 
                 $mentions = $wpdb->get_results( $sql, ARRAY_A );
@@ -111,20 +110,6 @@ if ( !class_exists( 'Better_Messages_Mentions' ) ) {
             }
 
             return $return;
-        }
-
-        public function get_mentions_since( $user_id, $last_time ){
-            global $wpdb;
-
-            $sql = $wpdb->prepare("SELECT mentions.message_id, mentions.type
-            FROM `" . bm_get_table('mentions') . "` mentions
-                RIGHT JOIN `" . bm_get_table('meta') . "` messagesmeta ON
-                messagesmeta.`bm_message_id` = mentions.`message_id` 
-                AND messagesmeta.meta_key = 'bm_last_update'
-                AND messagesmeta.meta_value > %d
-            WHERE mentions.`user_id`  = %d", $last_time, $user_id );
-
-            return $wpdb->get_results( $sql, ARRAY_A );
         }
 
         public function process_mentions( $thread_id, $message_id, $str ){

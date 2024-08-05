@@ -64,16 +64,120 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
                 add_filter('better_messages_can_send_message', array($this, 'group_restrictions'), 20, 3);
             }
 
+            if( ! is_admin() ){
+                add_filter( 'bp_disable_group_messages', '__return_false' );
+            }
             /**
              * BuddyBoss Pushs
              */
             if (function_exists('bb_onesingnal_send_notification') && $this->bb_pushs_active() ) {
-                add_action( 'better_messages_send_pushs', array( $this, 'send_pushs' ), 10, 2 );
+                add_filter( 'better_messages_send_onesignal_push', array( $this, 'send_pushs' ), 10, 7 );
+                add_filter( 'better_messages_bulk_pushs', array( $this, 'send_bulk_pushs' ), 10, 4 );
 
                 add_filter( 'better_messages_3rd_party_push_active', '__return_true' );
                 add_filter( 'better_messages_push_active', '__return_false' );
-                add_filter( 'better_messages_push_message_in_settings', array( $this, 'push_message_in_settings' ) );
+                add_filter('better_messages_push_message_in_settings', array($this, 'push_message_in_settings'));
+
+                add_action('rest_api_init', array($this, 'rest_api_init'));
+                add_action('wp_footer', array($this, 'frontend_script'), 99999);
+
             }
+
+            add_action('wp_footer', array($this, 'override_messages_list'), 199 );
+        }
+
+        public function rest_api_init()
+        {
+            if ( class_exists( 'Better_Messages_OneSignal' ) ) return;
+
+            register_rest_route('better-messages/v1', '/oneSignal/updateSubscription', array(
+                'methods' => 'POST',
+                'callback' => array($this, 'update_subscription'),
+                'permission_callback' => array( Better_Messages_Rest_Api(), 'is_user_authorized' )
+            ));
+        }
+
+        public function frontend_script(){
+            if ( class_exists( 'Better_Messages_OneSignal' ) ) return;
+            if( ! wp_script_is( 'better-messages' ) || ! is_user_logged_in() ) return;
+
+            $is_dev = defined( 'BM_DEV' );
+            $suffix = ( $is_dev ? '' : '.min' );
+
+            $url = Better_Messages()->url . "addons/onesignal/sub-update{$suffix}.js";
+
+            echo '<script src="' . $url . '?ver=0.1"></script>';
+        }
+
+        public function update_subscription( WP_REST_Request $request )
+        {
+            if( ! function_exists('bb_onesingnal_send_notification') || ! function_exists('bb_onesignal_rest_api_key') || ! function_exists('bb_onesignal_app_id') ) return false;
+
+            $user_id = Better_Messages()->functions->get_current_user_id();
+
+            if( $user_id <= 0 ){
+                return new WP_Error( 'onesignal_error', 'User ID is required', array( 'status' => 400 ) );
+            }
+
+            $onesignal_app_id      =  bb_onesignal_app_id();
+            $onesignal_auth_key    =  bb_onesignal_rest_api_key();
+
+            $subscription_id = (string) $request->get_param( 'subscription_id');
+
+            if( ! $subscription_id ){
+                return new WP_Error( 'onesignal_error', 'Subscription ID is required', array( 'status' => 400 ) );
+            }
+
+            $onesignal_post_url = "https://api.onesignal.com/apps/{$onesignal_app_id}/subscriptions/{$subscription_id}/user/identity";
+
+            $fields = [
+                'identity' => [
+                    'external_id' => (string) $user_id
+                ]
+            ];
+
+            $request = array(
+                'method' => 'PATCH',
+                'headers' => array(
+                    'content-type' => 'application/json;charset=utf-8',
+                    'Authorization' => 'Basic ' . $onesignal_auth_key,
+                ),
+                'body' => wp_json_encode($fields),
+                'timeout' => 3,
+            );
+
+            $response = wp_remote_request($onesignal_post_url, $request);
+
+            if( is_wp_error($response) ){
+                return new WP_Error( 'onesignal_error', $response->get_error_message(), array( 'status' => 500 ) );
+            }
+
+            return [
+                'user_id' => $user_id,
+                'subscription_id' => $subscription_id,
+            ];
+        }
+
+        public function override_messages_list()
+        {
+            if( ! is_user_logged_in() ) return;
+            ?>
+            <script type="text/javascript">
+                let bmnd = document.querySelectorAll('#header-messages-dropdown-elem .notification-dropdown .notification-list');
+
+                if( bmnd.length > 0 ) {
+                    bmnd.forEach( function( el ){
+                        el.innerHTML = <?php echo json_encode(Better_Messages()->functions->get_conversations_layout()) ?>;
+                        el.style.padding = '0';
+                        el.style.margin = '0';
+                        el.classList.remove('notification-list')
+                        el.classList.add('bm-notification-list')
+                    });
+
+                    jQuery(document).trigger("bp-better-messages-init-scrollers");
+                }
+            </script>
+            <?php
         }
 
         public function group_restrictions( $allowed, $user_id, $thread_id ){
@@ -116,25 +220,71 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
             return $message;
         }
 
-        public function send_pushs( array $user_ids, array $notification ){
-            if( ! function_exists('bb_onesingnal_send_notification') || count($user_ids) === 0 ) return;
-
-            foreach ($user_ids as $index => $___user_id) {
-                if (!Better_Messages()->notifications->user_web_push_enabled($___user_id)) {
-                    unset($user_ids[$___user_id]);
-                }
+        public function send_pushs( $result, $user_id, $notification, $type, $thread_id, $message_id, $sender_id ){
+            if( ! function_exists('bb_onesingnal_send_notification') || ! function_exists('bb_onesignal_rest_api_key') || ! function_exists('bb_onesignal_app_id') ) {
+                return $result;
             }
 
-            if( count( $user_ids ) > 0 ) {
-                bb_onesingnal_send_notification(array(
-                    'user_id' => implode(',', $user_ids),
-                    'title'   => $notification['title'],
-                    'content' => $notification['body'],
-                    'link'    => $notification['data']['url'],
-                    'image'   => $notification['icon']
-                ));
+            if ( ! Better_Messages()->notifications->user_web_push_enabled( $user_id ) ) {
+                return $result;
             }
 
+            $rest_api_key = bb_onesignal_rest_api_key();
+            $app_id       = bb_onesignal_app_id();
+
+            if ( empty( $rest_api_key ) || empty( $app_id ) ) {
+                return null;
+            }
+
+            $image = $notification['icon'];
+
+            $fields = array(
+                'app_id' => $app_id,
+                'chrome_web_icon' => $image,
+                'chrome_web_badge' => $image,
+                'firefox_icon' => $image,
+                'headings' => [ 'en' => stripslashes_deep(wp_specialchars_decode($notification['title'])) ],
+                'url' => $notification['data']['url'],
+                'contents' => [ 'en' => stripslashes_deep(wp_specialchars_decode($notification['body'])) ],
+            );
+
+            return [
+                'onesignal_api_key' => $rest_api_key,
+                'user_ids'          => array_map('strval', [ $user_id ]),
+                'fields'            => $fields
+            ];
+        }
+
+        public function send_bulk_pushs( $pushs, $all_recipients, $notification, $message )
+        {
+            if( ! function_exists('bb_onesingnal_send_notification') || ! function_exists('bb_onesignal_rest_api_key') || ! function_exists('bb_onesignal_app_id') ) return $pushs;
+
+            $rest_api_key = bb_onesignal_rest_api_key();
+            $app_id       = bb_onesignal_app_id();
+
+            if ( empty( $rest_api_key ) || empty( $app_id ) ) {
+                return $pushs;
+            }
+
+            $image = $notification['icon'];
+
+            $fields = array(
+                'app_id' => $app_id,
+                'chrome_web_icon' => $image,
+                'chrome_web_badge' => $image,
+                'firefox_icon' => $image,
+                'headings' => [ 'en' => stripslashes_deep(wp_specialchars_decode($notification['title'])) ],
+                'url' => $notification['data']['url'],
+                'contents' => [ 'en' => stripslashes_deep(wp_specialchars_decode($notification['body'])) ],
+            );
+
+            $pushs = [
+                'onesignal_api_key' => $rest_api_key,
+                'user_ids'          => array_map('strval', $all_recipients),
+                'fields'            => $fields
+            ];
+
+            return $pushs;
         }
 
         public function has_message_threads( $bool, $messages_template, $r ){
@@ -256,7 +406,6 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
         public function buddyboss_theme_get_header_unread_messages(){
             $response = array();
             ob_start();
-
             echo Better_Messages()->functions->get_conversations_layout();
             ?>
             <script type="text/javascript">
@@ -269,7 +418,6 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
             </script>
             <?php
             $response['contents'] = ob_get_clean();
-
             wp_send_json_success( $response );
         }
 
@@ -305,7 +453,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
         }
 
         public function buddyboss_disable_message_to_blocked( $allowed, $user_id, $thread_id ){
-            if ( ! bm_bp_is_active( 'moderation' ) ) return $allowed;
+            if ( ! bp_is_active( 'moderation' ) ) return $allowed;
             if( ! class_exists( 'BP_Moderation' ) ) return $allowed;
             if( ! function_exists( 'bp_moderation_is_user_blocked' ) ) return $allowed;
 
