@@ -58,17 +58,17 @@ class Better_Messages_Options
             'oEmbedEnable'                => '1',
             'disableEnterForDesktop'      => '0',
             'rateLimitReply'              => [],
-            'rateLimitReplyMessage'       => __( 'Your limit for replies is exceeded', 'bp-better-messages' ),
+            'rateLimitReplyMessage'       => 'Your limit for replies is exceeded',
             'restrictNewThreads'          => [],
-            'restrictNewThreadsMessage'   => __( 'You are not allowed to start new conversations', 'bp-better-messages' ),
-            'restrictBadWordsList'        => __( 'Your message contains a word from blacklist', 'bp-better-messages' ),
+            'restrictNewThreadsMessage'   => 'You are not allowed to start new conversations',
+            'restrictBadWordsList'        => 'Your message contains a word from blacklist',
             'restrictNewThreadsRemoveNewThreadButton' => '0',
             'restrictNewReplies'          => [],
-            'restrictNewRepliesMessage'   => __( 'You are not allowed to continue conversation', 'bp-better-messages' ),
+            'restrictNewRepliesMessage'   => 'You are not allowed to continue conversation',
             'restrictCalls'               => [],
-            'restrictCallsMessage'        => __( 'You are not allowed to make a call', 'bp-better-messages' ),
+            'restrictCallsMessage'        => 'You are not allowed to make a call',
             'restrictViewMessages'        => [],
-            'restrictViewMessagesMessage' => __( 'Message hidden', 'bp-better-messages' ),
+            'restrictViewMessagesMessage' => 'Message hidden',
             'restrictViewMiniThreads'     => [],
             'restrictViewMiniFriends'     => [],
             'restrictViewMiniGroups'      => [],
@@ -146,28 +146,27 @@ class Better_Messages_Options
             'desktopFullScreen'           => '1',
             'restrictRoleBlock'           => [],
             'restrictRoleType'            => 'allow',
-            'restrictRoleMessage'         => esc_attr_x('You are not allowed to send messages', 'Settings page', 'bp-better-messages'),
+            'restrictRoleMessage'         => 'You are not allowed to send messages',
             'friendsOnSiteNotifications'  => '0',
             'groupsOnSiteNotifications'   => '0',
             'enableUsersSuggestions'      => '1',
             'hidePossibleBreakingElements'  => '0',
 
             'myCredNewMessageCharge'        => [],
-            'myCredNewMessageChargeMessage' => _x( 'Not enough points to send a new message.', 'Settings page', 'bp-better-messages' ),
+            'myCredNewMessageChargeMessage' => 'Not enough points to send a new message.',
             'myCredNewThreadCharge'         => [],
-            'myCredNewThreadChargeMessage'  => _x( 'Not enough points to start a new conversation.', 'Settings page', 'bp-better-messages' ),
+            'myCredNewThreadChargeMessage'  => 'Not enough points to start a new conversation.',
             'myCredCallPricing'         => [],
-            'myCredCallPricingStartMessage'  => _x( 'Not enough points to start new call', 'Settings page', 'bp-better-messages' ),
-            'myCredCallPricingEndMessage'    => _x( 'Not enough points to continue the call', 'Settings page', 'bp-better-messages' ),
+            'myCredCallPricingStartMessage'  => 'Not enough points to start new call',
+            'myCredCallPricingEndMessage'    => 'Not enough points to continue the call',
 
             'GamiPressNewMessageCharge'        => [],
-            'GamiPressNewMessageChargeMessage' => _x( 'Not enough points to send a new message.', 'Settings page', 'bp-better-messages' ),
+            'GamiPressNewMessageChargeMessage' => 'Not enough points to send a new message.',
             'GamiPressNewThreadCharge'         => [],
-            'GamiPressNewThreadChargeMessage'  => _x( 'Not enough points to start a new conversation.', 'Settings page', 'bp-better-messages' ),
+            'GamiPressNewThreadChargeMessage'  => 'Not enough points to start a new conversation.',
             'GamiPressCallPricing'             => [],
-            'GamiPressCallPricingStartMessage' => _x( 'Not enough points to start new call', 'Settings page', 'bp-better-messages' ),
-            'GamiPressCallPricingEndMessage'   => _x( 'Not enough points to continue the call', 'Settings page', 'bp-better-messages' ),
-
+            'GamiPressCallPricingStartMessage' => 'Not enough points to start new call',
+            'GamiPressCallPricingEndMessage'   => 'Not enough points to continue the call',
             'createEmailTemplate'           => '1',
             'notificationsOfflineDelay'     => 15,
             'bbPressAuthorDetailsLink'      => '0',
@@ -180,6 +179,7 @@ class Better_Messages_Options
             'umOnlyFriendsMode'             => '0',
             'umOnlyFollowersMode'           => '0',
             'allowUsersBlock'               => '0',
+            'allowReports'                  => '0',
             'restrictBlockUsers'            => [],
             'restrictBlockUsersImmun'       => [],
             'messagesViewer'                => '1',
@@ -233,7 +233,6 @@ class Better_Messages_Options
             'redirectUnlogged'              => '0',
             'wpJobManagerIntegration'       => '0',
             'pinnedMessages'                => '0',
-
             'openAiApiKey'                  => ''
         );
 
@@ -267,6 +266,10 @@ class Better_Messages_Options
             $args['enableUsersSuggestions'] = '0';
         }
 
+        if( ! isset($args['messagesViewer']) || $args['messagesViewer'] === '0' ){
+            $args['allowReports'] = '0';
+        }
+
         $this->settings = wp_parse_args( $args, $this->defaults );
     }
 
@@ -281,9 +284,25 @@ class Better_Messages_Options
      */
     public function settings_page()
     {
+        $administration_title = $menu_title = _x('Administration', 'WP Admin', 'bp-better-messages');
+        $plugin_menu_title = _x( 'Better Messages', 'WP Admin', 'bp-better-messages' );
+
+        if( class_exists('Better_Messages_User_Reports') ){
+            $reports_count = Better_Messages_User_Reports::instance()->get_reported_messages_count();
+
+            if( $reports_count > 0 ){
+                $menu_title .= " <span class='awaiting-mod count-{$reports_count} bm-reports-count'>{$reports_count}</span>";
+                $plugin_menu_title .= " <span class='awaiting-mod count-{$reports_count} bm-reports-count'>{$reports_count}</span>";
+
+                wp_register_style('bm-reports-count', false);
+                wp_add_inline_style('bm-reports-count', '.awaiting-mod.bm-reports-count+.fs-trial{display:none!important}');
+                wp_enqueue_style( 'bm-reports-count' );
+            }
+        }
+
         add_menu_page(
             __( 'Better Messages' ),
-            _x( 'Better Messages', 'WP Admin', 'bp-better-messages' ),
+            $plugin_menu_title,
             'manage_options',
             'bp-better-messages',
             array( $this, 'settings_page_html' ),
@@ -312,17 +331,18 @@ class Better_Messages_Options
             );
         } */
 
-        if( ! defined('BM_DISABLE_MESSAGES_VIEWER') && Better_Messages()->settings['messagesViewer'] !== '0' ) {
-            add_submenu_page(
-                'bp-better-messages',
-                _x('Administration', 'WP Admin', 'bp-better-messages'),
-                _x('Administration', 'WP Admin', 'bp-better-messages'),
-                'manage_options',
-                'better-messages-viewer',
-                array($this, 'viewer_page_html'),
-                10
-            );
-        }
+        //if( ! defined('BM_DISABLE_MESSAGES_VIEWER') && Better_Messages()->settings['messagesViewer'] !== '0' ) {
+
+        add_submenu_page(
+            'bp-better-messages',
+            $administration_title,
+            $menu_title,
+            'manage_options',
+            'better-messages-viewer',
+            array($this, 'viewer_page_html'),
+            10
+        );
+        //}
 
         /*add_submenu_page(
             'bp-better-messages',
@@ -377,7 +397,7 @@ class Better_Messages_Options
 
             <div id="messages-settings"></div>
         </div>
-    <?php
+        <?php
     }
 
     public function viewer_page_html(){
@@ -807,6 +827,10 @@ class Better_Messages_Options
 
         if( ! isset( $settings['allowUsersBlock'] ) ){
             $settings['allowUsersBlock'] = '0';
+        }
+
+        if( ! isset( $settings['allowReports'] ) ){
+            $settings['allowReports'] = '0';
         }
 
         if( ! isset( $settings['messagesViewer'] ) ) {

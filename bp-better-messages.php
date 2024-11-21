@@ -5,7 +5,7 @@
     Plugin Name: Better Messages
     Plugin URI: https://www.wordplus.org
     Description: Realtime private messaging system for WordPress
-    Version: 2.5.19
+    Version: 2.6.7
     Author: WordPlus
     Author URI: https://www.wordplus.org
     Requires PHP: 7.1
@@ -16,7 +16,7 @@
 defined( 'ABSPATH' ) || exit;
 if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
     class Better_Messages {
-        public $version = '2.5.19';
+        public $version = '2.6.7';
 
         public $db_version = '1.0.4';
 
@@ -117,7 +117,6 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             // Only run these methods if they haven't been run previously
             if ( null === $instance ) {
                 $instance = new Better_Messages();
-                $instance->load_textDomain();
                 $instance->setup_vars();
                 $instance->setup_actions();
                 $instance->setup_classes();
@@ -139,8 +138,8 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
         public function setup_actions() {
             $this->require_files();
             add_action( 'wp_enqueue_scripts', array($this, 'load_scripts') );
-            //add_filter( 'script_loader_tag',  array( $this, 'script_loader_tag' ), 10, 3);
             add_action( 'admin_enqueue_scripts', array($this, 'load_admin_scripts') );
+            add_action( 'init', array($this, 'load_text_domain') );
         }
 
         /**
@@ -242,7 +241,7 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             $this->settings = apply_filters( 'bp_better_messages_overwrite_settings', $this->settings );
         }
 
-        public function load_textDomain() {
+        public function load_text_domain() {
             load_plugin_textdomain( 'bp-better-messages', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
         }
 
@@ -262,18 +261,28 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
         }
 
         public function ensure_version_included( $src, $handle ) {
-            if ( $handle === 'better-messages' ) {
-                $parsed_vars = parse_url( $src, PHP_URL_QUERY );
-                $version_included = false;
-                if ( $parsed_vars ) {
-                    parse_str( $parsed_vars, $url_vars );
-                    if ( isset( $url_vars['ver'] ) ) {
-                        $version_included = true;
-                    }
+            $handles_to_ensure = [
+                'better-messages',
+                'better-messages-media',
+                'better-messages-files-webcam',
+                'better-messages-files-image-editor',
+                'better-messages-files-react',
+                'better-messages-files-core',
+                'better-messages-app'
+            ];
+            if ( !in_array( $handle, $handles_to_ensure ) ) {
+                return $src;
+            }
+            $parsed_vars = parse_url( $src, PHP_URL_QUERY );
+            $version_included = false;
+            if ( $parsed_vars ) {
+                parse_str( $parsed_vars, $url_vars );
+                if ( isset( $url_vars['ver'] ) ) {
+                    $version_included = true;
                 }
-                if ( !$version_included ) {
-                    $src = add_query_arg( 'ver', $this->version, $src );
-                }
+            }
+            if ( !$version_included ) {
+                $src = add_query_arg( 'ver', $this->version, $src );
             }
             return $src;
         }
@@ -382,10 +391,11 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             if ( empty( $suffix ) ) {
                 $version .= filemtime( $this->path . 'assets/css/bp-messages' . $suffix . '.css' );
             }
+            $dependencies = apply_filters( 'better_messages_style_dependencies', array() );
             wp_register_style(
                 'better-messages',
                 plugins_url( 'assets/css/bp-messages' . $suffix . '.css', __FILE__ ),
-                false,
+                $dependencies,
                 $version
             );
             wp_add_inline_style( 'better-messages', Better_Messages()->hooks->css_customizations() );
@@ -432,15 +442,6 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             wp_localize_script( 'better-messages', 'Better_Messages', apply_filters( 'bp_better_messages_script_variables', $script_variables ) );
             wp_enqueue_script( 'better-messages' );
             $this->js_loaded = true;
-        }
-
-        public function script_loader_tag( $tag, $handle, $src ) {
-            if ( $handle === 'better-messages' ) {
-                if ( false === stripos( $tag, 'async' ) ) {
-                    $tag = str_replace( ' src', ' async="async" src', $tag );
-                }
-            }
-            return $tag;
         }
 
         public function get_script_variables() {
@@ -547,6 +548,7 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 'mobileOnsite'       => ( in_array( $this->settings['mobileOnsiteLocation'], ['top', 'bottom'] ) ? $this->settings['mobileOnsiteLocation'] : 'auto' ),
                 'enableSound'        => $enableSound,
                 'guests'             => ( Better_Messages()->guests->guest_access_enabled() ? '1' : '0' ),
+                'reports'            => ( $this->settings['allowReports'] == '1' ? '1' : '0' ),
             );
             if ( !is_user_logged_in() && get_option( 'users_can_register' ) ) {
                 $script_variables['registerUrl'] = apply_filters( 'better_messages_registration_url', wp_registration_url() );
@@ -717,10 +719,6 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 Better_Messages();
             } else {
                 require_once 'vendor/buddypress/functions.php';
-                require_once 'vendor/buddypress/class-bp-messages-message.php';
-                require_once 'vendor/buddypress/class-bp-user-query.php';
-                require_once 'vendor/buddypress/class-bp-suggestions.php';
-                require_once 'vendor/buddypress/class-bp-members-suggestions.php';
                 Better_Messages();
             }
         }
@@ -747,6 +745,7 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 $bbm_fs = fs_dynamic_init( array(
                     'id'             => '1557',
                     'slug'           => 'bp-better-messages',
+                    'premium_slug'   => 'bp-better-messages-websocket',
                     'type'           => 'plugin',
                     'public_key'     => 'pk_8af54172153e9907893f32a4706e2',
                     'is_premium'     => false,

@@ -220,6 +220,11 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 Better_Messages_Block_Users::instance();
             }
 
+            if( Better_Messages()->settings['allowReports'] === '1' ) {
+                require_once Better_Messages()->path . 'addons/user-reports/user-reports.php';
+                Better_Messages_User_Reports::instance();
+            }
+
             if( Better_Messages()->settings['enableReactions'] === '1' ) {
                 Better_Messages_Reactions::instance();
             }
@@ -331,7 +336,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
             add_filter('bp_better_messages_script_variable', array( $this, 'script_variables'), 10, 1 );
 
-            add_filter( 'better_messages_message_content_before_save', 'bp_messages_filter_kses', 1 );
+            add_filter( 'better_messages_message_content_before_save', [ Better_Messages()->functions, 'messages_filter_kses' ], 1 );
 
             add_action( 'deleted_user', array( $this, 'wp_on_deleted_user' ), 10, 3 );
             add_action( 'better_messages_on_deleted_user', array( $this, 'bm_on_deleted_user'), 10, 1 );
@@ -1109,22 +1114,17 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
         public function disable_message_to_deleted_users( $allowed, $user_id, $thread_id ){
             $type = Better_Messages()->functions->get_thread_type( $thread_id );
-            if( $type !== 'thread' ) return $allowed;;
+            if( $type !== 'thread' ) return $allowed;
 
             $recipients = Better_Messages()->functions->get_recipients( $thread_id );
             unset( $recipients[$user_id] );
 
             if( count( $recipients ) === 1 ){
                 $user_id = array_keys($recipients)[0];
-                if( $user_id > 0 ){
-                    $userdata = get_userdata(array_keys($recipients)[0]);
-                    if( ! $userdata ) return false;
-                } else {
-                    $guest_user = Better_Messages()->guests->get_guest_user( $user_id );
-                    if( ! $guest_user ){
-                        return false;
-                    }
-                }
+
+                if( ! Better_Messages()->functions->is_valid_user_id( $user_id ) ) return false;
+            } else if ( count( $recipients ) === 0 ){
+                return false;
             }
 
             return $allowed;
@@ -1256,9 +1256,11 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
         public function update_last_activity(){
             $user_id = Better_Messages()->functions->get_current_user_id();
             if( is_user_logged_in() ) {
-                bp_update_user_last_activity($user_id);
-            } else {
+                Better_Messages()->users->update_last_activity( $user_id );
 
+                if( function_exists('bp_update_user_last_activity') ) {
+                    bp_update_user_last_activity($user_id);
+                }
             }
         }
 

@@ -2,9 +2,9 @@
 Contributors: wordplus
 Tags: BuddyPress, Ultimate Member, private message, chat, messaging
 Requires at least: 5.9.0
-Tested up to: 6.6.1
+Tested up to: 6.7
 Requires PHP: 7.1
-Stable tag: 2.5.19
+Stable tag: 2.6.7
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -169,6 +169,44 @@ You can translate plugin to your language with LocoTranslate or [participate in 
 1. Onsite notifications
 
 == Changelog ==
+
+* 2.6.7
+* Guests now able to enter their display name when entering chat room
+* Added automatic cleaner for bm_deleted_time messages meta_key
+* Fixed infinite loading which could appear in some cases
+* Other minor bugfixes and improvements
+
+= 2.6.5 =
+* Added new database index to recipients table to improve performance
+* Moved translations initialization to init event to prevent issues with translations in WP 6.7
+* Other minor bugfixes and improvements
+
+= 2.6.4 =
+* Fixed better_messages_user_conversation automatic post author detection if no user_id provided
+* Fixed ability to send messages to deleted users
+* Improved layout in iOS Apps when device in landscape mode (rebuild of application is required)
+* Other minor bugfixes and improvements
+
+= 2.6.3 =
+* Fixed issues with push notifications subscriptions in iOS applications
+* Other minor bugfixes and improvements
+
+= 2.6.2 =
+* Improved performance of initial browser database load of the plugin
+* Fixed scroll to message did not work in some cases
+* Fixed friends and groups tab in iOS Mobile App
+* Plugin styling settings are now applied to iOS Mobile App correctly (rebuild of application is required)
+
+= 2.6.1 =
+* Translations of reports reasons are now working properly
+* Added iOS Team ID configuration field to iOS build settings, please add Team ID and try to rebuild the iOS application if you already tried to do
+
+= 2.6.0 =
+* Added report messages feature
+* Added ability to build iOS Mobile App (only WebSocket version)
+* Update Freemius SDK to 2.9.0
+* Tested up to WordPress 6.7
+* Other bugfixes and improvements
 
 = 2.5.19 =
 * New [better_messages_live_chat_button](https://www.better-messages.com/docs/shortcodes/better_messages_live_chat_button/) shortcode

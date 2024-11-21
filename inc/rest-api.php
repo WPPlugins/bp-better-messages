@@ -465,7 +465,8 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 }
             }
 
-            $clientThreads = (array) $request->get_param( 'threadIds' );
+            $alreadyRequestedThreads =  array_column($return['threads'], 'thread_id');
+            $clientThreads = array_unique(array_merge($alreadyRequestedThreads, (array) $request->get_param( 'threadIds' )));
 
             if( $clientThreads ){
                 /**
@@ -1425,7 +1426,11 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
 
                     $from = array_map('intval', $wpdb->get_col($sql));
                 } else {
-                    $from = [];
+                    return new WP_Error(
+                        'rest_forbidden',
+                        __( 'Message not found in this conversation', 'bp-better-messages' ),
+                        array( 'status' => 400 )
+                    );
                 }
             } else if( $from > 0 && $to > 0 ){
                 $sql = $wpdb->prepare("
