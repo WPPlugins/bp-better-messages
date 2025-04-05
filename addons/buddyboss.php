@@ -47,18 +47,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
 
             add_filter( 'bp_has_message_threads', array( $this, 'has_message_threads' ), 10, 3 );
 
-            if ( class_exists( 'BP_Core_Notification_Abstract' ) ) {
-                add_action('bb_register_notification_preferences', array( $this, 'remove_bb_notification_settings') );
-
-                require_once trailingslashit( dirname( __FILE__ ) ) . 'buddyboss/notifications/new-message.php';
-                BetterMessagesNewMessageNotification::instance();
-
-                add_filter( 'better_messages_is_user_web_push_enabled', array( $this, 'overwrite_user_web_push_enabled' ), 10, 2 );
-
-                if( Better_Messages()->settings['bpAppPush'] === '1' && function_exists('bbapp_send_push_notification') && function_exists('bbapp_is_active') && bbapp_is_active( 'push_notification' ) ){
-                    add_action('better_messages_message_sent', array( $this, 'send_bb_app_push' ), 10, 1 );
-                }
-            }
+            add_action( 'init', array( $this, 'register_bb_notifications' ) );
 
             if( Better_Messages()->settings['enableGroups'] === '1' ) {
                 add_filter('better_messages_can_send_message', array($this, 'group_restrictions'), 20, 3);
@@ -67,6 +56,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
             if( ! is_admin() ){
                 add_filter( 'bp_disable_group_messages', '__return_false' );
             }
+
             /**
              * BuddyBoss Pushs
              */
@@ -84,6 +74,40 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
             }
 
             add_action('wp_footer', array($this, 'override_messages_list'), 199 );
+            add_action('wp_footer', array($this, 'javascript_injects'), 200 );
+
+            add_action('wp_enqueue_scripts', array($this, 'enqueue_scripts') );
+
+        }
+
+        public function enqueue_scripts()
+        {
+            $script = "wp.hooks.addFilter('better_messages_avatar_attributes', 'better_messages_bb_hooks', function(attributes, user){
+                    if( user && user.id ) {
+                        attributes['data-bb-hp-profile'] = user.id;
+                    }
+
+                    return attributes;
+            });";
+
+
+            wp_add_inline_script( 'better-messages', Better_Messages()->functions->minify_js($script), 'before' );
+        }
+
+        public function register_bb_notifications()
+        {
+            if ( class_exists( 'BP_Core_Notification_Abstract' ) ) {
+                add_action('bb_register_notification_preferences', array( $this, 'remove_bb_notification_settings') );
+
+                require_once trailingslashit( dirname( __FILE__ ) ) . 'buddyboss/notifications/new-message.php';
+                BetterMessagesNewMessageNotification::instance();
+
+                add_filter( 'better_messages_is_user_web_push_enabled', array( $this, 'overwrite_user_web_push_enabled' ), 10, 2 );
+
+                if( Better_Messages()->settings['bpAppPush'] === '1' && function_exists('bbapp_send_push_notification') && function_exists('bbapp_is_active') && bbapp_is_active( 'push_notification' ) ){
+                    add_action('better_messages_message_sent', array( $this, 'send_bb_app_push' ), 10, 1 );
+                }
+            }
         }
 
         public function rest_api_init()
@@ -106,7 +130,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
 
             $url = Better_Messages()->url . "addons/onesignal/sub-update{$suffix}.js";
 
-            echo '<script src="' . $url . '?ver=0.1"></script>';
+            echo '<script src="' . $url . '?ver=0.2"></script>';
         }
 
         public function update_subscription( WP_REST_Request $request )
@@ -161,6 +185,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
         public function override_messages_list()
         {
             if( ! is_user_logged_in() ) return;
+            ob_start();
             ?>
             <script type="text/javascript">
                 let bmnd = document.querySelectorAll('#header-messages-dropdown-elem .notification-dropdown .notification-list');
@@ -170,14 +195,66 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
                         el.innerHTML = <?php echo json_encode(Better_Messages()->functions->get_conversations_layout()) ?>;
                         el.style.padding = '0';
                         el.style.margin = '0';
-                        el.classList.remove('notification-list')
-                        el.classList.add('bm-notification-list')
+                        el.classList.remove('notification-list');
+                        el.classList.add('bm-notification-list');
                     });
 
                     jQuery(document).trigger("bp-better-messages-init-scrollers");
                 }
             </script>
             <?php
+            $script = ob_get_clean();
+
+            echo Better_Messages()->functions->minify_js( $script );
+        }
+
+        public function javascript_injects()
+        {
+            if( ! is_user_logged_in() ) return '';
+            ob_start();
+            ?>
+            <script type="text/javascript">
+                if ('MutationObserver' in window) {
+                    const observer = new MutationObserver((mutations) => {
+                        mutations.forEach((mutation) => {
+                            if (mutation.type === 'attributes' && mutation.attributeName === 'href' ){
+                                const target = mutation.target;
+
+                                if( target.matches('a.card-button.send-message') && target.hasAttribute('href') && target.getAttribute('href').trim() !== '') {
+                                    const profileCard = target.closest('#profile-card');
+                                    const userId = profileCard.getAttribute('data-bp-item-id');
+
+                                    if( userId ) {
+                                        target.classList.add('bpbm-pm-button', 'bm-no-style', 'bm-no-loader', 'open-mini-chat', 'bm-user-' + userId);
+                                        target.style.minWidth = target.offsetWidth + 'px';
+                                        target.style.minHeight = target.offsetHeight + 'px';
+                                        target.style.display = 'block';
+
+                                        target.innerHTML = '<span class="bm-loader-container">' + target.innerHTML + '</span>';
+
+                                        if( target.href.endsWith('?&to') ){
+                                            target.href += '=' + userId;
+                                        } else if( target.href.endsWith('?bm-fast-start=1') ){
+                                            target.href += '&to=' + userId;
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    });
+
+                    // Observe changes in the body
+                    observer.observe(document.body, {
+                        childList: true,
+                        subtree: true,
+                        attributes: true,
+                        attributeFilter: ['href']
+                    });
+                }
+            </script>
+            <?php
+            $script = ob_get_clean();
+            echo Better_Messages()->functions->minify_js( $script );
         }
 
         public function group_restrictions( $allowed, $user_id, $thread_id ){
@@ -299,7 +376,7 @@ if ( !class_exists( 'Better_Messages_BuddyBoss' ) ) {
 
             $online = [];
 
-            if( Better_Messages()->websocket ) {
+            if( Better_Messages()->websocket && apply_filters('better_messages_bb_app_push_only_online', true) ) {
                 $online = Better_Messages()->websocket->get_online_users();
             }
 

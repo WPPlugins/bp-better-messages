@@ -5,10 +5,10 @@
     Plugin Name: Better Messages
     Plugin URI: https://www.wordplus.org
     Description: Realtime private messaging system for WordPress
-    Version: 2.6.7
+    Version: 2.7.23
     Author: WordPlus
     Author URI: https://www.wordplus.org
-    Requires PHP: 7.1
+    Requires PHP: 7.4
     Requires at least: 5.9.0
     License: GPLv3
     Text Domain: bp-better-messages
@@ -16,7 +16,7 @@
 defined( 'ABSPATH' ) || exit;
 if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
     class Better_Messages {
-        public $version = '2.6.7';
+        public $version = '2.7.23';
 
         public $db_version = '1.0.4';
 
@@ -192,9 +192,6 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             $this->hooks = Better_Messages_Hooks();
             $this->users = Better_Messages_Users();
             $this->guests = Better_Messages_Guests();
-            if ( function_exists( 'Better_Messages_Tab' ) && apply_filters( 'better_messages_replace_buddypress', true ) ) {
-                $this->tab = Better_Messages_Tab();
-            }
             $this->notifications = Better_Messages_Notifications();
             $this->chats = Better_Messages_Chats();
             $this->mini_list = Better_Messages_Mini_List();
@@ -353,15 +350,17 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             }
             $file_name = 'admin.min.js';
             $is_dev = defined( 'BM_DEV' );
+            $version = $this->version;
             if ( $is_dev && file_exists( $this->path . 'assets/admin/admin.js' ) ) {
                 $file_name = 'admin.js';
+                $version .= filemtime( $this->path . 'assets/admin/admin.js' );
             }
             $dependencies = array('jquery', 'wp-i18n');
             wp_register_script(
                 'better-messages-admin',
                 plugins_url( 'assets/admin/' . $file_name, __FILE__ ),
                 $dependencies,
-                $this->version
+                $version
             );
             $script_variables = [
                 'restUrl' => $this->functions->get_rest_api_url(),
@@ -471,6 +470,7 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
             $script_variables = array(
                 'hash'               => md5( $hash ),
                 'user_id'            => get_current_user_id(),
+                'version'            => $this->version,
                 'ajaxUrl'            => admin_url( 'admin-ajax.php' ),
                 'restUrl'            => esc_url_raw( get_rest_url( null, '/better-messages/v1/' ) ),
                 'nonce'              => wp_create_nonce( 'wp_rest' ),
@@ -525,8 +525,6 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 'touchEnter'         => ( $this->settings['disableEnterForTouch'] == '1' ? '0' : '1' ),
                 'loginUrl'           => apply_filters( 'better_messages_login_url', wp_login_url( add_query_arg( [] ) ) ),
                 'total_unread'       => (int) $unread_count,
-                'enableGroups'       => ( $this->settings['enableGroups'] == '1' || $this->settings['PSenableGroups'] ? '1' : '0' ),
-                'groupsSlug'         => $this->settings['bpGroupSlug'],
                 'disableEnter'       => ( $this->settings['disableEnterForDesktop'] == '1' ? '1' : '0' ),
                 'miniClose'          => ( $this->settings['enableMiniCloseButton'] ? '1' : '0' ),
                 'miniChats'          => ( $this->realtime && $this->settings['miniChatsEnable'] ? '1' : '0' ),
@@ -537,7 +535,6 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 'listStatus'         => ( $this->realtime && $this->settings['messagesStatusList'] ? '1' : '0' ),
                 'statusDetails'      => ( $this->realtime && $this->settings['messagesStatusDetailed'] ? '1' : '0' ),
                 'combinedView'       => ( $this->settings['combinedView'] == '1' ? '1' : '0' ),
-                'offlineCalls'       => ( $this->settings['offlineCallsAllowed'] == '1' ? '1' : '0' ),
                 'onSiteNotification' => ( $this->settings['disableOnSiteNotification'] == '1' ? '0' : '1' ),
                 'onsitePosition'     => ( $this->settings['onsitePosition'] === 'right' ? 'right' : 'left' ),
                 'titleNotifications' => ( $this->settings['titleNotifications'] == '1' ? '1' : '0' ),
@@ -550,6 +547,10 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
                 'guests'             => ( Better_Messages()->guests->guest_access_enabled() ? '1' : '0' ),
                 'reports'            => ( $this->settings['allowReports'] == '1' ? '1' : '0' ),
             );
+            $suggested_conversations = apply_filters( 'better_messages_suggested_conversations', $this->settings['suggestedConversations'], get_current_user_id() );
+            if ( !empty( $suggested_conversations ) ) {
+                $script_variables['suggestedConversations'] = $suggested_conversations;
+            }
             if ( !is_user_logged_in() && get_option( 'users_can_register' ) ) {
                 $script_variables['registerUrl'] = apply_filters( 'better_messages_registration_url', wp_registration_url() );
             }
@@ -730,8 +731,8 @@ if ( !class_exists( 'Better_Messages' ) && !function_exists( 'bpbm_fs' ) ) {
     require_once trailingslashit( dirname( __FILE__ ) ) . 'addons/automatorwp/automatorwp.php';
     add_action( 'plugins_loaded', 'Better_Messages_Init', 20 );
     require_once trailingslashit( dirname( __FILE__ ) ) . 'inc/install.php';
-    register_activation_hook( __FILE__, 'bp_better_messages_activation' );
-    register_deactivation_hook( __FILE__, 'bp_better_messages_deactivation' );
+    register_activation_hook( __FILE__, 'better_messages_activation' );
+    register_deactivation_hook( __FILE__, 'better_messages_deactivation' );
     if ( !function_exists( 'bpbm_fs' ) ) {
         // Create a helper function for easy SDK access.
         function bpbm_fs() {

@@ -35,8 +35,6 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
 
             add_action('wp_footer', array( $this, 'messages_list_popup' ) );
 
-            //add_filter('get_avatar_url', array($this, 'get_avatar_data'), 10, 3);
-
             if (Better_Messages()->settings['peepsoHeader'] === '1' && !wp_doing_ajax()) {
                 add_action('bp_better_messages_before_main_template_rendered', array($this, 'before_main_template_rendered'));
                 add_action('bp_better_messages_after_main_template_rendered', array($this, 'after_main_template_rendered'));
@@ -62,8 +60,104 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
 
             add_filter('bp_better_messages_script_variable', array( $this, 'script_variables' ) );
 
-            add_filter('better_messages_is_verified', array( $this, 'user_verified' ), 20, 2 );
+            //add_filter('better_messages_is_verified', array( $this, 'user_verified' ), 20, 2 );
             add_filter('better_messages_rest_user_item', array( $this, 'rest_user_item'), 20, 3 );
+
+            if( class_exists('PeepSoBlockUsers' ) && PeepSo::get_option('user_blocking_enable', 0) === 1 ) {
+                add_filter('better_messages_can_send_message', array($this, 'disable_blocked_replies'), 20, 3);
+                add_action('better_messages_before_new_thread', array($this, 'disable_start_thread_for_blocked_users'), 20, 2);
+                add_filter( 'better_messages_rest_user_item', array( $this, 'blocked_user_item'), 10, 4 );
+            }
+
+            add_filter( 'better_messages_rest_user_item', array( $this, 'rest_user_item'), 10, 4 );
+        }
+
+        public function blocked_user_item( $item, $user_id, $include_personal ){
+            if( $include_personal && Better_Messages()->functions->get_current_user_id() !== $user_id ){
+                $PeepSoBlockUsers = new PeepSoBlockUsers();
+                $item['blocked'] = (int) $PeepSoBlockUsers->is_user_blocking( Better_Messages()->functions->get_current_user_id(), $user_id );
+            }
+
+            return $item;
+        }
+
+        public function disable_start_thread_for_blocked_users(&$args, &$errors){
+            if( current_user_can('manage_options' ) ) {
+                return null;
+            }
+
+            $recipients = $args['recipients'];
+            if( ! is_array( $recipients ) ) $recipients = [ $recipients ];
+
+            $PeepSoBlockUsers = new PeepSoBlockUsers();
+
+            foreach($recipients as $user_id) {
+                if(  Better_Messages()->functions->is_valid_user_id( $user_id ) ) {
+                    $is_blocked_1 = $PeepSoBlockUsers->is_user_blocking(Better_Messages()->functions->get_current_user_id(), $user_id );
+                    if ($is_blocked_1) {
+                        $errors[] = sprintf(_x('%s blocked by you', 'Error when starting new thread but user blocked', 'bp-better-messages'), Better_Messages()->functions->get_name($user_id));
+                        continue;
+                    }
+
+                    $is_blocked_2 = $PeepSoBlockUsers->is_user_blocking($user_id, Better_Messages()->functions->get_current_user_id());
+                    if ($is_blocked_2) {
+                        $errors[] = sprintf(_x('%s blocked you', 'Error when starting new thread but user blocked', 'bp-better-messages'), Better_Messages()->functions->get_name($user_id));
+                        continue;
+                    }
+                }
+            }
+        }
+
+        public function disable_blocked_replies( $allowed, $user_id, $thread_id ){
+            $current_user_id = Better_Messages()->functions->get_current_user_id();
+
+            if( ! Better_Messages()->functions->is_valid_user_id( $user_id ) ) {
+                return $allowed;
+            }
+
+            $roles = Better_Messages()->functions->get_user_roles( $current_user_id );
+
+            if( in_array( 'administrator', $roles ) ){
+                return $allowed;
+            }
+
+            $type = Better_Messages()->functions->get_thread_type( $thread_id );
+
+            if( $type !== 'thread' ) return $allowed;
+
+            $participants = Better_Messages()->functions->get_participants($thread_id);
+
+            if( count($participants['recipients']) !== 1) return $allowed;
+
+            $thread_type = Better_Messages()->functions->get_thread_type( $thread_id );
+            if( $thread_type !== 'thread' ) return $allowed;
+
+            $user_id_2 = array_pop($participants['recipients']);
+
+            $PeepSoBlockUsers = new PeepSoBlockUsers();
+
+            /**
+             *  Current user blocked other
+             */
+            $is_blocked_1 = $PeepSoBlockUsers->is_user_blocking( Better_Messages()->functions->get_current_user_id(), $user_id_2 );
+            if( $is_blocked_1 ) {
+                global $bp_better_messages_restrict_send_message;
+                $bp_better_messages_restrict_send_message['user_blocked_messages'] = _x("You can't send message to user who was blocked by you", 'Message when user cant send message to user blocked by him' ,'bp-better-messages');
+                return false;
+            }
+
+            /**
+             *  Other user blocked current user
+             */
+            $is_blocked_2 = $PeepSoBlockUsers->is_user_blocking( $user_id_2, Better_Messages()->functions->get_current_user_id() );
+
+            if( $is_blocked_2 ) {
+                global $bp_better_messages_restrict_send_message;
+                $bp_better_messages_restrict_send_message['user_blocked_messages'] = _x("You can't send message to user who blocked you", 'Message when user cant send message to user who blocked him' ,'bp-better-messages');
+                return false;
+            }
+
+            return $allowed;
         }
 
         function rest_user_item( $item, $user_id, $include_personal ){
@@ -72,7 +166,36 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
             $user = PeepSoUser::get_instance( $user_id );
 
             if( $user ){
-                $item['name'] = $user->get_fullname();
+                $name = $user->get_fullname();
+
+                if(class_exists('PeepSoVIP') ){
+                    $vip = PeepSoVIP::get_instance();
+                    $icons = $vip->get_user_icons( $user_id );
+                    if( is_array( $icons ) && count($icons) > 0 ) {
+                        //$display = PeepSo::get_option('vipso_where_to_display', 1);
+                        $limit = PeepSo::get_option('vipso_display_how_many', 10);
+
+                        $icons_html = '';
+                        $i = 0;
+                        foreach ($icons as $icon) {
+                            if (intval($icon->published) == 1) {
+                                if( $i >= $limit) {
+                                    break;
+                                }
+
+                                $icons_html .= ' <img src="' . esc_url($icon->icon_url) . '" alt="'.esc_attr($icon->title).'" title="'.esc_attr($icon->title) .'" class="ps-vip__icon ps-js-vip-badge" data-id="'.esc_attr($user_id).'"> ';
+
+                                $i++;
+                            }
+                        }
+
+                        if( ! empty( $icons_html ) ) {
+                            $name = $name . $icons_html;
+                        }
+                    }
+                }
+
+                $item['name'] = $name;
                 $item['url']  = $user->get_profileurl();
                 $avatar = $user->get_avatar();
 
@@ -218,6 +341,9 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
                 return $allowed;
             }
 
+            $type = Better_Messages()->functions->get_thread_type( $thread_id );
+            if( $type !== 'thread' ) return $allowed;
+
             $participants = Better_Messages()->functions->get_participants($thread_id);
             if( count($participants['recipients']) !== 1) return $allowed;
             reset($participants['recipients']);
@@ -254,39 +380,6 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
             if( ! is_page() ) return;
             echo '</div></div>';
             echo PeepSoTemplate::get_after_markup();
-        }
-
-        public function get_avatar_data( $url, $id_or_email, $args ){
-            $user = false;
-
-            if ( is_numeric( $id_or_email ) ) {
-                $user = get_user_by( 'id', absint( $id_or_email ) );
-            } elseif ( is_string( $id_or_email ) ) {
-                $user = get_user_by('email', $id_or_email );
-            } elseif ( $id_or_email instanceof WP_User ) {
-                // User object.
-                $user = $id_or_email;
-            } elseif ( $id_or_email instanceof WP_Post ) {
-                // Post object.
-                $user = get_user_by( 'id', (int) $id_or_email->post_author );
-            } else {
-                return $url;
-            }
-
-            if( ! $user ) {
-                return $url;
-            }
-
-            remove_filter('get_avatar_url', array($this, 'get_avatar_data'), 10, 3);
-            $avatar = $user->get_avatar();
-
-            if( ! $avatar ) {
-                return $url;
-            }
-
-            add_filter('get_avatar_url', array($this, 'get_avatar_data'), 10, 3);
-
-            return $avatar;
         }
 
         /**
@@ -434,8 +527,9 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
             $inbox_url = Better_Messages()->functions->get_user_messages_url( get_current_user_id() );
             ob_start(); ?>
             <script type="text/javascript">
-                var headerButton = document.querySelector('.ps-navbar__notifications .ps-notif--better-messages');
-                if( headerButton ){
+                var headerButtons = document.querySelectorAll('.ps-notif--better-messages');
+
+                headerButtons.forEach( function(headerButton) {
                     var html =
                         '<div class="ps-notif__box" style="display:none;">' +
                         '<div class="ps-notif__box-header">' +
@@ -444,7 +538,7 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
                         '<a href="#" onclick="event.preventDefault();BetterMessages.openNewConversationWidget();"><?php echo esc_attr_x('New message', 'PeepSo Integration', 'bp-better-messages'); ?></a>' +
                         '</div>' +
                         '</div>' +
-                        '<div class="ps-notifications ps-notifications--empty" style="max-height: 40vh; overflow: auto;">' +
+                        '<div class="ps-notifications ps-notifications--empty" style="max-height: 400px !important; overflow: hidden;">' +
                         '<div class="bp-messages-wrap bm-threads-list" style="height:400px"></div>' +
                         '</div>' +
                         '<div class="ps-notif__box-footer"><a href="<?php echo $inbox_url; ?>"><?php echo esc_attr_x('View All', 'PeepSo Integration', 'bp-better-messages'); ?></a>' +
@@ -454,14 +548,33 @@ if ( !class_exists( 'Better_Messages_Peepso' ) ){
                     headerButton.innerHTML += html;
 
                     var popup = headerButton.querySelector('.ps-notif__box');
-                    var link = headerButton.querySelector('.ps-navbar__menu-link');
-                    link.onclick = function( event ){
-                        event.preventDefault();
-                        jQuery(popup).slideToggle();
-                    };
+                    var link = jQuery(headerButton).find('> a');
 
-                    jQuery(document).trigger("bp-better-messages-init-scrollers");
-                }
+                    function handleClickOutside(event) {
+                        if (!popup.contains(event.target) && !headerButton.contains(event.target)) {
+                            if (jQuery(popup).is(':visible')) {
+                                jQuery(popup).slideToggle();
+                                document.removeEventListener('click', handleClickOutside);
+                            }
+                        }
+                    }
+
+
+                    if( link[0] ) {
+                        link[0].onclick = function (event) {
+                            event.preventDefault();
+                            jQuery(popup).slideToggle();
+
+                            if (jQuery(popup).is(':visible')) {
+                                document.addEventListener('click', handleClickOutside);
+                            } else {
+                                document.removeEventListener('click', handleClickOutside);
+                            }
+                        };
+                    }
+                });
+
+                jQuery(document).trigger("bp-better-messages-init-scrollers");
             </script>
             <?php
             $script = ob_get_clean();

@@ -19,6 +19,63 @@ $roles['bm-guest'] = [
 $all_roles['bm-guest'] = [
     'name' => _x('Guests', 'Settings page', 'bp-better-messages' )
 ];
+$roles['bm-bot'] = [
+    'name' => _x('AI Chat Bots', 'Settings page', 'bp-better-messages' )
+];
+$all_roles['bm-bot'] = [
+    'name' => _x('AI Chat Bots', 'Settings page', 'bp-better-messages' )
+];
+
+$last_sync = get_option('bm_sync_user_roles_index_finish', false);
+$last_sync = ( $last_sync ) ? date('d-m-Y H:i:m', $last_sync) : '-';
+
+$next_sync = wp_next_scheduled( 'better_messages_sync_user_index_weekly' );
+$next_sync = ( $next_sync ) ? date('d-m-Y H:i:m', $next_sync) : '-';
+
+$jobs_list = [
+    'better_messages_sync_unread',
+    'better_messages_cleaner_job',
+    'better_messages_send_notifications',
+    'better_messages_sync_user_index_weekly'
+];
+
+$events = _get_cron_array();
+
+$job_events = [];
+$time = time();
+$has_late = false;
+
+foreach ( $events as $timestamp => $event ) {
+    foreach ( $event as $hook => $details ) {
+        if ( in_array( $hook, $jobs_list ) ) {
+
+            $is_late = $timestamp - ( $time - ( 10 * MINUTE_IN_SECONDS ) ) < 0;
+
+            if ( $is_late ) {
+                $has_late = true;
+            }
+
+            $job_events[ $hook ] = [
+                'timestamp' => $timestamp,
+                'is_late' => $is_late,
+                'time_diff' => human_time_diff( $timestamp, $time ) . ( $is_late ? ' ago' : '' )
+            ];
+        }
+    }
+}
+
+ob_start() ;
+if( $has_late ){ ?>
+<div class="bp-better-messages-connection-check bpbm-error">
+    <p style="margin-top:0;font-weight:bold;font-size:110%">WP Cron Jobs does not work properly at this website</p>
+    That can cause problems with email notifications and other features, which are running in background.<br/>
+    <br/>
+    <strong>Its recommended to fix this issue as soon as possible.</strong><br/>
+    <br/>
+    You can try to install <a href="https://wordpress.org/plugins/wp-crontrol/" target="_blank">WP Crontrol</a> plugin to get more detailed information about WP Cron system at your website and check <a href="https://www.wordplus.org/cron-help" target="_blank">possible issues and fixes</a>.<br/>
+</div>
+<?php }
+$has_late_message = ob_get_clean();
 ?>
 <style type="text/css">
     .bpbm-tab{
@@ -529,6 +586,20 @@ $all_roles['bm-guest'] = [
             })
         })
     });
+
+    function warningMessageDeleting(element) {
+        var value = parseInt(element.value);
+
+        if (isNaN(value) || value <= 0) {
+            value = 0;
+        }
+
+        if( value === 0 ){
+            alert('After saving settings messages will not be deleted automatically from your website');
+        } else {
+            alert('After saving settings messages older than ' + value + ' days will be deleted automatically from your website');
+        }
+    }
 </script>
 <div class="wrap">
     <h1><?php _ex( 'Better Messages', 'Settings page', 'bp-better-messages' ); ?></h1>
@@ -872,6 +943,8 @@ $all_roles['bm-guest'] = [
                         <span class="dashicons dashicons-translation"></span> <?php _ex('Translate Better Messages', 'Settings page', 'bp-better-messages'); ?>
                     </a>
 
+                    <?php echo $has_late_message; ?>
+
                     <?php
                     if( ! bpbm_fs()->is_trial_utilized() && ! Better_Messages()->functions->can_use_premium_code() ){
                         $url = bpbm_fs()->get_trial_url();
@@ -899,7 +972,25 @@ $all_roles['bm-guest'] = [
                             <p><?php echo sprintf(_x('Seems like this website has active WebSocket License, but you are still using free version of plugin. If you already have WebSocket version installed, then delete free version completely. Try to download and install plugin from <a href="%s">your account</a> page.', 'Settings page', 'bp-better-messages'), $url); ?></p>
                         </div>
                     <?php
-                    } else { ?>
+                    } else {
+                        $user = bpbm_fs()->get_user();
+                        $site = bpbm_fs()->get_site();
+
+                        if( $user && $site ){
+                            $check = [
+                                'domain'      => Better_Messages_WebSocket()->site_id,
+                                'license_key' => base64_encode( Better_Messages_WebSocket()->secret_key ),
+                                'site'        => $site->id
+                            ];
+
+                            $lock = [
+                                'domain'      => Better_Messages_WebSocket()->site_id,
+                                'license_key' => base64_encode( Better_Messages_WebSocket()->secret_key ),
+                                'site'        => $site->id,
+                                'user'        => $user->id,
+                                'auth'        => hash('sha256', $user->secret_key)
+                            ];
+                        ?>
                         <div class="bp-better-messages-connection-check">
                             <p><?php echo sprintf(_x('This website has domain name <b>%s</b>',  'Settings page','bp-better-messages'), Better_Messages_WebSocket()->site_id); ?></p>
                             <p class="bpbm-checking-sync"><span class="dashicons dashicons-update-alt" style="animation:bpbm-spin 4s linear infinite;"></span> <?php _ex('Double-checking if WebSocket server know about this domain and sync is fine', 'Settings page', 'bp-better-messages'); ?></p>
@@ -907,68 +998,115 @@ $all_roles['bm-guest'] = [
                         <script type="text/javascript">
                             jQuery(document).ready(function($){
                                 var checking = $('.bpbm-checking-sync');
-                                $.post('https://license.bpbettermessages.com/checksyncv4.php', {
-                                    site_id    : '<?php
-                                        $site = bpbm_fs()->get_site();
-                                        if( $site) {
-                                            echo bpbm_fs()->get_site()->id;
-                                        } else {
-                                            echo 'false';
-                                        } ?>',
-                                    domain     : '<?php echo Better_Messages_WebSocket()->site_id; ?>',
-                                    secret_key : '<?php echo base64_encode(Better_Messages_WebSocket()->secret_key); ?>'
-                                }, function(response){
-                                    if( response.success ){
-                                        checking.parent().addClass('bpbm-ok');
-                                        var message = '<span class="dashicons dashicons-yes-alt"></span> <?php echo esc_attr_x('All good, WebSocket server know about this domain, all should be working good.', 'Settings page', 'bp-better-messages'); ?>';
-                                    } else {
-                                        checking.parent().addClass('bpbm-error');
 
-                                        var message = '<span class="dashicons dashicons-dismiss"></span> <?php echo esc_attr_x('WebSocket server dont know about this domain, realtime functionality will not work. If you just activated the license at this website need to wait some time for system to sync your license with websocket servers. It usually takes up to 15 minutes, but in some cases can take longer.', 'Settings page', 'bp-better-messages'); ?>';
+                                function checkLicense() {
+                                    checking.parent().removeClass('bpbm-ok bpbm-error');
 
-                                        if( response.data.license_attached !== false ){
-                                            message += '<br><br>This license is currently attached to <strong>' + response.data.license_attached + '</strong>';
-                                        }
-                                    }
+                                    $.post({
+                                        url: 'https://license.better-messages.com/api/license/check',
+                                        data: <?php echo json_encode($check); ?>,
+                                        beforeSend: function (xhr) {
+                                            xhr.setRequestHeader('Accept', 'application/json');
+                                        },
+                                        success: function (response) {
+                                            let code = response.code;
 
-                                    if( response.data.locked_to !== false ){
-                                        message += '<br><br>This license is currently locked to <strong>' + response.data.locked_to + '</strong>';
-                                        message += '<br><br> <span class="button bpbm-unlock-license" data-domain="' + response.data.locked_to + '">Unlock license from ' + response.data.locked_to + '</span>';
-                                    } else {
-                                        message += '<br><br>This license is currently not locked. Its recommended to lock your license to your live domain.';
-                                        message += '<br><br> <span class="button bpbm-lock-license">Lock license to <?php echo Better_Messages_WebSocket()->site_id; ?></span>';
-                                    }
+                                            var showLocked = true;
+                                            if (code === 'license_valid') {
+                                                checking.parent().addClass('bpbm-ok');
+                                                var message = '<span class="dashicons dashicons-yes-alt"></span> <?php echo esc_attr_x('All good, WebSocket server know about this domain, all should be working good.', 'Settings page', 'bp-better-messages'); ?>';
+                                            } else {
+                                                checking.parent().addClass('bpbm-error');
 
-                                    checking.html( message );
+                                                var message = '<span class="dashicons dashicons-dismiss"></span> <?php echo esc_attr_x('WebSocket server does not know about this domain, realtime functionality will not work. Please ensure that license is attached properly to this website.', 'Settings page', 'bp-better-messages'); ?>';
 
-                                    $('.bpbm-unlock-license').click(function(event){
-                                        var domain = $('.bpbm-unlock-license').attr('data-domain');
-                                        if( confirm( 'Confirm the unlock of license from ' + domain ) ) {
-                                            $.post('https://license.bpbettermessages.com/changeLock.php', {
-                                                domain: domain,
-                                                secret_key: '<?php echo base64_encode(Better_Messages_WebSocket()->secret_key); ?>',
-                                                action: 'unlock'
-                                            }, function (response) {
-                                                location.reload();
+                                                if (code === 'license_valid_but_not_for_domain') {
+                                                    if (Array.isArray(response.domains) && response.domains.length > 0) {
+                                                        message += '<br><br> This license is attached to the following domains: <strong>' + response.domains.join(', ') + '</strong>';
+                                                    } else if (response.domains) {
+                                                        message += '<br><br> This license is attached to the following domain: <strong>' + response.domains + '</strong>';
+                                                    } else {
+                                                        message += '<br><br> This license is not attached to any domain.';
+                                                    }
+                                                }
+
+                                                if (code === 'license_expired') {
+                                                    showLocked = false;
+                                                    message += '<br><br> This license is expired.';
+                                                }
+
+                                                if (code === 'license_not_found') {
+                                                    showLocked = false;
+                                                    message += '<br><br> This license is not found. Please check your license key.';
+                                                }
+
+
+                                                //message += '<br><br> Error code: <strong>' + code + '</strong>';
+                                            }
+
+                                            if (showLocked) {
+                                                if (response.locked_domain) {
+                                                    message += '<br><br> This license is currently locked to <strong>' + response.locked_domain + '</strong>';
+                                                    message += '<br><br> <span class="button bpbm-unlock-license" data-domain="' + response.locked_domain + '">Unlock license from ' + response.locked_domain + '</span>';
+                                                } else {
+                                                    message += '<br><br>This license is currently not locked. Its recommended to lock your license to your live domain.';
+                                                    message += '<br><br> <span class="button bpbm-lock-license">Lock license to <?php echo Better_Messages_WebSocket()->site_id; ?></span>';
+                                                }
+                                            }
+                                            checking.html(message);
+
+                                            $('.bpbm-unlock-license').click(function (event) {
+                                                var domain = $('.bpbm-unlock-license').attr('data-domain');
+                                                if (confirm('Confirm the unlock of license from ' + domain)) {
+                                                    $.post({
+                                                        url: 'https://license.better-messages.com/api/license/unlock',
+                                                        data: <?php echo json_encode($lock); ?>,
+                                                        beforeSend: function (xhr) {
+                                                            xhr.setRequestHeader('Accept', 'application/json');
+                                                        },
+                                                        success: function (response) {
+                                                            var success = response.success;
+                                                            if (!success) {
+                                                                if (response.message) {
+                                                                    alert(response.message);
+                                                                }
+                                                            } else {
+                                                                checkLicense();
+                                                            }
+                                                        }
+                                                    });
+                                                }
+                                            });
+
+                                            $('.bpbm-lock-license').click(function (event) {
+                                                if (confirm('Confirm the lock of license to <?php echo Better_Messages_WebSocket()->site_id; ?>')) {
+                                                    $.post({
+                                                        url: 'https://license.better-messages.com/api/license/lock',
+                                                        data: <?php echo json_encode($lock); ?>,
+                                                        beforeSend: function (xhr) {
+                                                            xhr.setRequestHeader('Accept', 'application/json');
+                                                        },
+                                                        success: function (response) {
+                                                            var success = response.success;
+                                                            if (!success) {
+                                                                if (response.message) {
+                                                                    alert(response.message);
+                                                                }
+                                                            } else {
+                                                                checkLicense();
+                                                            }
+                                                        }
+                                                    });
+                                                }
                                             });
                                         }
                                     });
+                                }
 
-                                    $('.bpbm-lock-license').click(function(event){
-                                        if( confirm( 'Confirm the lock of license to <?php echo Better_Messages_WebSocket()->site_id; ?>' ) ) {
-                                            $.post('https://license.bpbettermessages.com/changeLock.php', {
-                                                domain: '<?php echo Better_Messages_WebSocket()->site_id; ?>',
-                                                secret_key: '<?php echo base64_encode(Better_Messages_WebSocket()->secret_key); ?>',
-                                                action: 'lock'
-                                            }, function (response) {
-                                                location.reload();
-                                            });
-                                        }
-                                    });
-                                });
+                                checkLicense();
                             });
                         </script>
-                    <?php } } ?>
+                    <?php } } } ?>
                 </div>
             </div>
         </div>
@@ -1081,6 +1219,45 @@ $all_roles['bm-guest'] = [
                                         </th>
                                     </tr>
                                 <?php } ?>
+                                </tbody>
+                            </table>
+                        </fieldset>
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>
+                        <?php _ex( 'Suggested conversations', 'Settings page','bp-better-messages' ); ?>
+                    </th>
+                    <td>
+                        <fieldset>
+                            <table class="widefat bm-switcher-table" style="max-width: 600px;width: 100%;">
+                                <tbody>
+                                    <tr valign="top" class="">
+                                        <td style="white-space:normal">
+                                            <p style="margin-top:0"><?php _ex( 'If a user or guest has no conversations yet, display a list of specified users instead of an empty conversation list.', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </td>
+                                    </tr>
+
+                                    <tr valign="top">
+                                        <td style="padding-top:0">
+                                            <?php
+                                            $suggestedUsers = [];
+                                            if( is_array( $this->settings['suggestedConversations'] ) && count( $this->settings['suggestedConversations'] ) > 0 ){
+                                                foreach( $this->settings['suggestedConversations'] as $suggestedUser ){
+                                                    if( Better_Messages()->functions->is_user_exists( $suggestedUser ) ) {
+                                                        $user = Better_Messages()->functions->rest_user_item($suggestedUser);
+                                                        $suggestedUsers[] = [
+                                                            'value' => $user['user_id'],
+                                                            'label' => $user['name']
+                                                        ];
+                                                    }
+                                                }
+                                            }
+                                            ?>
+                                            <div class="bm-user-selector" data-field="suggestedConversations[]" data-initial="<?php echo esc_attr(json_encode( $suggestedUsers )); ?>"></div>
+                                        </td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </fieldset>
@@ -1379,6 +1556,40 @@ $all_roles['bm-guest'] = [
                                     <th>
                                         <?php _ex( 'Delete user messages when his account is deleted from website', 'Settings page','bp-better-messages' ); ?>
                                     </th>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </fieldset>
+                    </td>
+                </tr>
+
+                <tr>
+                    <th scope="row">
+                        <?php _ex( 'Deleting of old messages', 'Settings page','bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Enables automatic deleting of old messages', 'Settings page','bp-better-messages' ); ?></p>
+                    </th>
+
+                    <td>
+                        <fieldset>
+                            <table class="widefat bm-switcher-table" style="max-width: 500px;width: 100%;">
+                                <tbody>
+                                <tr valign="top">
+                                    <td style="padding-bottom: 0px;white-space: normal;">
+                                        <?php _ex( 'Sets the days amount after which message will be automatically completely removed from your website and database.', 'Settings page','bp-better-messages' ); ?>
+                                        <br/><br/>
+                                        <?php _ex( 'Set to 0 to not delete any messages automatically.', 'Settings page','bp-better-messages' ); ?>
+                                    </td>
+                                </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input type="number" name="deleteOldMessages" value="<?php echo esc_attr( $this->settings[ 'deleteOldMessages' ] ); ?>" onblur="warningMessageDeleting(this)">
+                                        <?php _ex( 'Days', 'Settings page','bp-better-messages' ); ?>
+                                    </td>
+                                </tr>
+                                <tr valign="top">
+                                    <td style="padding-top: 0px;white-space: normal;">
+                                        <?php _ex( 'Please be careful with this setting', 'Settings page','bp-better-messages' ); ?>
+                                    </td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -1711,15 +1922,6 @@ $all_roles['bm-guest'] = [
                     </th>
                     <td>
                         <input name="attachmentsHide" type="checkbox" <?php checked( $this->settings[ 'attachmentsHide' ], '1' ); ?> value="1" />
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _ex( 'Random file names', 'Settings page', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _ex( 'Changes file names to random to improve users privacy', 'Settings page','bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="attachmentsRandomName" type="checkbox" <?php checked( $this->settings[ 'attachmentsRandomName' ], '1' ); ?> value="1" />
                     </td>
                 </tr>
                 <tr valign="top" class="">
@@ -2500,25 +2702,6 @@ $all_roles['bm-guest'] = [
                         </fieldset>
                     </td>
                 </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _ex( 'Missed call message when user was offline', 'Settings page', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _ex( 'Leaving message about missed call for user if user was offline at that moment.', 'Settings page', 'bp-better-messages' ); ?></p>
-                    </th>
-                    <td>
-                        <input name="offlineCallsNotifications" type="checkbox" <?php checked( $this->settings[ 'offlineCallsNotifications' ], '1' ); ?> value="1" <?php if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php Better_Messages()->functions->license_proposal(); ?>
-                    </td>
-                </tr>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top">
-                        <?php _ex( 'Allow call even when user is offline', 'Settings page', 'bp-better-messages' ); ?>
-                    </th>
-                    <td>
-                        <input name="offlineCallsAllowed" type="checkbox" <?php checked( $this->settings[ 'offlineCallsAllowed' ], '1' ); ?> value="1" <?php if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
-                        <?php Better_Messages()->functions->license_proposal(); ?>
-                    </td>
-                </tr>
 
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 320px;">
@@ -2570,7 +2753,7 @@ $all_roles['bm-guest'] = [
 
         <div id="group-calls" class="bpbm-tab">
             <h3><?php _ex( 'Group Video Chat', 'Settings page', 'bp-better-messages' ); ?></h3>
-            <p><?php _ex( 'Group audio chat allows to start high definition video & voice group chat up to 16 people per 1 conversation.', 'Settings page', 'bp-better-messages' ); ?></p>
+            <p><?php _ex( 'Group audio chat allows to start high definition video & voice group chat up to 50 participants per 1 conversation.', 'Settings page', 'bp-better-messages' ); ?></p>
 
             <table class="form-table">
                 <tbody>
@@ -2777,9 +2960,10 @@ $all_roles['bm-guest'] = [
         $active_integration = 'integrations_bm-buddypress';
         if( defined('ultimatemember_version') ){
             $active_integration = 'integrations_bm-ultimate-member';
-        }
-        if( class_exists('PeepSo') ){
+        } else if( class_exists('PeepSo') ){
             $active_integration = 'integrations_bm-peepso';
+        } else if( defined('FLUENT_COMMUNITY_PLUGIN_VERSION') ){
+            $active_integration = 'integrations_bm-fluentcommunity';
         }
         ?>
         <div id="integrations" class="bpbm-tab">
@@ -2787,12 +2971,129 @@ $all_roles['bm-guest'] = [
                 <a class="nav-tab <?php if($active_integration === 'integrations_bm-buddypress') echo 'nav-tab-active'; ?>" id="integrations_bm-buddypress-tab" href="#integrations_bm-buddypress">BuddyPress & BuddyBoss</a>
                 <a class="nav-tab <?php if($active_integration === 'integrations_bm-ultimate-member') echo 'nav-tab-active'; ?>" id="integrations_bm-ultimate-member-tab" href="#integrations_bm-ultimate-member">Ultimate Member</a>
                 <a class="nav-tab <?php if($active_integration === 'integrations_bm-peepso') echo 'nav-tab-active'; ?>" id="integrations_bm-peepso-tab" href="#integrations_bm-peepso">PeepSo</a>
+                <a class="nav-tab <?php if($active_integration === 'integrations_bm-fluentcommunity') echo 'nav-tab-active'; ?>" id="integrations_bm-fluentcommunity-tab" href="#integrations_bm-fluentcommunity">FluentCommunity</a>
                 <a class="nav-tab" id="integrations_other-plugins-tab" href="#integrations_bm-other-plugins"><?php _ex( 'Other Plugins', 'Settings page', 'bp-better-messages' ); ?></a>
                 <a class="nav-tab" id="integrations_openai-tab" href="#integrations_openai">Open AI</a>
                 <a class="nav-tab" id="integrations_mycred-tab" href="#integrations_mycred">MyCRED</a>
                 <a class="nav-tab" id="integrations_gamipress-tab" href="#integrations_gamipress">GamiPress</a>
                 <a class="nav-tab" id="integrations_stickers-tab" href="#integrations_stickers"><?php _ex( 'GIFs & Stickers', 'Settings page', 'bp-better-messages' ); ?></a>
                 <a class="nav-tab" id="integrations_emojies-tab" href="#integrations_bm-emojies"><?php _ex( 'Emojis', 'Settings page','bp-better-messages' ); ?></a>
+            </div>
+
+            <div id="integrations_bm-fluentcommunity" class="bpbm-subtab <?php if($active_integration === 'integrations_bm-fluentcommunity') echo 'active'; ?>">
+                <?php if( ! defined('FLUENT_COMMUNITY_PLUGIN_VERSION') ){ ?>
+                    <div class="bp-better-messages-connection-check bpbm-error" style="margin: 20px 0;">
+                        <p><?php echo sprintf(esc_html_x('Website must to have %s plugin to be installed.', 'Settings page', 'bp-better-messages'), '<a href="https://www.wordplus.org/fluentcommunity" target="_blank">FluentCommunity</a>'); ?></p>
+                        <p><small><?php echo esc_attr_x('This notice will be hidden when FluentCommunity plugin is installed', 'Settings page', 'bp-better-messages'); ?></small></p>
+                    </div>
+                <?php } ?>
+
+                <table class="form-table">
+                    <tbody>
+
+                    <tr>
+                        <th scope="row">
+                            <?php _ex( 'FluentCommunity Profile Pages', 'Settings page','bp-better-messages' ); ?>
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="FCenableMessageButton" type="checkbox" <?php checked( $this->settings[ 'FCenableMessageButton' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Private Message button in user profile', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add private message button to user profile', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+
+
+                                    <tr>
+                                        <td>
+                                            <input name="FCProfileVideoCall" type="checkbox" <?php checked( $this->settings[ 'FCProfileVideoCall' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Video Call button in user profile', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add video call button to user profile', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            <input name="FCProfileAudioCall" type="checkbox" <?php checked( $this->settings[ 'FCProfileAudioCall' ], '1' ); ?> value="1" <?php  if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Audio Call button in user profile', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add audio call button to user profile', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row">
+                            <?php _ex( 'FluentCommunity Spaces', 'Settings page','bp-better-messages' ); ?>
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="FCenableGroups" type="checkbox" <?php checked( $this->settings[ 'FCenableGroups' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable Messages', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Enable messages for FluentCommunity Spaces', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            <input name="FCenableGroupsFiles" type="checkbox" <?php checked( $this->settings[ 'FCenableGroupsFiles' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable file uploading', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Enable file uploading in Spaces Messages', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="FCenableGroupsEmails" type="checkbox" <?php checked( $this->settings[ 'FCenableGroupsEmails' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Enable Email Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled users will receive email notifications for Spaces Messages', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            <input name="FCenableGroupsPushs" type="checkbox" <?php checked( $this->settings[ 'FCenableGroupsPushs' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Push Notifications', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled users will receive push notifications for Spaces Messages', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+
+
+
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
 
             <div id="integrations_bm-peepso" class="bpbm-subtab <?php if($active_integration === 'integrations_bm-peepso') echo 'active'; ?>">
@@ -3438,8 +3739,12 @@ $all_roles['bm-guest'] = [
                                             }
                                         }
 
-                                        uksort($sorted_first, function($key1, $key2) use ($order) {
+                                        /*uksort($sorted_first, function($key1, $key2) use ($order) {
                                             return (array_search($key1, $order) > array_search($key2, $order));
+                                        });*/
+
+                                        uksort($sorted_first, function($key1, $key2) use ($order) {
+                                            return array_search($key1, $order) - array_search($key2, $order);
                                         });
 
                                         $emojies = $sorted_first + $emojies;
@@ -4482,6 +4787,140 @@ $all_roles['bm-guest'] = [
         <div id="tools" class="bpbm-tab">
             <table class="form-table">
                 <tbody>
+
+                <tr valign="top" class="">
+                    <th scope="row" valign="top" style="width: 150px;">
+                        <?php _ex( 'WP Cron Jobs', 'Settings page','bp-better-messages' ); ?>
+                    </th>
+                    <td>
+                        <?php echo $has_late_message; ?>
+
+                        <table class="widefat widefat-standard " style="padding: 10px">
+                            <tbody>
+                            <tr>
+                                <th>
+                                    <?php _ex( 'Name', 'Settings page','bp-better-messages' ); ?>
+                                </th>
+                                <th>
+                                    <?php _ex( 'Next Run', 'Settings page','bp-better-messages' ); ?>
+                                </th>
+                            </tr>
+                            <?php foreach( $job_events as $hook => $data ){
+                                $style = $data['is_late'] ? 'color:red' : 'color:green';
+                                ?>
+                                <tr>
+                                    <td><?php echo $hook; ?></td>
+                                    <td style="<?php echo $style; ?>"><?php echo $data['time_diff']; ?></td>
+                                </tr>
+                            <?php } ?>
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
+
+                <?php
+                $tables = apply_filters( 'better_messages_tables_list', Better_Messages_Rest_Api_DB_Migrate()->get_tables() );
+                ?>
+                <tr valign="top" class="">
+                    <th scope="row" valign="top" style="width: 150px;">
+                        <?php _ex( 'Database', 'Settings page','bp-better-messages' ); ?>
+                    </th>
+                    <td>
+                        <table class="widefat widefat-standard " style="padding: 10px">
+                            <tbody>
+                            <tr>
+                                <th colspan="2">
+                                    <?php _ex( 'Database info', 'Settings page','bp-better-messages' ); ?>
+                                </th>
+                            </tr>
+                            <tr>
+                                <th>
+                                    <?php _ex( 'UTF8MB4 Encoding', 'Settings page','bp-better-messages' ); ?>
+                                </th>
+                                <td><?php
+                                    if( $wpdb->has_cap( 'utf8mb4' ) ){
+                                        echo '<span style="color:green">';
+                                        _ex('Supported', 'Settings page','bp-better-messages' );
+                                        echo '</span>';
+                                    } else {
+                                        echo '<span style="color:red">';
+                                        _ex('Not Supported', 'Settings page','bp-better-messages' );
+                                        echo '</span>';
+                                    }
+                                    ?></td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">
+                                    <?php _ex( 'Database tables', 'Settings page','bp-better-messages' ); ?>
+                                </th>
+                            </tr>
+                            <?php foreach( $tables as $table ){
+                                $exists = false;
+                                $collation = '';
+                                $query = $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) );
+
+                                if ( $wpdb->get_var( $query ) == $table ) {
+                                    $exists = true;
+
+                                    $table_info = $wpdb->get_row($wpdb->prepare('SHOW TABLE STATUS WHERE NAME LIKE %s;', $table));
+                                    if( $table_info && isset( $table_info->Collation ) ){
+                                        $collation = $table_info->Collation;
+                                    }
+                                }
+                                ?>
+                                <tr>
+                                    <th><?php echo $table; ?></th>
+                                    <td><?php
+                                        if( $exists ){
+                                            echo '<span style="color:green">';
+                                            _ex('Table exists', 'Settings page','bp-better-messages' );
+                                            if( $collation ){
+                                                echo ' (' . $collation . ')';
+                                            }
+                                            echo '</span>';
+                                        } else {
+                                            echo '<span style="color:red">';
+                                            _ex('Table not exists', 'Settings page','bp-better-messages' );
+                                            echo '</span>';
+                                        }
+                                        ?></td>
+                                </tr>
+                            <?php } ?>
+                            <tr>
+                                <th>
+                                    <?php _ex( 'User Index', 'Settings page','bp-better-messages' ); ?>
+                                </th>
+                                <td>
+                                    <p><?php _ex( 'Last full synchronization', 'Settings page','bp-better-messages' ); ?>: <?php echo $last_sync; ?></p>
+                                    <p><?php _ex( 'Next full synchronization', 'Settings page','bp-better-messages' ); ?>: <?php echo $next_sync; ?></p>
+
+                                    <p><span id="bm-sync-users" class="button"><?php _ex( 'Synchronize now', 'Settings page','bp-better-messages' ); ?></span></p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    <?php _ex( 'Convert to UTF8MB4', 'Settings page','bp-better-messages' ); ?>
+                                    <p style="font-weight:normal;font-size:13px"><?php _ex( 'Convert database tables to utf8mb4. You do not need to do this if your database tables are already converted to utf8mb4.', 'Settings page','bp-better-messages' ); ?></p>
+                                </th>
+                                <td>
+                                    <span id="bm-convert-database" class="button"><?php _ex( 'Convert', 'Settings page','bp-better-messages' ); ?></span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>
+                                    <?php _ex( 'Reset Database', 'Settings page','bp-better-messages' ); ?>
+                                    <p style="font-weight:normal;font-size:13px"><?php _ex( 'Complete delete database data and reinstall the tables', 'Settings page','bp-better-messages' ); ?></p>
+                                </th>
+                                <td>
+                                    <span id="bm-reset-database" class="button" style="color:#d63638;border-color:#d63638;"><?php _ex( 'Reset Database', 'Settings page','bp-better-messages' ); ?></span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
+
+
                 <tr valign="top" class="">
                     <th scope="row" valign="top" style="width: 150px;">
                         <?php _ex( 'Export Settings', 'Settings page', 'bp-better-messages' ); ?>
@@ -4563,116 +5002,6 @@ $all_roles['bm-guest'] = [
                                 }
                             });
                         </script>
-                    </td>
-                </tr>
-
-
-                <?php
-                $tables = Better_Messages_Rest_Api_DB_Migrate()->get_tables();
-                ?>
-                <tr valign="top" class="">
-                    <th scope="row" valign="top" style="width: 150px;">
-                        <?php _ex( 'Database', 'Settings page','bp-better-messages' ); ?>
-                    </th>
-                    <td>
-                        <table class="widefat widefat-standard " style="padding: 10px">
-                            <tbody>
-                            <tr>
-                                <th colspan="2">
-                                    <?php _ex( 'Database info', 'Settings page','bp-better-messages' ); ?>
-                                </th>
-                            </tr>
-                            <tr>
-                                <th>
-                                    <?php _ex( 'UTF8MB4 Encoding', 'Settings page','bp-better-messages' ); ?>
-                                </th>
-                                <td><?php
-                                    if( $wpdb->has_cap( 'utf8mb4' ) ){
-                                        echo '<span style="color:green">';
-                                        _ex('Supported', 'Settings page','bp-better-messages' );
-                                        echo '</span>';
-                                    } else {
-                                        echo '<span style="color:red">';
-                                        _ex('Not Supported', 'Settings page','bp-better-messages' );
-                                        echo '</span>';
-                                    }
-                                    ?></td>
-                            </tr>
-                            <tr>
-                                <th colspan="2">
-                                    <?php _ex( 'Database tables', 'Settings page','bp-better-messages' ); ?>
-                                </th>
-                            </tr>
-                            <?php foreach( $tables as $table ){
-                                $exists = false;
-                                $collation = '';
-                                $query = $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) );
-
-                                if ( $wpdb->get_var( $query ) == $table ) {
-                                    $exists = true;
-
-                                    $table_info = $wpdb->get_row($wpdb->prepare('SHOW TABLE STATUS WHERE NAME LIKE %s;', $table));
-                                    if( $table_info && isset( $table_info->Collation ) ){
-                                        $collation = $table_info->Collation;
-                                    }
-                                }
-                                ?>
-                                <tr>
-                                    <th><?php echo $table; ?></th>
-                                    <td><?php
-                                        if( $exists ){
-                                            echo '<span style="color:green">';
-                                            _ex('Table exists', 'Settings page','bp-better-messages' );
-                                            if( $collation ){
-                                                echo ' (' . $collation . ')';
-                                            }
-                                            echo '</span>';
-                                        } else {
-                                            echo '<span style="color:red">';
-                                            _ex('Table not exists', 'Settings page','bp-better-messages' );
-                                            echo '</span>';
-                                        }
-                                        ?></td>
-                                </tr>
-                            <?php } ?>
-                            <?php
-                            $last_sync = get_option('bm_sync_user_roles_index_finish', false);
-                            $last_sync = ( $last_sync ) ? date('d-m-Y H:i:m', $last_sync) : '-';
-
-                            $next_sync = wp_next_scheduled( 'better_messages_sync_user_index_weekly' );
-                            $next_sync = ( $next_sync ) ? date('d-m-Y H:i:m', $next_sync) : '-';
-                            ?>
-                            <tr>
-                                <th>
-                                    <?php _ex( 'User Index', 'Settings page','bp-better-messages' ); ?>
-                                </th>
-                                <td>
-                                    <p><?php _ex( 'Last full synchronization', 'Settings page','bp-better-messages' ); ?>: <?php echo $last_sync; ?></p>
-                                    <p><?php _ex( 'Next full synchronization', 'Settings page','bp-better-messages' ); ?>: <?php echo $next_sync; ?></p>
-
-                                    <p><span id="bm-sync-users" class="button"><?php _ex( 'Synchronize now', 'Settings page','bp-better-messages' ); ?></span></p>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th>
-                                    <?php _ex( 'Convert to UTF8MB4', 'Settings page','bp-better-messages' ); ?>
-                                    <p style="font-weight:normal;font-size:13px"><?php _ex( 'Convert database tables to utf8mb4. You do not need to do this if your database tables are already converted to utf8mb4.', 'Settings page','bp-better-messages' ); ?></p>
-                                </th>
-                                <td>
-                                    <span id="bm-convert-database" class="button"><?php _ex( 'Convert', 'Settings page','bp-better-messages' ); ?></span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th>
-                                    <?php _ex( 'Reset Database', 'Settings page','bp-better-messages' ); ?>
-                                    <p style="font-weight:normal;font-size:13px"><?php _ex( 'Complete delete database data and reinstall the tables', 'Settings page','bp-better-messages' ); ?></p>
-                                </th>
-                                <td>
-                                    <span id="bm-reset-database" class="button" style="color:#d63638;border-color:#d63638;"><?php _ex( 'Reset Database', 'Settings page','bp-better-messages' ); ?></span>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
                     </td>
                 </tr>
                 </tbody>

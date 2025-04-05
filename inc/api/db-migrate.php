@@ -4,7 +4,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
     class Better_Messages_Rest_Api_DB_Migrate
     {
 
-        private $db_version = 1.3;
+        private $db_version = 1.5;
 
         public static function instance()
         {
@@ -75,6 +75,8 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
             $settings = get_option( 'bp-better-chat-settings', array() );
             $settings['updateTime'] = time();
             update_option( 'bp-better-chat-settings', $settings );
+
+            do_action('better_messages_reset_database');
 
             wp_send_json("Database was reset");
         }
@@ -237,7 +239,8 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                       KEY `sender_id` (`sender_id`),
                       KEY `thread_id` (`thread_id`),
                       KEY `created_at` (`created_at`),
-                      KEY `updated_at` (`updated_at`)
+                      KEY `updated_at` (`updated_at`),
+                      KEY `temp_id` (`temp_id`)
                     ) ENGINE=InnoDB;",
 
                 "CREATE TABLE `" . bm_get_table('meta') ."` (
@@ -518,6 +521,16 @@ if ( !class_exists( 'Better_Messages_Rest_Api_DB_Migrate' ) ):
                 ],
                 '1.3' => [
                     "ALTER TABLE `" . bm_get_table('recipients') ."` ADD INDEX `unread_count_index` (`user_id`, `is_deleted`, `unread_count`);"
+                ],
+                '1.4' => [
+                    function (){
+                        if( Better_Messages()->files ) {
+                            Better_Messages_Files()->create_index_file();
+                        }
+                    }
+                ],
+                '1.5' => [
+                    "ALTER TABLE `" . bm_get_table('messages') ."` ADD INDEX `temp_id` (`temp_id`);",
                 ]
             ];
 

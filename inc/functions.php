@@ -342,7 +342,8 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 SET unread_count = GREATEST(unread_count - 1, 0), 
                     last_update = %d
                 WHERE `thread_id` = %d
-                AND `last_read` < ( SELECT CONCAT(UNIX_TIMESTAMP(date_sent), '0000') as timestamp FROM `" . bm_get_table('messages') . "` WHERE `id` = %d )", $time, $thread_id, $message_id );
+                AND `last_read` < ( SELECT date_sent FROM `" . bm_get_table('messages') . "` WHERE `id` = %d )", $time, $thread_id, $message_id );
+
                 $wpdb->query( $sql );
 
                 $sql = $wpdb->prepare("DELETE FROM `" . bm_get_table('messages') . "` WHERE id = %d", $message_id);
@@ -427,15 +428,22 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
                 if (class_exists('PeepSoGroupsPlugin')) {
                     $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'peepso_group_id');
-                    if (!!$group_id) {
+                    if ( !! $group_id ) {
                         return Better_Messages_Peepso_Groups::instance()->user_can_moderate( $group_id, $user_id );
                     }
                 }
 
                 if ( class_exists('UM_Groups')) {
                     $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'um_group_id');
-                    if (!!$group_id) {
+                    if ( !! $group_id ) {
                         return Better_Messages_Ultimate_Member_Groups::instance()->user_can_moderate( $group_id, $user_id );
+                    }
+                }
+
+                if( class_exists('Better_Messages_Fluent_Community_Spaces') ) {
+                    $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'fluentcommunity_group_id');
+                    if( !! $group_id ){
+                        return Better_Messages_Fluent_Community_Spaces::instance()->user_can_moderate( $group_id, $user_id );
                     }
                 }
             }
@@ -457,7 +465,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                             WHERE `thread_id` = %d 
                             AND   `sender_id` != '0'
                             ORDER BY `" . bm_get_table('messages') . "`.`created_at` ASC
-                            LIMIT 0,1
+                            LIMIT 0, 1
                         ", $thread_id ));
 
                         Better_Messages()->functions->add_moderator( $thread_id, $admin_user );
@@ -719,7 +727,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
         public function get_link( $user_id = false )
         {
-            if( ! is_user_logged_in() && ! wp_doing_cron() ) {
+            if( ! is_user_logged_in() && ! Better_Messages()->notifications->is_sending_notifications() ) {
                 if( ! is_numeric( Better_Messages()->settings['chatPage'] ) || Better_Messages()->settings['chatPage'] === '0' ) {
                     return apply_filters( 'better_messages_login_url', wp_login_url( add_query_arg([]) ) );
                 }
@@ -739,7 +747,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                 return $url_overwritten;
             }
 
-            if( is_user_logged_in() || wp_doing_cron() ) {
+            if( is_user_logged_in() || Better_Messages()->notifications->is_sending_notifications() ) {
                 if (class_exists('AsgarosForum') && Better_Messages()->settings['chatPage'] === 'asgaros-forum') {
                     global $asgarosforum;
                     $link = $asgarosforum->get_link('profile', $user_id) . 'messages/';
@@ -896,16 +904,20 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
         public function get_name($user_id){
-            $user = get_userdata($user_id);
+            if( $user_id >= 0 ) {
+                $user = get_userdata($user_id);
 
-            if ( is_object( $user ) ) {
-                $name = (!empty($user->fullname)) ? $user->fullname : $user->display_name;
+                if (is_object($user)) {
+                    $name = (!empty($user->fullname)) ? $user->fullname : $user->display_name;
+                } else {
+                    $name = __('Deleted User', 'bp-better-messages');
+                    $user_id = 0;
+                }
+
+                return apply_filters( 'bp_better_messages_display_name', $name, $user_id );
             } else {
-                $name    = __('Deleted User', 'bp-better-messages');
-                $user_id = 0;
+                return apply_filters( 'better_messages_guest_display_name', "", $user_id );
             }
-
-            return apply_filters( 'bp_better_messages_display_name', $name, $user_id );
         }
 
 
@@ -1086,7 +1098,11 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             AND `postmeta`.`meta_key` = 'thread_ids'
             AND `postmeta`.`meta_value` REGEXP '^[0-9]+$'";
 
-            $threads_excluded = rtrim($wpdb->get_var($query_exclude), ',');
+            $threads_excluded = $wpdb->get_var($query_exclude);
+
+            if ($threads_excluded !== null) {
+                $threads_excluded = rtrim($threads_excluded, ',');
+            }
 
             if (empty($threads_excluded)) {
                 $threads_excluded = '0';
@@ -1701,28 +1717,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             $thread_type = 'thread';
 
             if( $thread->type === 'group' ) {
-                if (Better_Messages()->settings['enableGroups'] === '1') {
-                    $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'group_id');
+                $is_valid_group = apply_filters( 'better_messages_is_valid_group', false, $thread_id );
 
-                    if (!!$group_id && bm_bp_is_active('groups')) {
-                        if (Better_Messages()->groups->is_group_messages_enabled($group_id) === 'enabled') {
-                            $thread_type =  'group';
-                        }
-                    }
-                } else if ( class_exists( 'PeepSoGroupsPlugin' ) &&  Better_Messages()->settings['PSenableGroups'] === '1' ) {
-                    $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'peepso_group_id');
-
-                    if (!!$group_id) {
-                        $thread_type = 'group';
-                    }
-                } else if (function_exists('UM') && Better_Messages()->settings['UMenableGroups'] === '1') {
-                    $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'um_group_id');
-
-                    if (!!$group_id) {
-                        if( get_post( $group_id ) ){
-                            $thread_type =  'group';
-                        }
-                    }
+                if( $is_valid_group ){
+                    $thread_type = 'group';
                 }
             } else {
                 $chat_id = Better_Messages()->functions->get_thread_meta($thread_id, 'chat_id');
@@ -1865,7 +1863,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                     $item['canVideo'] = (int) $this->video_calls_active() && $item['isFriend'];
                     $item['canAudio'] = (int) $this->audio_calls_active() && $item['isFriend'];
                 }
-                // if( Better_Messages()->settings['callsLimitFriends'] === '1' )
             }
 
             return apply_filters( 'better_messages_rest_user_item', $item, $user_id, $include_personal );
@@ -2464,15 +2461,6 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             #add_filter( 'the_content', 'convert_smilies', 20 );
         }
 
-        public function array_map_recursive($callback, $array)
-        {
-            $func = function ($item) use (&$func, &$callback) {
-                return is_array($item) ? array_map($func, $item) : call_user_func($callback, $item);
-            };
-
-            return array_map($func, $array);
-        }
-
         public function archive_thread( $user_id, $thread_id ){
             global $wpdb;
             /**
@@ -2656,6 +2644,15 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
                        $group_id = Better_Messages()->functions->get_thread_meta($message->thread_id, 'um_group_id');
 
                        if (!empty($group_id)) {
+                           $message->send_push = false;
+                           $message->mobile_push = false;
+                       }
+                   }
+
+                   if( Better_Messages()->settings['FCenableGroupsPushs'] !== '1' ){
+                       $group_id = Better_Messages()->functions->get_thread_meta($message->thread_id, 'fluentcommunity_group_id');
+
+                       if ( ! empty( $group_id) ) {
                            $message->send_push = false;
                            $message->mobile_push = false;
                        }
@@ -2883,6 +2880,19 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             return (int) $wpdb->get_var($wpdb->prepare( "SELECT SUM(unread_count) FROM  " . bm_get_table('recipients') . " WHERE user_id = %d AND is_deleted = 0 ", $user_id ));
         }
 
+        public function set_user_unread_count_for_thread( $user_id, $thread_id, $unread_count = 0 )
+        {
+            if( $unread_count < 0 ) $unread_count = 0;
+
+            global $wpdb;
+
+            $wpdb->query( $wpdb->prepare( "UPDATE " . bm_get_table('recipients') . " SET unread_count = %d WHERE user_id = %d AND thread_id = %d", $unread_count, $user_id, $thread_id ) );
+
+            do_action('better_messages_set_user_thread_unread_count', $user_id, $thread_id, $unread_count );
+
+            Better_Messages()->functions->thread_updated_for_user($thread_id, $user_id);
+        }
+
         public function check_chat_room_access( $thread_id, $user_id, $type ){
             if( $type === 'reply' ){
                 $recipients = $this->get_recipients( $thread_id );
@@ -3080,6 +3090,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
         public function get_moderators( $thread_id ){
             $moderators = $this->get_thread_meta( $thread_id, 'moderators' );
+
             if( ! is_array( $moderators ) ){
                 $moderators = [];
             }
@@ -3395,7 +3406,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
 
         public function get_user_roles( $user_id ){
             if( $user_id > 0 ){
-                $user             = get_userdata( $user_id );
+                $user = get_userdata( $user_id );
 
                 if( ! $user ){
                     return [];
@@ -3457,7 +3468,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             if ( isset($_SERVER['HTTP_CLIENT_IP']) && ! empty($_SERVER['HTTP_CLIENT_IP'])) {
                 $ip = $_SERVER['HTTP_CLIENT_IP'];
             } elseif ( isset($_SERVER['HTTP_X_FORWARDED_FOR']) && ! empty($_SERVER['HTTP_X_FORWARDED_FOR'] )) {
-                $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
+                $ip = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0];
             } else if( isset($_SERVER['REMOTE_ADDR']) && ! empty($_SERVER['REMOTE_ADDR'] ) ){
                 $ip = $_SERVER['REMOTE_ADDR'];
             }
@@ -3515,6 +3526,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             $messages_allowedtags = apply_filters( 'better_messages_allowed_tags', $messages_allowedtags );
 
             return wp_kses( $content, $messages_allowedtags );
+        }
+
+        function current_time( $gmt = true, $type = 'mysql' ) {
+            return current_time( $type, $gmt );
         }
     }
 

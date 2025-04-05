@@ -39,7 +39,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             add_action( 'admin_notices', array( $this, 'admin_notice') );
 
             //if( Better_Messages()->settings['fastStart'] == '1' ) {
-            add_action('template_redirect', array($this, 'catch_fast_thread'));
+            add_action( 'template_redirect', array($this, 'catch_fast_thread'), 0 );
             //}
 
             if( Better_Messages()->settings['friendsMode'] == '1' && function_exists('friends_check_friendship') ) {
@@ -319,7 +319,12 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 Better_Messages_OneSignal::instance();
             }
 
-            add_action('template_redirect', array( $this, 'redirect_to_messages') );
+            if( defined('FLUENT_COMMUNITY_PLUGIN_VERSION') ){
+                require_once Better_Messages()->path . 'addons/fluent-community/fluent-community.php';
+                Better_Messages_Fluent_Community::instance();
+            }
+
+            add_action('template_redirect', array( $this, 'redirect_to_messages'), 0 );
 
             if( Better_Messages()->settings['redirectUnlogged'] === '1' ){
                 add_filter( 'template_redirect', array( $this, 'redirect_unlogged') );
@@ -474,17 +479,16 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
         public function redirect_to_messages(){
             if( isset( $_GET['bm-redirect-to-messages'] ) ) {
-                if(  is_user_logged_in() ) {
-                    $link = Better_Messages()->functions->get_user_messages_url(get_current_user_id());
 
-                    if ( isset( $_GET['thread-id'] ) ) {
-                        $link = Better_Messages()->functions->get_user_messages_url(get_current_user_id(), intval($_GET['thread-id']));
-                    }
+                $redirect_url = Better_Messages()->functions->get_user_messages_url(get_current_user_id());
 
-                    wp_redirect($link);
-
-                    exit;
+                if ( isset( $_GET['thread-id'] ) ) {
+                    $redirect_url = Better_Messages()->functions->get_user_messages_url(get_current_user_id(), intval($_GET['thread-id']));
                 }
+
+                wp_redirect($redirect_url);
+
+                exit;
             }
         }
 
@@ -580,7 +584,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             if( ! is_array( $recipients ) ) return false;
             if( count($recipients) === 0 ) return false;
 
-            $restrict_to = Better_Messages()->functions->get_restrict_to_roles( get_current_user_id() );
+            $restrict_to = Better_Messages()->functions->get_restrict_to_roles( Better_Messages()->functions->get_current_user_id() );
 
             $is_restricted = true;
             $restricted_message = Better_Messages()->settings['restrictRoleMessage'];
@@ -609,7 +613,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             if( ! is_array( $recipients ) ) return false;
             if( count($recipients) === 0 ) return false;
 
-            $restrict_to = Better_Messages()->functions->get_restrict_to_roles( get_current_user_id() );
+            $restrict_to = Better_Messages()->functions->get_restrict_to_roles( Better_Messages()->functions->get_current_user_id() );
 
             $is_restricted = false;
             $restricted_message = false;
@@ -642,22 +646,9 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             $restricted_message = false;
 
             if( count( $restrict_to ) > 0 ){
-                $group_id = Better_Messages()->functions->get_thread_meta( $thread_id, 'group_id');
+                $type = Better_Messages()->functions->get_thread_type( $thread_id );
 
-                /**
-                 * Disable restrictions for group threads
-                 */
-                if( ! empty( $group_id ) ) {
-                    return $allowed;
-                }
-
-                /**
-                 * Disable restrictions for chat threads
-                 */
-                $chat_id = Better_Messages()->functions->get_thread_meta( $thread_id, 'chat_id' );
-                if( ! empty( $chat_id ) ) {
-                    return $allowed;
-                }
+                if( $type !== 'thread' ) return $allowed;
 
                 $recipients = Better_Messages()->functions->get_recipients( $thread_id );
 
@@ -699,22 +690,9 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             $is_restricted = true;
             $restricted_message = Better_Messages()->settings['restrictRoleMessage'];
 
-            $group_id = Better_Messages()->functions->get_thread_meta( $thread_id, 'group_id');
+            $type = Better_Messages()->functions->get_thread_type( $thread_id );
 
-            /**
-             * Disable restrictions for group threads
-             */
-            if( ! empty( $group_id ) ) {
-                return $allowed;
-            }
-
-            /**
-             * Disable restrictions for chat threads
-             */
-            $chat_id = Better_Messages()->functions->get_thread_meta( $thread_id, 'chat_id' );
-            if( ! empty( $chat_id ) ) {
-                return $allowed;
-            }
+            if( $type !== 'thread' ) return $allowed;
 
             $recipients = Better_Messages()->functions->get_recipients( $thread_id );
 
@@ -886,7 +864,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 $message = strip_tags($args['content']);
 
                 foreach ($words_list as $word) {
-                    if ( preg_match('/\b' . $word . '\b/i', $message ) ) {
+                    if ( preg_match('/\b' . $word . '\b/iu', $message ) ) {
                         $contains_word = true;
                         break;
                     }
@@ -906,7 +884,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             $message = strip_tags($args['content']);
 
             foreach ($words_list as $word) {
-                if ( preg_match('/\b' . $word . '\b/i', $message ) ) {
+                if ( preg_match('/\b' . $word . '\b/iu', $message ) ) {
                     $contains_word = true;
                     break;
                 }
@@ -1098,9 +1076,10 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 echo '<a href="' . $link .'">' . __('Private Message', 'bp-better-messages') . ' </a>';
             } else {
                 $messages_total = Better_Messages()->functions->get_total_threads_for_user( $user_id,  'unread' );
-                $class = ( 0 === $messages_total ) ? 'no-count' : 'count';
+                $class = 'bp-better-messages-unread';
+                $class .= ( 0 === $messages_total ) ? ' no-count' : ' count';
 
-                $title = sprintf( _x( 'Messages <span class="%s bp-better-messages-unread">%s</span>', 'Messages list sub nav', 'bp-better-messages' ), esc_attr( $class ), bp_core_number_format( $messages_total ) );
+                $title = sprintf( _x( 'Messages <span class="%s">%s</span>', 'Messages list sub nav', 'bp-better-messages' ), esc_attr( $class ), bp_core_number_format( $messages_total ) );
 
                 $link = $asgarosforum->get_link('profile', $user_id) . 'messages/';
 
@@ -1655,6 +1634,9 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
         }
 
         public function disable_non_friends_reply( $allowed, $user_id, $thread_id ){
+            $type = Better_Messages()->functions->get_thread_type( $thread_id );
+            if( $type !== 'thread' ) return $allowed;
+
             $participants = Better_Messages()->functions->get_participants($thread_id);
             if( count($participants['recipients']) !== 1) return $allowed;
             reset($participants['recipients']);
@@ -1775,27 +1757,11 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             if( ! is_user_logged_in() ) return;
             if( ! isset($_SERVER['QUERY_STRING']) ) return;
 
-            $requested_page_slug = array_reverse(explode( "/", trim(rtrim(str_replace($_SERVER['QUERY_STRING'], '', $_SERVER['REQUEST_URI']), '?'), '/')));
-
-            $settings_page_slug = array_reverse(explode( "?", str_replace(site_url('').'/', '', Better_Messages()->functions->get_link())));
-            $settings_page_slug = array_reverse(array_filter(explode( "/", end($settings_page_slug))));
-            $is_bp_profile_page = (function_exists ('bp_is_my_profile')) ? bp_is_my_profile() : false;
-
-            $slug_match = true;
-
-            foreach( $settings_page_slug as $index => $val ){
-                if( ! isset($requested_page_slug[$index]) || $requested_page_slug[$index] !== $val ){
-                    $slug_match = false;
-                    break;
-                }
-            }
-
             if(
                 isset($_GET['bm-fast-start'])
                 && isset($_GET['to'])
                 && ! empty($_GET['bm-fast-start'])
                 && ! empty($_GET['to'])
-                && ( $slug_match || $is_bp_profile_page )
             ){
                 $getTo = sanitize_text_field($_GET['to']);
 

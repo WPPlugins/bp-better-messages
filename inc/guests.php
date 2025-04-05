@@ -34,9 +34,22 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
             add_filter('better_messages_rest_is_user_authorized', array($this, 'guest_auth'), 10, 2);
             add_filter('better_messages_rest_user_item', array($this, 'guest_user_item'), 30, 3);
             add_filter('better_messages_guest_user_id', array( $this, 'guest_user_id' ) );
+            add_filter('better_messages_guest_display_name', array( $this, 'guest_display_name' ), 10, 2 );
 
             add_filter( 'better_messages_user_config', array( $this, 'user_config'), 10 );
         }
+
+        public function guest_display_name( $retval, $user_id )
+        {
+            $guest_user = $this->get_guest_user( $user_id );
+
+            if( $guest_user ){
+                return $guest_user->name;
+            }
+
+            return $retval;
+        }
+
 
         public function user_config( $settings ){
             $user_id = Better_Messages()->functions->get_current_user_id();
@@ -235,10 +248,10 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
                 return $item;
             }
 
-            $item['canBlock'] = false;
-            $item['canVideo'] = false;
-            $item['canAudio'] = false;
-            $item['verified'] = false;
+            $item['canBlock'] = 0;
+            $item['canVideo'] = 0;
+            $item['canAudio'] = 0;
+            $item['verified'] = 0;
 
             $item['avatar'] = Better_Messages()->url . 'assets/images/avatar.png';
 
@@ -248,7 +261,7 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
                 $item['name'] = $guest_user->name;
 
                 if( ! empty( $guest_user->ip ) && str_starts_with($guest_user->ip, 'ai-chat-bot-') ){
-                    $item['is_bot'] = true;
+                    $item['is_bot'] = 1;
                     $bot_id = str_replace('ai-chat-bot-', '', $guest_user->ip);
 
                     if( has_post_thumbnail( $bot_id ) ) {
@@ -315,10 +328,18 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
 
             $data = [];
 
-            $name = sanitize_text_field( $request->get_param('name') );
+            $name = trim(sanitize_text_field( $request->get_param('name') ));
 
             if( ! empty( $name ) ){
                 $data['name'] = $name;
+
+                if( $this->check_if_name_already_used( $name ) ){
+                    return new WP_Error(
+                        'rest_forbidden',
+                        _x( 'Sorry, such this name already used by someone else. Please try to use other name.', 'Rest API Error', 'bp-better-messages' ),
+                        array( 'status' => 403 )
+                    );
+                }
             }
 
             $return = false;
@@ -348,6 +369,13 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
             return $return;
         }
 
+        public function check_if_name_already_used($name)
+        {
+            global $wpdb;
+            $sql = $wpdb->prepare("SELECT COUNT(*) FROM `{$this->table}` WHERE `name` LIKE %s", $name );
+            return (bool) $wpdb->get_var( $sql );
+        }
+
         public function register( WP_REST_Request $request ){
 
             global $wpdb;
@@ -372,13 +400,30 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
 
             if( $registerData ){
                 if( isset( $registerData['name'] ) ){
-                    $name = sanitize_text_field( $registerData['name'] );
+                    $name = trim( sanitize_text_field( $registerData['name'] ) );
+
+                    if( $name && $this->check_if_name_already_used( $name ) ){
+                        return new WP_Error(
+                            'rest_forbidden',
+                            _x( 'Sorry, such this name already used by someone else. Please try to use other name.', 'Rest API Error', 'bp-better-messages' ),
+                            array( 'status' => 403 )
+                        );
+                    }
+
                 }
             }
 
             if( ! $name ) {
                 $generator = new \BetterMessages\RandomNameGenerator\Alliteration();
-                $name = apply_filters('better_messages_generated_guest_name', $generator->getName());
+                $generated_name = apply_filters('better_messages_generated_guest_name', $generator->getName());
+
+                $name = $generated_name;
+                $index = 0;
+
+                while ( $this->check_if_name_already_used( $name ) ){
+                    $index++;
+                    $name = $generated_name . ' ' . $index;
+                }
             }
 
             $email = '';
@@ -484,11 +529,13 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
         public function get_client_ip(){
             $ip = '';
 
-            if ( isset($_SERVER['HTTP_CLIENT_IP']) && ! empty($_SERVER['HTTP_CLIENT_IP'])) {
+            if ( isset($_SERVER['HTTP_X_REAL_IP']) && ! empty($_SERVER['HTTP_X_REAL_IP']) && ! str_contains($_SERVER['HTTP_X_REAL_IP'], ',') ) {
+                $ip = $_SERVER['HTTP_X_REAL_IP'];
+            } else if ( isset($_SERVER['HTTP_CLIENT_IP']) && ! empty($_SERVER['HTTP_CLIENT_IP']) && ! str_contains($_SERVER['HTTP_CLIENT_IP'], ',')) {
                 $ip = $_SERVER['HTTP_CLIENT_IP'];
-            } elseif ( isset($_SERVER['HTTP_X_FORWARDED_FOR']) && ! empty($_SERVER['HTTP_X_FORWARDED_FOR'] )) {
+            } elseif ( isset($_SERVER['HTTP_X_FORWARDED_FOR']) && ! empty($_SERVER['HTTP_X_FORWARDED_FOR'] ) && ! str_contains($_SERVER['HTTP_X_FORWARDED_FOR'], ',') ) {
                 $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-            } else if( isset($_SERVER['REMOTE_ADDR']) && ! empty($_SERVER['REMOTE_ADDR'] ) ){
+            } else if( isset($_SERVER['REMOTE_ADDR']) && ! empty($_SERVER['REMOTE_ADDR'] ) && ! str_contains($_SERVER['REMOTE_ADDR'], ',') ){
                 $ip = $_SERVER['REMOTE_ADDR'];
             }
 

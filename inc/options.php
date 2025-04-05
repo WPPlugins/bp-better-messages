@@ -31,7 +31,6 @@ class Better_Messages_Options
             'attachmentsRetention'        => 365,
             'attachmentsEnable'           => '0',
             'attachmentsHide'             => '1',
-            'attachmentsRandomName'       => '1',
             'attachmentsMaxSize'          => wp_max_upload_size() / 1024 / 1024,
             'attachmentsMaxNumber'        => 0,
             'miniChatsEnable'             => '0',
@@ -88,7 +87,6 @@ class Better_Messages_Options
             'allowMuteThreads'            => '1',
             'callsRevertIcons'            => '0',
             'callRequestTimeLimit'        => '30',
-            'offlineCallsNotifications'   => '0',
             'callsLimitFriends'           => '0',
             'stopBPNotifications'         => '0',
             'restrictThreadsDeleting'     => '0',
@@ -183,16 +181,23 @@ class Better_Messages_Options
             'restrictBlockUsers'            => [],
             'restrictBlockUsersImmun'       => [],
             'messagesViewer'                => '1',
-            'offlineCallsAllowed'           => '0',
             'enableReactions'               => '1',
             'enableReactionsPopup'          => '1',
-            'peepsoHeader'                  => '1',
-            'peepsoProfileVideoCall'        => '0',
-            'peepsoProfileAudioCall'        => '0',
+
             'UMminiFriendsEnable'           => '0',
             'UMcombinedFriendsEnable'       => '0',
             'UMmobileFriendsEnable'         => '0',
+            'UMenableGroups'                => '0',
+            'UMenableGroupsFiles'           => '0',
+            'UMenableGroupsEmails'          => '0',
+            'UMenableGroupsPushs'           => '0',
+            'UMminiGroupsEnable'            => '0',
+            'UMcombinedGroupsEnable'        => '0',
+            'UMmobileGroupsEnable'          => '0',
 
+            'peepsoHeader'                  => '1',
+            'peepsoProfileVideoCall'        => '0',
+            'peepsoProfileAudioCall'        => '0',
             'PSonlyFriendsMode'             => '0',
             'PSminiFriendsEnable'           => '0',
             'PScombinedFriendsEnable'       => '0',
@@ -204,13 +209,15 @@ class Better_Messages_Options
             'PSminiGroupsEnable'            => '0',
             'PScombinedGroupsEnable'        => '0',
             'PSmobileGroupsEnable'          => '0',
-            'UMenableGroups'                => '0',
-            'UMenableGroupsFiles'           => '0',
-            'UMenableGroupsEmails'          => '0',
-            'UMenableGroupsPushs'           => '0',
-            'UMminiGroupsEnable'            => '0',
-            'UMcombinedGroupsEnable'        => '0',
-            'UMmobileGroupsEnable'          => '0',
+
+            'FCenableMessageButton'         => '1',
+            'FCProfileVideoCall'            => '0',
+            'FCProfileAudioCall'            => '0',
+            'FCenableGroups'                => '1',
+            'FCenableGroupsFiles'           => '0',
+            'FCenableGroupsEmails'          => '0',
+            'FCenableGroupsPushs'           => '0',
+
             'privateThreadInvite'           => '0',
             'reactionsEmojies'              => Better_Messages_Reactions::get_default_reactions(),
             'bpForceMiniChat'               => '0',
@@ -233,7 +240,10 @@ class Better_Messages_Options
             'redirectUnlogged'              => '0',
             'wpJobManagerIntegration'       => '0',
             'pinnedMessages'                => '0',
-            'openAiApiKey'                  => ''
+            'openAiApiKey'                  => '',
+
+            'deleteOldMessages'             => 0,
+            'suggestedConversations'        => []
         );
 
         $args = get_option( 'bp-better-chat-settings', array() );
@@ -329,7 +339,7 @@ class Better_Messages_Options
                 array($this, 'settings_page_new_html'),
                 0
             );
-        } */
+        }*/
 
         //if( ! defined('BM_DISABLE_MESSAGES_VIEWER') && Better_Messages()->settings['messagesViewer'] !== '0' ) {
 
@@ -393,9 +403,11 @@ class Better_Messages_Options
     public function settings_page_new_html()
     { ?>
         <div class="wrap">
-            <h1><?php _ex( 'Settings', 'WP Admin','bp-better-messages' ); ?></h1>
+            <h1>Settings</h1>
 
-            <div id="messages-settings"></div>
+            <div id="messages-settings">
+                Loading
+            </div>
         </div>
         <?php
     }
@@ -494,15 +506,39 @@ class Better_Messages_Options
             $settings['UMmobileFriendsEnable'] = '0';
         }
 
+        if ( ! isset( $settings['FCenableMessageButton'] ) ) {
+            $settings['FCenableMessageButton'] = '0';
+        }
+
+        if ( ! isset( $settings['FCProfileVideoCall'] ) ) {
+            $settings['FCProfileVideoCall'] = '0';
+        }
+
+        if ( ! isset( $settings['FCProfileAudioCall'] ) ) {
+            $settings['FCProfileAudioCall'] = '0';
+        }
+
+        if ( ! isset( $settings['FCenableGroups'] ) ) {
+            $settings['FCenableGroups'] = '0';
+        }
+
+        if ( ! isset( $settings['FCenableGroupsFiles'] ) ) {
+            $settings['FCenableGroupsFiles'] = '0';
+        }
+
+        if ( ! isset( $settings['FCenableGroupsEmails'] ) ) {
+            $settings['FCenableGroupsEmails'] = '0';
+        }
+
+        if ( ! isset( $settings['FCenableGroupsPushs'] ) ) {
+            $settings['FCenableGroupsPushs'] = '0';
+        }
 
         if ( !isset( $settings['attachmentsEnable'] ) ) {
             $settings['attachmentsEnable'] = '0';
         }
         if ( !isset( $settings['attachmentsHide'] ) ) {
             $settings['attachmentsHide'] = '0';
-        }
-        if ( !isset( $settings['attachmentsRandomName'] ) ) {
-            $settings['attachmentsRandomName'] = '0';
         }
         if ( !isset( $settings['miniChatsEnable'] ) ) {
             $settings['miniChatsEnable'] = '0';
@@ -632,9 +668,6 @@ class Better_Messages_Options
         }
         if ( !isset( $settings['mobilePopupLocationBottom'] ) ) {
             $settings['mobilePopupLocationBottom'] = '0';
-        }
-        if ( !isset( $settings['offlineCallsNotifications'] ) ) {
-            $settings['offlineCallsNotifications'] = '0';
         }
         if ( !isset( $settings['callsLimitFriends'] ) ) {
             $settings['callsLimitFriends'] = '0';
@@ -837,10 +870,6 @@ class Better_Messages_Options
             $settings['messagesViewer'] = '0';
         }
 
-        if( ! isset( $settings['offlineCallsAllowed'] ) ) {
-            $settings['offlineCallsAllowed'] = '0';
-        }
-
         if( ! isset( $settings['enableReactions'] ) ) {
             $settings['enableReactions'] = '0';
         }
@@ -937,6 +966,12 @@ class Better_Messages_Options
             $settings['restrictRoleType'] = 'allow';
         }
 
+        if( ! isset( $settings['suggestedConversations'] ) ) {
+            $settings['suggestedConversations'] = [];
+        } else {
+            $settings['suggestedConversations'] = array_map('intval', $settings['suggestedConversations']);
+        }
+
         $links_allowed = [
             'restrictBadWordsList',
             'restrictCallsMessage',
@@ -974,7 +1009,8 @@ class Better_Messages_Options
             'callSound'                 => 0,
             'dialingSound'              => 0,
             'modernBorderRadius'        => 0,
-            'attachmentsMaxNumber'      => 0
+            'attachmentsMaxNumber'      => 0,
+            'deleteOldMessages'         => 0
         ];
 
         $arrays = [
@@ -986,7 +1022,8 @@ class Better_Messages_Options
             'GamiPressNewMessageCharge',
             'GamiPressNewThreadCharge',
             'GamiPressCallPricing',
-            'reactionsEmojies'
+            'reactionsEmojies',
+            'suggestedConversations'
         ];
 
         foreach ( $settings as $key => $value ) {
@@ -1033,7 +1070,7 @@ class Better_Messages_Options
 
         $this->settings['updateTime'] = time();
 
-        wp_unschedule_hook('bp_better_messages_send_notifications');
+        wp_unschedule_hook('better_messages_send_notifications');
 
         update_option( 'bp-better-chat-settings', $this->settings );
         Better_Messages()->settings = $this->settings;

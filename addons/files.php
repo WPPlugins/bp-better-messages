@@ -23,9 +23,8 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             /**
              * Modify message before save
              */
-            add_action( 'init', array($this, 'register_cleaner') );
             add_filter( 'bp_better_messages_pre_format_message', array( $this, 'nice_files' ), 90, 4 );
-            add_action( 'bp_better_messages_clear_attachments', array($this, 'remove_old_attachments') );
+            add_action( 'better_messages_cleaner_job', array($this, 'remove_old_attachments') );
             add_filter( 'better_messages_rest_message_meta', array( $this, 'files_message_meta'), 10, 4 );
 
             if ( Better_Messages()->settings['attachmentsEnable'] === '1' ) {
@@ -34,6 +33,8 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                 add_action( 'better_messages_register_script_dependencies', array($this, 'load_scripts'), 10, 1);
                 add_filter( 'bp_better_messages_script_variable', array( $this, 'attachments_script_vars' ), 10, 1 );
             }
+
+            add_action( 'bp_better_chat_settings_updated', array($this, 'create_index_file') );
         }
 
         public $scripts_loaded = false;
@@ -162,13 +163,6 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             ));
         }
 
-        public function register_cleaner()
-        {
-            if ( ! wp_next_scheduled( 'bp_better_messages_clear_attachments' ) ) {
-                wp_schedule_event( time(), 'fifteen_minutes', 'bp_better_messages_clear_attachments' );
-            }
-        }
-
         public function remove_old_attachments(){
             // Removing attachments which were uploaded, but not attached to message
             global $wpdb;
@@ -244,7 +238,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                     return true;
                 }
 
-                $content = str_replace($message_attachments[$attachment_id], '', $message->content);
+                $content = str_replace( $message_attachments[$attachment_id], '', $message->message );
 
                 if( empty( trim( $content ) ) ){
                     Better_Messages()->functions->delete_all_message_meta($message_id);
@@ -402,6 +396,22 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             exit;
         }
 
+        public function create_index_file()
+        {
+            try {
+                add_filter('upload_dir', array( $this, 'upload_dir'));
+                $upload_dir = wp_upload_dir();
+                $path = trailingslashit($upload_dir['path']);
+                $index = $path . 'index.php';
+
+                if ( ! file_exists($index) ) {
+                    file_put_contents($index, "<?php\n // Silence is golden.");
+                }
+            } finally {
+                remove_filter('upload_dir', array( $this, 'upload_dir'));
+            }
+        }
+
         public function upload_dir($dir){
             $dirName = apply_filters('bp_better_messages_upload_dir_name', 'bp-better-messages');
 
@@ -471,9 +481,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
                 $name = wp_basename($file['name']);
 
-                if( Better_Messages()->settings['attachmentsRandomName'] === '1'){
-                    $_FILES['file']['name'] = Better_Messages()->functions->random_string(20) . '.' . $extension;
-                }
+                $_FILES['file']['name'] = Better_Messages()->functions->random_string(30) . '.' . $extension;
 
                 if( ! in_array( strtolower($extension), $extensions ) ){
                     return new WP_Error(

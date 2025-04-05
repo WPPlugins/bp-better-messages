@@ -2,9 +2,9 @@
 Contributors: wordplus
 Tags: BuddyPress, Ultimate Member, private message, chat, messaging
 Requires at least: 5.9.0
-Tested up to: 6.7
-Requires PHP: 7.1
-Stable tag: 2.6.7
+Tested up to: 6.8
+Requires PHP: 7.4
+Stable tag: 2.7.23
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -22,12 +22,17 @@ Live chat functionality allow creating chat rooms or just private conversations 
 
 **[Translate Better Messages to your language](https://www.wordplus.org/bm-translate/)**
 
-https://www.youtube.com/watch?v=WdsZb8SB0S8
+https://www.youtube.com/watch?v=jMHx97QsXj8
 
-**Improved features comparing to standard system:**
+**Better Messages providing following features out of the box:**
 
 * AJAX or WebSocket powered realtime conversations
-* Reworked email notifications
+* Private Conversations
+* Multiple Users Conversations
+* Subjects
+* Searching
+* Mark messages as favorite
+* Email notifications
 * Fully new concept and design
 * Files Uploading
 * Embedded links with thumbnail, title, etc...
@@ -43,7 +48,7 @@ https://www.youtube.com/watch?v=WdsZb8SB0S8
 * Bad words filter
 * Block user feature
 * Reactions to messages
-* Messages for BuddyPress Groups, PeepSo Groups, Ultimate Member Groups
+* Messages for BuddyPress Groups, PeepSo Groups, Ultimate Member Groups, FluentCommunity Groups
 * Chat Rooms
 * Voice Messages (available as addon)
 * Pinned conversations feature
@@ -51,19 +56,12 @@ https://www.youtube.com/watch?v=WdsZb8SB0S8
 
 **And many more features not listed here and constantly expanding**
 
-**Supported features from standard messages system:**
-
-* Private Conversations
-* Multiple Users Conversations
-* Subjects
-* Searching
-* Mark messages as favorite
-
 **Compatible plugins:**
 
 * [BuddyPress](https://wordpress.org/plugins/buddypress)
 * [Ultimate Member](https://wordpress.org/plugins/ultimate-member)
 * [PeepSo](https://www.wordplus.org/peepso)
+* [FluentCommunity](https://www.better-messages.com/docs/integrations/fluentcommunity/)
 * [WP Job Manager](https://www.wordplus.org/wpjobmanager)
 * [ProfileGrid](https://www.wordplus.org/profilegrid)
 * [UsersWP](https://www.better-messages.com/docs/integrations/userswp/)
@@ -108,9 +106,9 @@ https://www.youtube.com/watch?v=WdsZb8SB0S8
 
 WebSocket version is a paid option, you can get license key on our website.
 
-We are using our server to implement websockets communications between your site and users.
+We are using our server to implement WebSockets communications between your site and users.
 
-Our websockets servers are completely private and do not store or track any private data.
+Our WebSockets servers are completely private and do not store or track any private data.
 
 * **Significantly** reduces the load on your server
 * **Instant** conversations and notifications
@@ -170,7 +168,96 @@ You can translate plugin to your language with LocoTranslate or [participate in 
 
 == Changelog ==
 
-* 2.6.7
+= 2.7.15 - 2.7.23 =
+* Fixed guest registration button was not working when WordPress Permalinks settings was set to "Plain"
+* Improved behaviour when links was not able to be paste if was copied mobile safari url bar
+* Added few missed strings for translations in file uploader screen
+* BuddyBoss Integration: Added support with new hover pop-ups introduced in BuddyBoss Platform Version 2.8.20
+* PeepSo Integration: Added toggle to enable or disable group chat in PeepSo Group Settings (thanks to [@jaworskimatt](https://profiles.wordpress.org/jaworskimatt/) from [PeepSo](https://www.wordplus.org/peepso))
+* PeepSo Integration: Displaying PeepSo VIP icons in usernames instead of verified badge
+* PeepSo Integration: Do not allow to send messages when user is blocked in PeepSo
+* PeepSo Integration: Ensure that messages popups in headers works the same way as PeepSo native popups
+* Context menu on right click or long tap on messages now appear only when not clicked/tapped on selected text
+* Clicking on error message automatically copy it to clipboard, which is useful for debugging purposes, when some issue arise
+* Other minor bugfixes and improvements
+
+= 2.7.14 =
+* Added option to show "Suggested conversations" in conversations list for new users when they do not have conversations yet
+* Added warning banner to settings page if plugin detects that WP Cron is not working properly
+* Open AI Chat Bots: Added support for Voice Models using Voice Messages add-on
+* Voice Messages add-on:
+    * Added duration and current play position of voice message
+    * Auto play next voice message in chat when finished playing current one
+* Ensure only friends mode to work only in private conversations
+* HivePress Integration: Fixed send message button in booking add details screen
+* Ensure guest names are unique
+* Other minor bugfixes and improvements
+
+= 2.7.12 =
+* Prevent scrolling of conversations list to top when pinning conversation and other actions
+* Added option to automatically delete old messages from database which are older than specified amount of days
+* Added automatic cleaning of old temp ids in messages table
+* Other minor bugfixes and improvements
+
+= 2.7.11 =
+* FluentCommunity: Fixed disappearing header in mobile view
+* FluentCommunity: Properly handle email redirection to login page from email links
+* FluentCommunity: Removing bottom menu at mobile when reply area is focused
+* Tested up to WordPress 6.8
+
+= 2.7.6 - 2.7.10 =
+* Fixed FluentCommunity integration when community is used without slug
+* Prevent mobile devices from going to sleep while listening audio message
+* Fixed replies not worked if message was send from files uploader popup
+* Fixed possible issue when conversation was not possible to recover after deleting
+* Added/documented new possibilities for developers
+    * [set_user_unread_count_for_thread](https://www.better-messages.com/docs/development/php-functions/set_user_unread_count_for_thread)
+* Removed switch camera button if camera is disabled in private call screen on mobile
+* Fixed issue with playing voice messages in PWA after 2.7.6 update
+* Reconfigured call servers connection logic to improve connection stability in some cases
+* Other minor bugfixes and improvements
+
+= 2.7.5 =
+* Improved displaying of messages, when user is not allowed to start a call
+* Fixed issue when old messages in conversations was not displayed properly in some cases
+* Fixed php notice about too early translations when using with BuddyBoss
+* Added wp_http_validate_url check to the url parser to improve security
+* Other minor bugfixes and improvements
+
+= 2.7.3 - 2.7.4 =
+* Fixed not english characters was not working properly in black list of words
+* Fixed errors was shown in some cases when it's not supposed to be shown
+* Launching video servers at multiple continents to improve calls connection quality and latency wolrdwide
+* Group Video and Audio calls banner was not displayed when call is active, but there is only 2 participants in group chat
+* Other minor bugfixes and improvements
+
+= 2.7.1 - 2.7.2 =
+* Initial version of [FluentCommunity](https://www.better-messages.com/docs/integrations/fluentcommunity/) integration
+* Fixed double sound echoes twice when sharing screen in group call after latest update
+* Added mobile application database tables to settings page
+* Added AI Chat Bots as dedicated user role to Better Messages Restriction settings page
+* Minimum required PHP version is now 7.4
+* (2.7.2) Detecting the inability to play audio without user interaction in private and group calls and showing message with instructions to click on it to allow audio playback
+* Other minor bugfixes and improvements
+
+= 2.7.0 =
+* Private & Group Video Calls review and improvements
+* Added ability to pin participants in group video chats
+* Increased max allowed participants in group video chats to 32
+* Private calls now using same technology as group calls to improve connection stability and quality
+* Added switch camera button to private video calls at mobile devices for easier camera switching
+* Using OPFS Storage when possible better performance and stability
+* Using Dedicated Worker for better performance and stability
+* Changed authorization function from wp_authorize to custom implementation using wp_check_password for better compatibility with 3rd party plugins
+* Removed option to not use random generated file names for uploaded files to improve security
+* Added index.php file to uploads folder to prevent files listing when allowed in server configuration
+* Updated Freemius SDK to latest version
+
+= 2.6.8 - 2.6.9 =
+* Unplanned update: Compatibility with new version of OneSignal plugin
+* Working hard on other updates, stay tuned!
+
+= 2.6.7 =
 * Guests now able to enter their display name when entering chat room
 * Added automatic cleaner for bm_deleted_time messages meta_key
 * Fixed infinite loading which could appear in some cases

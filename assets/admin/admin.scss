@@ -512,6 +512,45 @@ table.build-info-table{
   border-color:#d63638 !important;
 }
 
+.bm-select{
+  input {
+    box-shadow: none !important;
+
+    &[type="text"]{
+      width: 100%;
+      border-color: hsl(0, 0%, 80%);
+      padding-top: 7px;
+      padding-bottom: 7px;
+    }
+  }
+}
+
+.bm-user-selector{
+  .bm-user-selector-select{
+    input {
+      box-shadow: none !important;
+
+      &[type="text"]{
+        width: 100%;
+        border-color: hsl(0, 0%, 80%);
+        padding-top: 7px;
+        padding-bottom: 7px;
+      }
+    }
+  }
+
+  table{
+    td, th{
+      color: black;
+    }
+
+    td{
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+  }
+}
+
 .bm-filters{
   margin: 15px -5px;
   display: flex;
@@ -765,6 +804,15 @@ table.build-info-table{
       td{
         padding-top: 5px;
         padding-bottom: 5px;
+
+        &.bm-more-actions{
+          width: 1px;
+          white-space: nowrap;
+
+          > span{
+            cursor: pointer;
+          }
+        }
       }
 
       td.user-td{
@@ -796,6 +844,10 @@ table.build-info-table{
 .bm-users-filters{
   padding: 0 10px 5px 0 !important;
 
+  .bm-add-participant{
+    float: right;
+  }
+
   > span{
     display: inline-block;
     border: 1px solid #ccc;
@@ -811,6 +863,8 @@ table.build-info-table{
     }
   }
 }
+
+
 
 .bm-pagination{
   ul{
@@ -904,6 +958,27 @@ table.build-info-table{
   }
 }
 
+.bp-better-messages-banner{
+  display: block;
+  margin: 10px 0;
+  color: #856404;
+  background-color: #fff3cd;
+  border: 1px solid #f9e4a6;
+  padding: 15px;
+  line-height: 24px;
+  max-width: 550px;
+}
+.bp-better-messages-banner.bm-error{
+  color: #721c24;
+  background-color: #f8d7da;
+  border-color: #f5c6cb;
+}
+.bp-better-messages-banner.bm-ok{
+  color: #155724;
+  background-color: #d4edda;
+  border-color: #c3e6cb;
+}
+
 
 .bm-ai-chat-bot-settings {
   .bm-help-icon {
@@ -933,7 +1008,7 @@ table.build-info-table{
       }
 
       th {
-        width: 100px;
+        width: 120px;
       }
 
       td {
@@ -954,4 +1029,31 @@ table.build-info-table{
   background-color: #f8d7da;
   padding: 15px;
   line-height: 24px;
+}
+
+.bm-admin-columns{
+  display: flex;
+  align-content: center;
+  align-items: center;
+  flex-direction: row;
+
+
+}
+
+.bm-info-banner{
+  display: block;
+  margin: 10px 0;
+  border: 1px solid #dcdcdc;
+  color: #313131;
+  background-color: #f8f9fa;
+  padding: 15px;
+  line-height: 24px;
+
+  p{
+    margin: 0;
+  }
+}
+
+.better-messages-location-select{
+  max-width: 350px;
 }

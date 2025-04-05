@@ -355,6 +355,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                             $message->thread_id  = $_thread_id;
 
                             $meta                = apply_filters('better_messages_rest_message_meta', [], (int) $message->message_id, (int) $message->thread_id, $message->message );
+                            if( empty( $meta ) ) $meta = (object) [];
                             $message->meta       = $meta;
 
                             $message->favorited = (Better_Messages()->functions->is_message_starred($message->message_id, $current_user_id)) ? 1 : 0;
@@ -712,7 +713,6 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 FROM " . bm_get_table('recipients') . "
                 WHERE `thread_id`  = %d
                 AND   `user_id`    = %d
-                AND   `is_deleted` = 1
             ", $thread_id, $user_id ) );
 
             if ( ! $has_access ) {
@@ -775,7 +775,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 'error_type'   => 'wp_error'
             );
 
-            $meta     = (array) $request->get_param('meta');
+            $meta = (array) $request->get_param('meta');
 
             if( ! empty( $temp_id ) ) {
                 $args['temp_id'] = $temp_id;
@@ -784,7 +784,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                     $time_diff = Better_Messages()->functions->get_microtime() - (int) $temp_time;
 
                     if( $time_diff < 600000 && $time_diff > -600000 ) {
-                        $args['date_sent'] = gmdate( 'Y-m-d H:i:s',  (int) $temp_time / 10000 );
+                        $args['date_sent'] = gmdate( 'Y-m-d H:i:s', (int) ($temp_time / 10000) );
                         $args['created_at'] = $temp_time;
                         $args['updated_at'] = $temp_time;
                     }
@@ -827,7 +827,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 }
             }
 
-            if( ! empty($errors) ) {
+            if( ! empty( $errors ) ) {
                 do_action( 'better_messages_on_message_not_sent', $thread_id, $temp_id, $errors );
 
                 $redirect = 'refresh';
@@ -846,6 +846,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                 );
             } else {
                 $update = false;
+
                 if( ! isset( $args['temp_id'] ) ) {
                     $update = $this->get_messages($thread_id, [$message_id]);
                     $get_threads = Better_Messages()->api->get_threads([$thread_id], false, false, true);
@@ -1012,6 +1013,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
 
             if( ! is_array( $user_ids ) || count( $user_ids ) === 0 ){
                 $total_to_get = 12;
+
                 $friends = Better_Messages()->functions->get_friends_sorted( Better_Messages()->functions->get_current_user_id(), $total_to_get );
 
                 $user_ids = [];
@@ -1195,7 +1197,8 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
 
 
                 $meta = apply_filters('better_messages_rest_message_meta', $meta, (int) $message->message_id, (int) $message->thread_id, $message->message );
-                $messages[ $key ]->meta       = $meta;
+                if( empty( $meta ) ) $meta = (object) [];
+                $messages[ $key ]->meta = $meta;
 
                 if( $apply_filters ) {
                     $messages[$key]->favorited = (Better_Messages()->functions->is_message_starred($message->message_id, $current_user_id)) ? 1 : 0;
@@ -1283,7 +1286,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
             /** Find all unloaded unread */
             $sql = $wpdb->prepare("
                 SELECT
-                `threads`.`id`    	        as `thread_id`,
+                `threads`.`id` as `thread_id`,
                 ( SELECT `id`
                     FROM " . bm_get_table('messages') . "
                     WHERE `thread_id` = `threads`.`id`
@@ -1754,7 +1757,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                     'subject'            => (string) html_entity_decode($thread->subject),
                     'image'              => $image,
                     'lastTime'           => (int) $thread->created_at,
-                    'participants'       => array_map('intval', array_values($_all_user_ids)),
+                    'participants'       => array_map( 'intval', array_values($_all_user_ids) ),
                     'participantsCount'  => (int) count( $_all_user_ids ),
                     'moderators'         => $moderators,
                     'url'                => $url,
@@ -1902,6 +1905,19 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                         }
                     }
                 }
+
+                if( class_exists('Better_Messages_Fluent_Community_Spaces') ) {
+                    $group_id = Better_Messages()->functions->get_thread_meta($thread_id, 'fluentcommunity_group_id');
+
+                    if ( !! $group_id ) {
+                        $has_access  = Better_Messages_Fluent_Community_Spaces::instance()->user_has_access( $group_id, $user_id );
+
+                        if ( ! Better_Messages()->functions->can_send_message_filter( $has_access, $user_id, $thread_id ) ) {
+                            $errors[] = _x( 'Sorry, you are not allowed to reply into this conversation', 'Rest API Error', 'bp-better-messages' );
+                        }
+                    }
+                }
+
             } else {
                 if ( ! Better_Messages()->functions->can_send_message_filter( $has_access, $user_id, $thread_id ) ) {
                     global $bp_better_messages_restrict_send_message;

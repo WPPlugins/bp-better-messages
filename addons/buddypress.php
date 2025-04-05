@@ -92,6 +92,15 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
             add_filter('better_messages_rest_user_item', array( $this, 'rest_user_item'), 20, 3 );
 
             add_action( 'better_messages_mobile_app_auth', array( $this, 'mobile_app_auth' ), 10, 2 );
+
+            if ( function_exists( 'Better_Messages_Tab' ) ) {
+                $this->register_component();
+            }
+        }
+
+        public function register_component()
+        {
+            Better_Messages()->tab = Better_Messages_Tab();
         }
 
         public function mobile_app_auth( $user_id, $device )
@@ -204,7 +213,6 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
                 && isset( $buttons['private_message'] )
             ) {
                 $buttons['private_message']['button_attr']['data-user-id'] = bp_displayed_user_id();
-                #print_r($buttons['private_message']);
             }
 
             return $buttons;
@@ -227,7 +235,7 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
 
         public function pm_link( $user_id = false )
         {
-            if( ! $user_id ) {
+            if( ! $user_id  || ! is_numeric($user_id) ) {
                 $user_id = Better_Messages()->functions->get_member_id();
             }
 
