@@ -4,7 +4,7 @@ Tags: BuddyPress, Ultimate Member, private message, chat, messaging
 Requires at least: 5.9.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 2.7.23
+Stable tag: 2.8.16
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -167,6 +167,21 @@ You can translate plugin to your language with LocoTranslate or [participate in 
 1. Onsite notifications
 
 == Changelog ==
+
+= 2.8.0 - 2.8.16 =
+* Added ability to set Indent from bottom for mini widgets and mini chats
+* Upgrading plugin to new generation of ReactJS 19
+* Improved reply to specific message speed in WebSocket version
+* Added option to select if unread counter should display number of unread messages or number of unread conversations
+* Added setting to disable swipe back for mobile devices
+* Improved compatibility with strict MySQL setups
+* Fixed infinite loading when navigating to specific message in some cases
+* Compatibility with CSS changes in FluentCommunity latest update
+* Added ability to send message with Shift+Enter key combination when send on Enter is disabled
+* FluentCommunity Integration: Added support for FluentCommunity Spaces allowing to disable messages in spaces
+* Updated Freemius SDK to 2.12.1
+* Fixed issue with Mini Chats not working properly in some cases
+* Other minor bugfixes and improvements
 
 = 2.7.15 - 2.7.23 =
 * Fixed guest registration button was not working when WordPress Permalinks settings was set to "Plain"

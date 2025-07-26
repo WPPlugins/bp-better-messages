@@ -2227,13 +2227,20 @@ body.bp-messages-mobile {
 
   &.bp-better-messages-mini {
 
+    &.bm-widget-not-at-bottom{
+      .chats{
+        .chat{
+          border-radius: var(--bm-mini-chats-border-radius);
+        }
+      }
+    }
     .chats {
       display: block;
       //height: 500px;
 
       .chat {
         position: relative;
-        border-radius: var(--bm-mini-chats-border-radius);
+        border-radius: var(--bm-mini-chats-border-radius) var(--bm-mini-chats-border-radius) 0 0;
         overflow: hidden;
         display: inline-block;
         vertical-align: bottom;
@@ -4720,7 +4727,7 @@ body:not(.bm-mobile-device) .bp-messages-wrap .bm-messages-list .bm-list .bm-mes
 
 .bp-better-messages-mini {
   position: fixed;
-  bottom: 0;
+  bottom: var(--bm-mini-widgets-offset-bottom);
   right: 70px;
   box-shadow: none !important;
   border: 0 !important;
@@ -5083,21 +5090,30 @@ body.bm-mobile-device {
 
 
 .bp-better-messages-list{
+  display: flex;
   position: fixed;
-  border-radius: var(--bm-mini-chats-border-radius) !important;
+  border-radius: var(--bm-mini-chats-border-radius) var(--bm-mini-chats-border-radius) 0 0 !important;
   overflow: hidden !important;
-  bottom: 0;
-  border: 1px solid rgba(var(--bm-border-secondary-color), 1);
+  bottom: var(--bm-mini-widgets-offset-bottom);
   overflow: unset;
   z-index: 800;
   right: var( --bm-mini-widgets-offset );
   width: var(--bm-mini-widgets-width);
   max-width: 100%;
   background: rgba( var(--bm-bg-color), 1 );
-  box-shadow: 0 0 3px 1px rgba(var(--bm-border-secondary-color), 1);
-  display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
+  border: 1px solid rgba(var(--bm-border-secondary-color), 1);
+  box-shadow: 0 0 3px 1px rgba(var(--bm-border-secondary-color), 1);
+
+  &:empty{
+    border: none;
+    box-shadow: none;
+  }
+
+  &.bm-widget-not-at-bottom{
+    border-radius: var(--bm-mini-chats-border-radius) !important;
+  }
 
   &.bm-opened{
     height: var(--bm-mini-widgets-height);
@@ -5152,7 +5168,6 @@ body.bm-mobile-device {
   height: 35px;
   border-radius: 5px 5px 0 0;
   background: rgba( var(--bm-bg-color), 1 );
-  border-bottom: 1px solid rgba( var(--bm-border-color), 0.62 );
   font-size: 13px;
   box-sizing: content-box !important;
   /* box-shadow: 0 0 3px 1px #d7d8db; */
@@ -5160,6 +5175,10 @@ body.bm-mobile-device {
   align-items: center;
   justify-content: flex-start;
   flex-flow: nowrap;
+}
+
+.bp-better-messages-list.bm-opened .tabs{
+  border-bottom: 1px solid rgba( var(--bm-border-color), 0.62 );
 }
 
 .bp-better-messages-list .tabs > div{
@@ -9157,7 +9176,8 @@ a.bpbm-join-to-chat-button:hover{
             border-radius: var(--bm-border-radius);
 
             &.bpbm-screen-shared{
-              video[datatype="camera"]{
+
+              .bm-small-video{
                 position: absolute;
                 bottom: 5px;
                 right: 5px;
@@ -10553,6 +10573,7 @@ body.buddyboss-theme.bb-template-v1:not(.wcfm-dashboard-page), body.buddyboss-th
         font-size: 15px;
         font-weight: bold;
         margin-bottom: 3px;
+        text-wrap: auto;
       }
 
 
@@ -10609,6 +10630,10 @@ body.bm-mobile-device-pwa.bp-messages-mobile {
 
 .ps-notif--better-messages.ps-navbar__menu-item .ps-notifications{
   overflow: hidden !important;
+}
+
+#buddypress .bp-messages-wrap div{
+  border-radius: 0 !important;
 }
 
 .bm-loading-background {
@@ -10673,6 +10698,50 @@ body.bm-mobile-device-pwa.bp-messages-mobile {
   text-align: center;
   font-size: 18px;
   margin: 10px 0 15px;
+}
+
+.bm-smart-container{
+
+  .bm-draggable-handle{
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    cursor: move;
+    z-index: 2;
+  }
+
+  .bm-resizable-handle{
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    opacity: 0;
+    z-index: 3;
+
+    &.bm-resizable-handle-top-left{
+        top: 0;
+        left: 0;
+        cursor: nw-resize;
+    }
+
+    &.bm-resizable-handle-top-right{
+        top: 0;
+        right: 0;
+        cursor: ne-resize;
+    }
+    &.bm-resizable-handle-bottom-left{
+        bottom: 0;
+        left: 0;
+        cursor: sw-resize;
+    }
+    &.bm-resizable-handle-bottom-right{
+        bottom: 0;
+        right: 0;
+        cursor: se-resize;
+    }
+  }
 }
 
 .bm-guest-login{
