@@ -113,6 +113,7 @@ class Better_Messages_Options
             'giphyContentRating'          => 'g',
             'giphyLanguage'               => 'en',
             'enableReplies'               => '1',
+            'enableSelfReplies'           => '0',
             'messagesMinHeight'           => 450,
             'messagesHeight'              => 650,
             'sideThreadsWidth'            => 320,
@@ -242,6 +243,7 @@ class Better_Messages_Options
             'redirectUnlogged'              => '0',
             'wpJobManagerIntegration'       => '0',
             'pinnedMessages'                => '0',
+            'privateReplies'                => '0',
             'openAiApiKey'                  => '',
 
             'deleteOldMessages'             => 0,
@@ -343,20 +345,18 @@ class Better_Messages_Options
             );
         }*/
 
-        //if( ! defined('BM_DISABLE_MESSAGES_VIEWER') && Better_Messages()->settings['messagesViewer'] !== '0' ) {
-
         add_submenu_page(
             'bp-better-messages',
             $administration_title,
             $menu_title,
-            'manage_options',
+            'bm_can_administrate',
             'better-messages-viewer',
             array($this, 'viewer_page_html'),
             10
         );
         //}
 
-        /*add_submenu_page(
+        /* add_submenu_page(
             'bp-better-messages',
             _x('System', 'WP Admin', 'bp-better-messages'),
             _x('System', 'WP Admin', 'bp-better-messages'),
@@ -739,6 +739,10 @@ class Better_Messages_Options
             $settings['enableReplies'] = '0';
         }
 
+        if ( !isset( $settings['enableSelfReplies'] ) ) {
+            $settings['enableSelfReplies'] = '0';
+        }
+
         if ( !isset( $settings['allowEditMessages'] ) ) {
             $settings['allowEditMessages'] = '0';
         }
@@ -965,6 +969,10 @@ class Better_Messages_Options
 
         if( ! isset( $settings['pinnedMessages'] ) ) {
             $settings['pinnedMessages'] = '0';
+        }
+
+        if( ! isset( $settings['privateReplies'] ) ) {
+            $settings['privateReplies'] = '0';
         }
 
         if( ! isset( $settings['restrictRoleType'] ) || $settings['restrictRoleType'] !== 'disallow' ) {

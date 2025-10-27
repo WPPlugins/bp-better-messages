@@ -527,7 +527,7 @@ $has_late_message = ob_get_clean();
             let jsonObject = {};
 
             for (const [key, value] of formData.entries()) {
-                if( key.endsWith("[]") ){
+                if( key.slice(-2) === "[]" ){
                     let lastKey = key.replace(/\[\]$/, "");
 
                     if( ! jsonObject[lastKey] ){
@@ -542,7 +542,6 @@ $has_late_message = ob_get_clean();
 
                 let lastKey = keys.pop();
                 let obj = jsonObject;
-
 
                 keys.forEach(k => {
                     if ( ! obj[k] ) {
@@ -1304,6 +1303,21 @@ $has_late_message = ob_get_clean();
                                         <p style="font-size: 10px;"><?php _ex( 'Users will be able to select messages to reply', 'Settings page', 'bp-better-messages' ); ?></p>
                                     </th>
                                 </tr>
+                                <tr valign="top">
+                                    <td style="padding:0"></td>
+                                    <th style="padding:0">
+                                        <table>
+                                            <tbody>
+                                            <tr>
+                                                <td style="padding:0">
+                                                    <input id="enable_self_replies" style="vertical-align: middle;" name="enableSelfReplies" type="checkbox" <?php checked( $this->settings[ 'enableSelfReplies' ], '1' ); ?> value="1" />
+                                                    <label for="enable_self_replies" style="padding-left:5px"><?php _ex( 'Allow replies to own messages', 'Settings page', 'bp-better-messages' ); ?></label>
+                                                </td>
+                                            </tr>
+                                            </tbody>
+                                        </table>
+                                    </th>
+                                </tr>
                                 <tr valign="top" class="">
                                     <td>
                                         <input name="allowEditMessages" type="checkbox" <?php checked( $this->settings[ 'allowEditMessages' ], '1' ); ?> value="1" />
@@ -1322,6 +1336,16 @@ $has_late_message = ob_get_clean();
                                     <th>
                                         <?php _ex( 'Allow users to pin messages', 'Settings page', 'bp-better-messages' ); ?>
                                         <p style="font-size: 10px;"><?php _ex( 'Allow conversation moderators to pin messages to the top of messages list', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="privateReplies" type="checkbox" <?php checked( $this->settings[ 'privateReplies' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Add "Private Message" button to message context menu', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enables easy way to send message to specific user in group conversations by opening his message context menu', 'Settings page', 'bp-better-messages' ); ?></p>
                                     </th>
                                 </tr>
 

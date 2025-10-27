@@ -178,7 +178,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         public function can_erase_thread( $user_id, $thread_id ){
             $can_erase = false;
 
-            if( user_can( $user_id, 'manage_options' ) ){
+            if( user_can( $user_id, 'bm_can_administrate' ) ){
                 $can_erase = true;
             }
 
@@ -188,7 +188,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         public function can_clear_thread( $user_id, $thread_id ){
             $can_erase = false;
 
-            if( user_can( $user_id, 'manage_options' ) ){
+            if( user_can( $user_id, 'bm_can_administrate' ) ){
                 $can_erase = true;
             }
 
@@ -401,7 +401,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
         }
 
         public function is_thread_super_moderator($user_id, $thread_id, $include_admin = true ){
-            if( $include_admin && user_can( $user_id, 'manage_options') ) {
+            if( $include_admin && user_can( $user_id, 'bm_can_administrate') ) {
                 return true;
             }
 
@@ -1169,7 +1169,7 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
          *
          * @since 2.0.64
          */
-        public function get_private_conversation_id(int $to, int $from = null, bool $create = true, string $subject = '', $uniqueKey = null): array{
+        public function get_private_conversation_id( int $to, ?int $from = null, bool $create = true, string $subject = '', $uniqueKey = null): array{
             if( ! Better_Messages()->functions->is_user_authorized() ) {
                 return [
                     'result' => 'not_allowed',
@@ -1228,13 +1228,13 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
          * @param bool $create
          * @return array
          */
-        public function get_pm_thread_id( int $to, int $from = null, bool $create = true, string $subject = '' ): array
+        public function get_pm_thread_id( int $to, ?int $from = null, bool $create = true, string $subject = '' ): array
         {
             return $this->get_private_conversation_id( $to, $from, $create, $subject );
         }
 
 
-        public function get_unique_pm_thread_id( string $uniqueKey, int $to, int $from = null, bool $create = true, string $subject = '' ): array
+        public function get_unique_pm_thread_id( string $uniqueKey, int $to, ?int $from = null, bool $create = true, string $subject = '' ): array
         {
             return $this->get_private_conversation_id( $to, $from, $create, $subject, $uniqueKey );
         }
@@ -1362,8 +1362,10 @@ if ( !class_exists( 'Better_Messages_Functions' ) ):
             }
 
             if( function_exists('bp_get_member_user_id') ) {
-                $loop_user_id = bp_get_member_user_id();
-                if (!!$loop_user_id) return $loop_user_id;
+                if( ! function_exists('bp_is_user_profile') || ! bp_is_user_profile() ) {
+                    $loop_user_id = bp_get_member_user_id();
+                    if ( !! $loop_user_id ) return $loop_user_id;
+                }
             }
 
             $displayed_user_id = bp_displayed_user_id();
