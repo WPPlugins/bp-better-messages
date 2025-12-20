@@ -34,6 +34,7 @@ class Better_Messages_Options
             'attachmentsMaxSize'          => wp_max_upload_size() / 1024 / 1024,
             'attachmentsMaxNumber'        => 0,
             'miniChatsEnable'             => '0',
+            'combinedChatsEnable'         => '0',
             'searchAllUsers'              => '1',
             'disableSubject'              => '0',
             'disableEnterForTouch'        => '1',
@@ -117,10 +118,23 @@ class Better_Messages_Options
             'messagesMinHeight'           => 450,
             'messagesHeight'              => 650,
             'sideThreadsWidth'            => 320,
+
             'notificationSound'           => 100,
+            'notificationSoundId'         => 0,
+            'notificationSoundUrl'        => '',
+
             'sentSound'                   => 50,
+            'sentSoundId'                 => 0,
+            'sentSoundUrl'                => '',
+
             'callSound'                   => 100,
+            'callSoundId'                 => 0,
+            'callSoundUrl'                => '',
+
             'dialingSound'                => 50,
+            'dialingSoundId'              => 0,
+            'dialingSoundUrl'             => '',
+
             'modernLayout'                => 'left',
             'deletedBehaviour'            => 'ignore',
             'unreadCounter'               => 'messages',
@@ -213,6 +227,8 @@ class Better_Messages_Options
             'PScombinedGroupsEnable'        => '0',
             'PSmobileGroupsEnable'          => '0',
 
+            'FcFullScreen'                  => '1',
+            'FcPageTitle'                   => '0',
             'FCenableMessageButton'         => '1',
             'FCProfileVideoCall'            => '0',
             'FCProfileAudioCall'            => '0',
@@ -255,6 +271,7 @@ class Better_Messages_Options
         if ( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) {
             $args['mechanism'] = 'ajax';
             $args['miniChatsEnable'] = '0';
+            $args['combinedChatsEnable'] = '0';
             $args['messagesStatus'] = '0';
             $args['messagesStatusList'] = '0';
             $args['messagesStatusDetailed'] = '0';
@@ -389,6 +406,7 @@ class Better_Messages_Options
     public function settings_page_html()
     {
         wp_enqueue_script( 'jquery-ui-sortable' );
+        wp_enqueue_media();
 
         if ( isset( $_POST['_wpnonce'] ) && !empty($_POST['_wpnonce']) && wp_verify_nonce( $_POST['_wpnonce'], 'bp-better-messages-settings' ) ) {
             unset( $_POST['_wpnonce'], $_POST['_wp_http_referer'] );
@@ -512,6 +530,14 @@ class Better_Messages_Options
             $settings['FCenableMessageButton'] = '0';
         }
 
+        if ( ! isset( $settings['FcFullScreen'] ) ) {
+            $settings['FcFullScreen'] = '0';
+        }
+
+        if ( ! isset( $settings['FcPageTitle'] ) ) {
+            $settings['FcPageTitle'] = '0';
+        }
+
         if ( ! isset( $settings['FCProfileVideoCall'] ) ) {
             $settings['FCProfileVideoCall'] = '0';
         }
@@ -544,6 +570,9 @@ class Better_Messages_Options
         }
         if ( !isset( $settings['miniChatsEnable'] ) ) {
             $settings['miniChatsEnable'] = '0';
+        }
+        if ( !isset( $settings['combinedChatsEnable'] ) ) {
+            $settings['combinedChatsEnable'] = '0';
         }
         if ( !isset( $settings['searchAllUsers'] ) ) {
             $settings['searchAllUsers'] = '0';
@@ -1018,9 +1047,13 @@ class Better_Messages_Options
             'notificationsInterval'     => 0,
             'notificationsOfflineDelay' => 0,
             'notificationSound'         => 0,
+            'notificationSoundId'       => 0,
             'sentSound'                 => 0,
+            'sentSoundId'               => 0,
             'callSound'                 => 0,
+            'callSoundId'               => 0,
             'dialingSound'              => 0,
+            'dialingSoundId'            => 0,
             'modernBorderRadius'        => 0,
             'attachmentsMaxNumber'      => 0,
             'deleteOldMessages'         => 0
@@ -1067,6 +1100,28 @@ class Better_Messages_Options
 
                 }
 
+            }
+        }
+
+        $sounds_keys = [
+            'notificationSound',
+            'sentSound',
+            'callSound',
+            'dialingSound'
+        ];
+
+        foreach ( $sounds_keys as $key ) {
+            if(  $this->settings[ $key . 'Id'] > 0 ){
+                $attachment_url = wp_get_attachment_url( $settings[$key . 'Id'] );
+                if( $attachment_url && str_ends_with( $attachment_url, '.mp3' ) ){
+                    $this->settings[$key . 'Url'] = $attachment_url;
+                } else {
+                    $this->settings[$key . 'Id'] = 0;
+                    $this->settings[$key . 'Url'] = '';
+                }
+            } else {
+                $this->settings[$key . 'Id'] = 0;
+                $this->settings[$key . 'Url'] = '';
             }
         }
 

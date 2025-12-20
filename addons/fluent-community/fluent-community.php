@@ -26,8 +26,8 @@ if ( ! class_exists( 'Better_Messages_Fluent_Community' ) ) {
         {
             add_action('better_messages_location_none', array( $this, 'bm_location_label' ), 10, 1 );
 
-            add_action( 'fluent_community/portal_head', [$this, 'load_styles']);
-            add_action( 'wp_head', [$this, 'load_styles'] );
+            add_action('fluent_community/portal_head', [$this, 'load_styles']);
+            add_action('wp_head', [$this, 'load_styles']);
             add_action( 'fluent_community/before_js_loaded', [$this, 'load_javascript'] );
             add_action( 'wp_head', [$this, 'load_javascript'] );
             add_action( 'fluent_community/before_header_menu_items', [$this, 'add_messages_menu'] );
@@ -127,12 +127,17 @@ if ( ! class_exists( 'Better_Messages_Fluent_Community' ) ) {
 
             Better_Messages_Customize()->header_output();
 
+            if( ! doing_action('fluent_community/portal_head') ) return;
             ?>
             <style type="text/css">
                 body.bp-messages-mobile[data-route="better_messages"] .fluent_com{
                     min-height: auto;
                 }
- 
+
+                body[data-route="better_messages"] .feed_layout{
+                    max-height: calc( 100vh - var(--fcom-header-height, 0px) );
+                }
+
                 .fcom_mobile_menu .focm_menu_item span.bm-unread-badge{
                     background: var(--el-color-danger, rgb(245, 108, 108));
                     width: 15px;
@@ -162,13 +167,23 @@ if ( ! class_exists( 'Better_Messages_Fluent_Community' ) ) {
                     display: none;
                 }
 
+                .fcom_full_size_container .bp-messages-wrap{
+                    border-radius: 0 !important;
+                    box-shadow: none;
+                    border: none;
+                }
+
                 .bp-messages-wrap-main .bp-messages-wrap:not(.bp-messages-full-screen, .bp-messages-mobile), .bp-messages-wrap-main .bp-messages-threads-wrapper{
-                    height: calc( var(--bm-fcom-window-height) - var(--bm-fcom-menu-height, 55px) - 60px ) !important;
+                    height: calc( var(--bm-fcom-window-height) - var(--bm-fcom-menu-height, 55px) - var(--bm-fcom-title-height, 0px) - 40px ) !important;
+                }
+
+                .fcom_full_size_container .bp-messages-wrap-main .bp-messages-wrap:not(.bp-messages-full-screen, .bp-messages-mobile), .fcom_full_size_container .bp-messages-wrap-main .bp-messages-threads-wrapper{
+                    height: calc( var(--bm-fcom-window-height) - var(--bm-fcom-menu-height, 55px) - var(--bm-fcom-title-height, 0px) ) !important;
                 }
 
                 .bp-messages-wrap-main.bp-messages-mobile, .bp-messages-wrap-group.bp-messages-mobile, .bp-messages-chat-wrap.bp-messages-mobile, .bp-messages-single-thread-wrap.bp-messages-mobile{
                     top: var(--fcom-header-height);
-                    height: calc(100% - var(--bm-fcom-footer-height, 41px) - var(--fcom-header-height));
+                    height: calc( 100% - var(--bm-fcom-footer-height, 41px) - var(--fcom-header-height) );
                     z-index: 10;
                 }
 
@@ -259,7 +274,14 @@ if ( ! class_exists( 'Better_Messages_Fluent_Community' ) ) {
             }
 
             $src = Better_Messages()->url . 'addons/fluent-community/scripts.js?=' . $version;
-            echo '<script src="' . $src . '"></script>';
+
+            $vars = [
+                'title' => Better_Messages()->settings['FcPageTitle'] === '1' ? _x('Messages', 'FluentCommunity Integration (Page Header)', 'bp-better-messages') : '',
+                'fullScreen' => Better_Messages()->settings['FcFullScreen'] === '1',
+            ];
+
+            echo '<script type="text/javascript">var BM_Fluent_Community=' . wp_json_encode( $vars ) . ';</script>';
+            echo '<script type="text/javascript" src="' . $src . '"></script>';
         }
 
         public function message_page_url( $url, $user_id ){
@@ -346,10 +368,12 @@ if ( ! class_exists( 'Better_Messages_Fluent_Community' ) ) {
         {
             if( ! is_user_logged_in() ) return $menu;
 
+            $url = Better_Messages()->settings['chatPage'] === '0' ? Helper::baseUrl('messages') :  Better_Messages()->functions->get_user_messages_url(get_current_user_id());
+
             $item = [
-                'permalink' => Helper::baseUrl('messages'),
-                'icon_svg' => '<svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="20px" width="20px" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155"></path></svg>',
-                'html'     => '<span class="bm-unread-badge" style="display: none;"></span>'
+                    'permalink' => $url,
+                    'icon_svg' => '<svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="20px" width="20px" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155"></path></svg>',
+                    'html'     => '<span class="bm-unread-badge" style="display: none;"></span>'
             ];
 
             if ( isset($menu[0]) ) {
@@ -364,10 +388,12 @@ if ( ! class_exists( 'Better_Messages_Fluent_Community' ) ) {
 
         public function add_messages_menu()
         {
-            if( ! is_user_logged_in() ) return; ?>
-            <li class="top_menu_item fcom_better_messages_menu_li  fcom_desktop_only">
-                <a href="<?php echo Helper::baseUrl('messages'); ?>"
-                   class="el-badge fcom_better_messages_menu item el-tooltip__trigger el-tooltip__trigger">
+            if( ! is_user_logged_in() ) return;
+            $url = Better_Messages()->settings['chatPage'] === '0' ? Helper::baseUrl('messages') :  Better_Messages()->functions->get_user_messages_url(get_current_user_id());
+            ?>
+            <li class="top_menu_item fcom_better_messages_menu_li fcom_countable_notification_holder  fcom_desktop_only">
+                <a href="<?php echo $url; ?>"
+                   class="el-badge fcom_better_messages_menu fcom_theme_button item el-tooltip__trigger el-tooltip__trigger">
                     <div class="better_messages_icon">
                         <i class="el-icon">
                             <svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="20px" width="20px" xmlns="http://www.w3.org/2000/svg">

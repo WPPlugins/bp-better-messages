@@ -798,7 +798,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
         }
 
         public function woocommerce_messages_content(){
-            echo Better_Messages()->functions->get_page( true );
+            echo Better_Messages()->functions->get_page();
         }
 
         public function reply_message_formatting( $message, $message_id, $context, $user_id ){
@@ -1085,7 +1085,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                     $asgarosforum->profile->show_profile_navigation($userData);
 
                     echo '<div id="profile-content" style="padding: 0">';
-                    echo Better_Messages()->functions->get_page( true );
+                    echo Better_Messages()->functions->get_page();
                     echo '</div>';
                 }
             } else {
@@ -1895,9 +1895,9 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 if( ! $hasaccess ) return $content;
             }
 
-            $messages_content = Better_Messages()->functions->get_page( true );
+            $messages_content = Better_Messages()->functions->get_page();
 
-            if( strpos($content, '[bp-better-messages]') !== FALSE ){
+            if( strpos($content, '[bp-better-messages]') !== FALSE || strpos($content, 'wp-block-better-messages-user-inbox') !== FALSE ){
                 $content = str_replace( '[bp-better-messages]', $messages_content, $content );
             } else {
                 $content = $messages_content;
@@ -1984,6 +1984,11 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             $schedules['better_messages_cleaner_job'] = array(
                 'interval' => 60 * 5,
                 'display' => 'Better Messages Cleaner Job Interval',
+            );
+
+            $schedules['better_messages_ai_ensure_completion_job'] = array(
+                'interval' => 60 * 5,
+                'display' => 'Better Messages AI Bots Ensure Completion Interval',
             );
 
             return $schedules;

@@ -4,7 +4,7 @@ Tags: BuddyPress, Ultimate Member, private message, chat, messaging
 Requires at least: 5.9.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.9.17
+Stable tag: 2.10.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -170,6 +170,30 @@ You can translate plugin to your language with LocoTranslate or [participate in 
 
 == Changelog ==
 
+= 2.10.0 - 2.10.4 =
+* Performance optimizations for some database queries
+* Added option to Use Full Space in FluentCommunity Messages Page, which allows to use all available space for messages area
+* Added option to show page title in FluentCommunity Messages Page, like in other pages
+* Added option to combine Mini Conversations & Mini Chats widgets
+* Added missing translation strings for Image Lightbox
+* Avoided FluentCommunity page reload when pressing private message button from user profile
+* Added User Inbox Block for WordPress Block editor
+* Added ability to upload custom notification sounds for incoming and outgoing messages, and for incoming and outgoing calls, in the plugin settings under the Notifications tab.
+* Added subfolders for file uploads to prevent too many files in single folder (this will only affect new uploaded files)
+* Fixed some php deprecation notices in new PHP versions
+* Documented [better_messages_css_customizations](https://www.better-messages.com/docs/development/php-filters/better_messages_css_customizations) php filter for customizing
+* Added new hook for developers [better_messages_call_created](https://www.better-messages.com/docs/development/php-actions/better_messages_call_created)
+* Added new hook for developers [better_messages_group_call_joined](https://www.better-messages.com/docs/development/php-actions/better_messages_group_call_joined)
+* AI Chat Bots:
+    * Rewrite of the AI Chat Bots to use new OpenAI Responses API for better performance and lower costs
+    * Support for images generation tool which allow to generate or make modifications to images using gpt-image-1 or gpt-image-1-mini models
+    * Support for uploading PDF files to conversation with AI Chat Bots
+    * Support File Search tool which allows AI Chat Bots to search relevant information through your own uploaded files
+    * Support for WebSearch tool which allows AI Chat Bots to search information from the web
+    * Support for changing Service Tier	in Chat Bot settings
+* Updated Freemius SDK
+* Other minor bugfixes and improvements
+
 = 2.9.0 - 2.9.17 =
 * Fixed mobile menu entry in FluentCommunity integration when mobile menu is displayed outside of community
 * Fixed reply area overlay on mobile devices in latest FluentCommunity versions
@@ -197,7 +221,7 @@ You can translate plugin to your language with LocoTranslate or [participate in 
 * Ensure that users with bm_can_administrate capability can not be blocked by regular users
 * Fixed mini chats not working properly in some cases
 * Updated 3rd party libraries to latest versions
-* Other minor bug fixes and improvements
+* Other minor bugfixes and improvements
 
 = 2.8.0 - 2.8.16 =
 * Added ability to set Indent from bottom for mini widgets and mini chats

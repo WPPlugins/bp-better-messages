@@ -474,6 +474,7 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
                  * Threads existing on client, but not available in database anymore
                  */
                 $missedThreads = $this->check_missing_threads( $current_user_id, $clientThreads );
+
                 if( count( $missedThreads ) > 0 ){
                     $return['missedThreads'] = $missedThreads;
                 }
@@ -1272,16 +1273,29 @@ if ( !class_exists( 'Better_Messages_Rest_Api' ) ):
             global $wpdb;
 
             $thread_ids = array_map( 'intval', $thread_ids );
+
             if( count( $thread_ids ) === 0 ) return [];
 
-            $sql =  $wpdb->prepare(
-                "SELECT threads.id
-            FROM " . bm_get_table('threads') . " threads
-            LEFT JOIN " . bm_get_table('recipients') . " recipients
-            ON threads.id = recipients.thread_id
-            WHERE threads.id IN (" . implode(',', $thread_ids) . ")
-            AND ( ( recipients.`user_id` = %d AND recipients.`is_deleted` = 0 ) OR threads.type = 'chat-room' )
-            ", $user_id );
+            $thread_ids = array_map( 'intval', $thread_ids );
+
+            $placeholders = implode( ',', array_fill( 0, count( $thread_ids ), '%d' ) );
+
+            $sql = $wpdb->prepare( "
+                SELECT threads.id
+                FROM " . bm_get_table('threads') . " threads
+                WHERE threads.id IN ( $placeholders )
+                  AND (
+                    threads.type = 'chat-room'
+                    OR EXISTS (
+                        SELECT 1
+                        FROM " . bm_get_table('recipients') . " r
+                        WHERE r.thread_id = threads.id
+                          AND r.user_id = %d
+                          AND r.is_deleted = 0
+                        LIMIT 1
+                    )
+                  )
+            ", array_merge( $thread_ids, [ $user_id ] ) );
 
             $existing = array_map( 'intval', $wpdb->get_col( $sql ) );
 
