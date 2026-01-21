@@ -890,6 +890,10 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
         }
 
         public function disable_new_thread_with_bad_word( &$args, &$errors ){
+            if( Better_Messages()->settings['badWordsSkipAdmins'] === '1' && current_user_can('manage_options') ){
+                return;
+            }
+
             $words_list = array_map('trim', explode("\n", Better_Messages()->settings['badWordsList']));
 
             $contains_word = false;
@@ -911,6 +915,10 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
         }
 
         public function disable_reply_with_bad_word( &$args, &$errors ){
+            if( Better_Messages()->settings['badWordsSkipAdmins'] === '1' && current_user_can('manage_options') ){
+                return;
+            }
+
             $words_list = array_map('trim', explode("\n", Better_Messages()->settings['badWordsList']));
 
             $contains_word = false;

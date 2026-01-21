@@ -1443,9 +1443,6 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
 
         public function reply_to_message( WP_REST_Request $request )
         {
-            ignore_user_abort(true);
-            set_time_limit(0);
-
             Better_Messages()->functions->end_browser_output();
 
             $bot_id     = (int) $request->get_param( 'bot_id' );

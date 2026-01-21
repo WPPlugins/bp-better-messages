@@ -1,15 +1,15 @@
-# Copyright (C) 2025 WordPlus
+# Copyright (C) 2026 WordPlus
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Better Messages 2.10.4\n"
+"Project-Id-Version: Better Messages 2.11.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/better-messages-dev\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2025-12-20T18:13:32+00:00\n"
+"POT-Creation-Date: 2026-01-21T06:30:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: bp-better-messages\n"
@@ -18,6 +18,7 @@ msgstr ""
 #: bp-better-messages.php
 #: addons/buddyboss/notifications/new-message.php:76
 #: inc/blocks/blocks.php:39
+#: inc/moderation.php:44
 #: inc/blocks/builds/user-inbox/index.js:1
 #: inc/blocks/src/user-inbox/edit.js:44
 msgid "Better Messages"
@@ -117,7 +118,7 @@ msgid "<a href=\"%s\" target=\"_blank\">Voice Messages</a> add-on is required to
 msgstr ""
 
 #: addons/ai/ai.php:321
-#: views/layout-settings.php:4691
+#: views/layout-settings.php:5446
 #, php-format
 msgctxt "Settings page"
 msgid "Website must to have PHP version %s or higher, currently PHP version %s is used."
@@ -141,9 +142,9 @@ msgstr ""
 #: assets/admin/admin.min.js:1
 #: assets/admin/admin.js:2623
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5410
+#: assets/admin/admin.js:5887
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5682
+#: assets/admin/admin.js:6298
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Loading"
@@ -268,9 +269,9 @@ msgstr ""
 #: addons/ultimate-member.php:454
 #: addons/ultimate-member.php:471
 #: addons/ultimate-member.php:473
-#: inc/hooks.php:1050
-#: inc/hooks.php:1063
-#: inc/hooks.php:1110
+#: inc/hooks.php:1058
+#: inc/hooks.php:1071
+#: inc/hooks.php:1118
 #: inc/shortcodes.php:177
 #: inc/shortcodes.php:367
 msgid "Private Message"
@@ -421,49 +422,49 @@ msgctxt "Private Call - Web Push"
 msgid "You have missed video call from %s"
 msgstr ""
 
-#: addons/dokan.php:134
+#: addons/dokan.php:177
 msgctxt "Marketplace Integrations"
 msgid "Live Chat"
 msgstr ""
 
-#: addons/dokan.php:231
+#: addons/dokan.php:289
 msgctxt "Dokan Integration (Store page)"
 msgid "Live Chat"
 msgstr ""
 
-#: addons/dokan.php:255
+#: addons/dokan.php:313
 #, php-format
 msgctxt "Dokan Integration (Product page)"
 msgid "Question about your product %s"
 msgstr ""
 
-#: addons/dokan.php:260
+#: addons/dokan.php:318
 msgctxt "Dokan Integration (Product page)"
 msgid "Live Chat"
 msgstr ""
 
-#: addons/dokan.php:304
+#: addons/dokan.php:362
 #: addons/multi-vendor-x.php:108
 msgctxt "Marketplace Integrations"
 msgid "Live Chats"
 msgstr ""
 
-#: addons/dokan.php:309
+#: addons/dokan.php:367
 #: addons/multi-vendor-x.php:113
 msgctxt "Marketplace Integrations"
 msgid "Enable live chat in store"
 msgstr ""
 
 #: addons/files.php:265
-#: inc/api/admin.php:475
-#: assets/js/bp-messages-app.js:45204
+#: inc/api/admin.php:660
+#: assets/js/bp-messages-app.js:45211
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:45279
+#: assets/js/bp-messages-app.js:45286
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:41131
+#: assets/js/bp-messages.js:41138
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:41205
+#: assets/js/bp-messages.js:41212
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Voice Message"
@@ -560,7 +561,7 @@ msgstr ""
 
 #: addons/giphy.php:285
 #: addons/giphy.php:288
-#: inc/notifications.php:425
+#: inc/notifications.php:432
 msgid "GIF"
 msgstr ""
 
@@ -709,7 +710,7 @@ msgstr ""
 
 #: addons/peepso.php:365
 #: addons/ultimate-member.php:390
-#: inc/hooks.php:1697
+#: inc/hooks.php:1705
 msgid "You must become friends to send messages"
 msgstr ""
 
@@ -776,11 +777,11 @@ msgstr ""
 #: inc/guests.php:394
 #: inc/mobile-app/inc/android.php:672
 #: inc/mobile-app/inc/options.php:253
-#: inc/moderation.php:106
-#: inc/moderation.php:131
-#: inc/moderation.php:157
-#: inc/moderation.php:182
-#: inc/rest-api.php:891
+#: inc/moderation.php:770
+#: inc/moderation.php:795
+#: inc/moderation.php:821
+#: inc/moderation.php:846
+#: inc/rest-api.php:937
 msgctxt "Rest API Error"
 msgid "Sorry, you are not allowed to do that"
 msgstr ""
@@ -789,7 +790,7 @@ msgstr ""
 #: addons/pinned-message.php:121
 #: addons/reactions.php:96
 #: addons/user-reports/user-reports.php:139
-#: inc/rest-api.php:937
+#: inc/rest-api.php:983
 msgid "Message not found"
 msgstr ""
 
@@ -831,15 +832,15 @@ msgstr ""
 
 #: addons/stickers.php:180
 #: addons/stickers.php:183
-#: inc/notifications.php:420
-#: assets/js/bp-messages-app.js:45190
+#: inc/notifications.php:427
+#: assets/js/bp-messages-app.js:45197
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:45265
+#: assets/js/bp-messages-app.js:45272
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:41117
+#: assets/js/bp-messages.js:41124
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:41191
+#: assets/js/bp-messages.js:41198
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Sticker"
@@ -948,7 +949,7 @@ msgid "Description is too long. Maximum length is %d characters"
 msgstr ""
 
 #: addons/user-reports/user-reports.php:177
-#: assets/admin/admin.js:5811
+#: assets/admin/admin.js:6449
 #: assets/admin/admin.min.js:1
 msgctxt "User Reports"
 msgid "Message reported"
@@ -1010,7 +1011,7 @@ msgctxt "wpForo Integration"
 msgid "Private Message"
 msgstr ""
 
-#: inc/api/admin.php:491
+#: inc/api/admin.php:676
 #, php-format
 msgctxt "WP Admin"
 msgid "This message contains %s attachment(s):"
@@ -1078,8 +1079,8 @@ msgstr ""
 
 #: inc/api/conversations.php:368
 #: inc/api/conversations.php:387
-#: inc/rest-api.php:693
-#: inc/rest-api.php:707
+#: inc/rest-api.php:731
+#: inc/rest-api.php:745
 msgctxt "Rest API Error"
 msgid "Sorry, you are not allowed to delete this conversation"
 msgstr ""
@@ -1202,7 +1203,7 @@ msgstr ""
 
 #: inc/component.php:128
 #: inc/component.php:181
-#: inc/hooks.php:1116
+#: inc/hooks.php:1124
 #, php-format
 msgctxt "Messages list sub nav"
 msgid "Messages <span class=\"%s\">%s</span>"
@@ -1547,29 +1548,29 @@ msgctxt "WP Customizer"
 msgid "Height of Mini Chat"
 msgstr ""
 
-#: inc/functions.php:915
-#: inc/functions.php:948
+#: inc/functions.php:922
+#: inc/functions.php:955
 #: inc/hooks.php:826
 msgid "Deleted User"
 msgstr ""
 
-#: inc/functions.php:960
+#: inc/functions.php:967
 #, php-format
 msgid "Profile picture of %s"
 msgstr ""
 
-#: inc/functions.php:1178
-#: inc/functions.php:1214
+#: inc/functions.php:1185
+#: inc/functions.php:1221
 msgctxt "Rest API Error"
 msgid "Error while creating new conversation"
 msgstr ""
 
-#: inc/functions.php:1185
+#: inc/functions.php:1192
 msgctxt "Rest API Error"
 msgid "User does not exists"
 msgstr ""
 
-#: inc/functions.php:1692
+#: inc/functions.php:1699
 #: inc/mobile-app/inc/pushs.php:514
 #: assets/js/bp-messages-app.js:25784
 #: assets/js/bp-messages-app.min.js:1
@@ -1581,34 +1582,34 @@ msgctxt "Thread Title (when subjects are disabled)"
 msgid "%s Participants"
 msgstr ""
 
-#: inc/functions.php:2074
+#: inc/functions.php:2081
 msgid "Get WebSocket License"
 msgstr ""
 
-#: inc/functions.php:2078
+#: inc/functions.php:2085
 #, php-format
 msgid "<a href=\"%s\" target=\"_blank\">Download</a> and install Premium version of plugin to use this feature"
 msgstr ""
 
-#: inc/functions.php:2369
+#: inc/functions.php:2376
 msgctxt "Login form for unlogged users"
 msgid "Login required"
 msgstr ""
 
-#: inc/functions.php:2467
+#: inc/functions.php:2475
 msgid "Your message was not sent. Please use a valid sender."
 msgstr ""
 
-#: inc/functions.php:2470
+#: inc/functions.php:2478
 msgid "Your message was not sent. Please enter some content."
 msgstr ""
 
-#: inc/functions.php:2515
+#: inc/functions.php:2524
 #, php-format
 msgid "Re: %s"
 msgstr ""
 
-#: inc/functions.php:2522
+#: inc/functions.php:2531
 #: assets/js/bp-messages-app.js:33403
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages.js:29597
@@ -1618,19 +1619,19 @@ msgctxt "User tried to send message with no recipients"
 msgid "Please select recipient(s) before sending the message"
 msgstr ""
 
-#: inc/functions.php:2614
+#: inc/functions.php:2631
 msgid "Message was not sent. Please try again."
 msgstr ""
 
 #: inc/guests.php:67
 #: assets/js/bp-messages-app.js:16936
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:44348
+#: assets/js/bp-messages-app.js:44355
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages.js:12876
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:40281
+#: assets/js/bp-messages.js:40288
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Display Name"
@@ -1671,70 +1672,70 @@ msgctxt "Rest API Error"
 msgid "Sorry, such this name already used by someone else. Please try to use other name."
 msgstr ""
 
-#: inc/hooks.php:998
+#: inc/hooks.php:1006
 #, php-format
 msgid "You cant start new conversation now. Please wait %s seconds."
 msgstr ""
 
-#: inc/hooks.php:1160
 #: inc/hooks.php:1168
+#: inc/hooks.php:1176
 msgid "Your membership does not allow to use messages"
 msgstr ""
 
-#: inc/hooks.php:1507
+#: inc/hooks.php:1515
 msgctxt "Error message when group threads are disabled"
 msgid "You can start conversation only with 1 user per time"
 msgstr ""
 
-#: inc/hooks.php:1537
+#: inc/hooks.php:1545
 msgid "You were blocked by recipient"
 msgstr ""
 
-#: inc/hooks.php:1665
+#: inc/hooks.php:1673
 msgid "This conversation is deleted."
 msgstr ""
 
-#: inc/hooks.php:1666
+#: inc/hooks.php:1674
 msgid "You need to recover this conversation to continue."
 msgstr ""
 
-#: inc/hooks.php:1721
+#: inc/hooks.php:1729
 #, php-format
 msgid "You already have conversations with %s"
 msgstr ""
 
-#: inc/hooks.php:1748
+#: inc/hooks.php:1756
 #, php-format
 msgid "%s not allow to message him"
 msgstr ""
 
-#: inc/hooks.php:1757
-#: inc/hooks.php:1763
-#: inc/hooks.php:1767
+#: inc/hooks.php:1765
+#: inc/hooks.php:1771
+#: inc/hooks.php:1775
 #, php-format
 msgid "<strong>%s</strong> allows only friends to message him"
 msgstr ""
 
-#: inc/hooks.php:1759
+#: inc/hooks.php:1767
 #, php-format
 msgctxt "Ultimate Member User Restriction"
 msgid "<strong>%s</strong> allows only followers to message him"
 msgstr ""
 
-#: inc/hooks.php:1790
+#: inc/hooks.php:1798
 #, php-format
 msgid "You must become friends with <strong>%s</strong> to start conversation"
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
 #: inc/install.php:18
-#: inc/notifications.php:122
+#: inc/notifications.php:128
 msgid "[{{{site.name}}}] You have unread messages: {{subject}}"
 msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
 #: inc/install.php:20
-#: inc/notifications.php:124
+#: inc/notifications.php:130
 msgid ""
 "You have unread messages: &quot;{{subject}}&quot;\n"
 "\n"
@@ -1745,7 +1746,7 @@ msgstr ""
 
 #. translators: do not remove {} brackets or translate its contents.
 #: inc/install.php:22
-#: inc/notifications.php:126
+#: inc/notifications.php:132
 msgid ""
 "You have unread messages: \"{{subject}}\"\n"
 "\n"
@@ -1755,7 +1756,7 @@ msgid ""
 msgstr ""
 
 #: inc/install.php:26
-#: inc/notifications.php:130
+#: inc/notifications.php:136
 msgid "A member has unread private messages."
 msgstr ""
 
@@ -1995,69 +1996,163 @@ msgstr ""
 msgid "You have new message"
 msgstr ""
 
-#: inc/moderation.php:213
+#: inc/moderation.php:877
 #, php-format
 msgctxt "Message when user was muted in conversation"
 msgid "You were muted in this conversation until %s"
 msgstr ""
 
-#: inc/notifications.php:450
+#: inc/moderation.php:1247
+#, php-format
+msgctxt "Moderation email subject"
+msgid "[%s] New message pending moderation"
+msgstr ""
+
+#: inc/moderation.php:1254
+#, php-format
+msgctxt "Moderation email body"
+msgid ""
+"A new message is pending moderation on %s\n"
+"\n"
+"From: %s\n"
+"Message: %s\n"
+"\n"
+"Moderation panel: %s"
+msgstr ""
+
+#: inc/moderation.php:1301
+#, php-format
+msgctxt "Moderation email subject"
+msgid "[%s] Message reported"
+msgstr ""
+
+#: inc/moderation.php:1309
+#, php-format
+msgctxt "Moderation email body"
+msgid ""
+"A message has been reported on %s\n"
+"\n"
+"Reported by: %s\n"
+"Reason: %s\n"
+"Description: %s\n"
+"\n"
+"Original message from: %s\n"
+"Message: %s\n"
+"\n"
+"Total reports for this message: %d\n"
+"\n"
+"Moderation panel: %s"
+msgstr ""
+
+#: inc/notifications.php:457
+#: inc/notifications.php:900
+#: inc/notifications.php:907
 #, php-format
 msgid "%s wrote:"
 msgstr ""
 
-#: inc/notifications.php:517
+#: inc/notifications.php:527
+#: inc/notifications.php:723
 #, php-format
 msgctxt "Email notification header for non BuddyPress websites"
 msgid "You have unread messages: \"%s\""
 msgstr ""
 
-#: inc/notifications.php:519
+#: inc/notifications.php:529
 msgctxt "Email notification header for non BuddyPress websites"
-msgid "You have unread messages:"
+msgid "You have unread messages"
 msgstr ""
 
-#: inc/notifications.php:637
+#: inc/notifications.php:716
+msgid "Please enter a valid email address."
+msgstr ""
+
+#: inc/notifications.php:722
+msgid "Test Conversation"
+msgstr ""
+
+#: inc/notifications.php:733
+msgid "Hello! This is a test message to preview how your emails will look."
+msgstr ""
+
+#: inc/notifications.php:771
+#, php-format
+msgid "Test email sent to %s via BuddyPress"
+msgstr ""
+
+#: inc/notifications.php:772
+#, php-format
+msgid "Test email sent to %s"
+msgstr ""
+
+#: inc/notifications.php:781
+msgid "Failed to send test email. Please check your WordPress email configuration."
+msgstr ""
+
+#: inc/notifications.php:864
+msgid "You have been successfully unsubscribed from message email notifications."
+msgstr ""
+
+#: inc/notifications.php:867
+msgid "Invalid or expired unsubscribe link."
+msgstr ""
+
+#: inc/notifications.php:902
+msgid "Hello! This is a sample message to test how your email notifications will look."
+msgstr ""
+
+#: inc/notifications.php:909
+msgid "Thanks for the message! Here is another sample to show how multiple messages appear in the email."
+msgstr ""
+
+#: inc/notifications.php:953
+#: inc/notifications.php:1090
+#: views/layout-settings.php:2986
+msgid "View Conversation"
+msgstr ""
+
+#: inc/notifications.php:957
 #, php-format
 msgid "Hi %s,"
 msgstr ""
 
-#: inc/notifications.php:640
-#, php-format
-msgid "<a href=\"%s\">Go to the discussion</a> to reply or catch up on the conversation."
+#: inc/notifications.php:1058
+#: views/layout-settings.php:2863
+msgctxt "Email footer"
+msgid "Unsubscribe from email notifications about unread messages"
 msgstr ""
 
-#: inc/options.php:318
+#: inc/options.php:358
 #: views/layout-viewer.php:11
 msgctxt "WP Admin"
 msgid "Administration"
 msgstr ""
 
-#: inc/options.php:319
+#: inc/options.php:359
 msgctxt "WP Admin"
 msgid "Better Messages"
 msgstr ""
 
-#: inc/options.php:345
-#: inc/options.php:346
+#: inc/options.php:398
+#: inc/options.php:399
 #: assets/admin/admin.js:2894
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Settings"
 msgstr ""
 
-#: inc/rest-api.php:653
+#: inc/rest-api.php:691
 msgctxt "Rest API Error"
 msgid "You are not allowed to delete message of super moderator."
 msgstr ""
 
-#: inc/rest-api.php:733
-#: inc/rest-api.php:747
+#: inc/rest-api.php:771
+#: inc/rest-api.php:785
 msgctxt "Rest API Error"
 msgid "Sorry, you are not allowed to restore this conversation"
 msgstr ""
 
-#: inc/rest-api.php:820
+#: inc/rest-api.php:863
 #: assets/js/bp-messages-app.js:33070
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages.js:29267
@@ -2067,29 +2162,29 @@ msgctxt "User tried to send empty message error"
 msgid "The message you were trying to send was empty"
 msgstr ""
 
-#: inc/rest-api.php:906
+#: inc/rest-api.php:952
 msgid "Message content was empty."
 msgstr ""
 
-#: inc/rest-api.php:1461
+#: inc/rest-api.php:1516
 msgid "Message not found in this conversation"
 msgstr ""
 
-#: inc/rest-api.php:1897
-#: inc/rest-api.php:1915
-#: inc/rest-api.php:1927
-#: inc/rest-api.php:1939
-#: inc/rest-api.php:1951
+#: inc/rest-api.php:1963
+#: inc/rest-api.php:1981
+#: inc/rest-api.php:1993
+#: inc/rest-api.php:2005
+#: inc/rest-api.php:2017
 msgctxt "Rest API Error"
 msgid "Sorry, you are not allowed to reply into this conversation"
 msgstr ""
 
-#: inc/rest-api.php:1991
+#: inc/rest-api.php:2057
 msgctxt "Rest API Error"
 msgid "Sorry, the conversation which you tried to access does not exists"
 msgstr ""
 
-#: inc/rest-api.php:2005
+#: inc/rest-api.php:2071
 msgctxt "Rest API Error"
 msgid "Sorry, you are not allowed to access this conversation"
 msgstr ""
@@ -2199,2794 +2294,3127 @@ msgstr ""
 msgid "Messages Viewer"
 msgstr ""
 
-#: views/layout-settings.php:23
-#: views/layout-settings.php:26
+#: views/layout-settings.php:24
 msgctxt "Settings page"
 msgid "AI Chat Bots"
 msgstr ""
 
-#: views/layout-settings.php:623
+#: views/layout-settings.php:657
 msgctxt "Settings page"
 msgid "Better Messages"
 msgstr ""
 
-#: views/layout-settings.php:625
+#: views/layout-settings.php:659
 msgctxt "Settings page"
 msgid "General"
 msgstr ""
 
-#: views/layout-settings.php:626
+#: views/layout-settings.php:660
 msgctxt "Settings page"
 msgid "Messaging"
 msgstr ""
 
-#: views/layout-settings.php:627
+#: views/layout-settings.php:661
 msgctxt "Settings page"
 msgid "Integrations"
 msgstr ""
 
-#: views/layout-settings.php:628
+#: views/layout-settings.php:662
 msgctxt "Settings page"
 msgid "Mini Widgets"
 msgstr ""
 
-#: views/layout-settings.php:629
+#: views/layout-settings.php:663
 msgctxt "Settings page"
 msgid "Mobile"
 msgstr ""
 
-#: views/layout-settings.php:630
+#: views/layout-settings.php:664
 msgctxt "Settings page"
 msgid "Attachments"
 msgstr ""
 
-#: views/layout-settings.php:631
+#: views/layout-settings.php:665
 msgctxt "Settings page"
 msgid "Notifications"
 msgstr ""
 
-#: views/layout-settings.php:632
+#: views/layout-settings.php:666
 msgctxt "Settings page"
 msgid "Restrictions"
 msgstr ""
 
-#: views/layout-settings.php:633
+#: views/layout-settings.php:667
 msgctxt "Settings page"
-msgid "Calls"
-msgstr ""
-
-#: views/layout-settings.php:634
-msgctxt "Settings page"
-msgid "Group Calls"
-msgstr ""
-
-#: views/layout-settings.php:635
-#: views/layout-settings.php:869
-#: views/layout-settings.php:1692
-#: views/layout-settings.php:3143
-msgctxt "Settings page"
-msgid "Customization"
-msgstr ""
-
-#: views/layout-settings.php:637
-msgctxt "Settings page"
-msgid "Shortcodes"
-msgstr ""
-
-#: views/layout-settings.php:638
-msgctxt "Settings page"
-msgid "Tools"
-msgstr ""
-
-#: views/layout-settings.php:649
-msgctxt "Settings page"
-msgid "Better Messages Location"
-msgstr ""
-
-#: views/layout-settings.php:650
-msgctxt "Settings page"
-msgid "Choose the page where Better Messages will be located"
+msgid "Moderation"
 msgstr ""
 
 #: views/layout-settings.php:668
 msgctxt "Settings page"
-msgid "Select page"
+msgid "Calls"
+msgstr ""
+
+#: views/layout-settings.php:669
+msgctxt "Settings page"
+msgid "Group Calls"
+msgstr ""
+
+#: views/layout-settings.php:670
+msgctxt "Settings page"
+msgid "Shortcodes"
 msgstr ""
 
 #: views/layout-settings.php:671
 msgctxt "Settings page"
+msgid "Tools"
+msgstr ""
+
+#: views/layout-settings.php:682
+msgctxt "Settings page"
+msgid "Better Messages Location"
+msgstr ""
+
+#: views/layout-settings.php:683
+msgctxt "Settings page"
+msgid "Choose the page where Better Messages will be located"
+msgstr ""
+
+#: views/layout-settings.php:701
+msgctxt "Settings page"
+msgid "Select page"
+msgstr ""
+
+#: views/layout-settings.php:704
+msgctxt "Settings page"
 msgid "Show in BuddyPress profile"
 msgstr ""
 
-#: views/layout-settings.php:673
+#: views/layout-settings.php:706
 msgctxt "Settings page"
 msgid "Show in Ultimate Member profile"
 msgstr ""
 
-#: views/layout-settings.php:726
+#: views/layout-settings.php:759
 #, php-format
 msgctxt "Settings page"
 msgid "You can use <code>%s</code> shortcode to place chat in specific place of your selected page, if you not used this shortcode all page content will be replaced."
 msgstr ""
 
-#: views/layout-settings.php:727
+#: views/layout-settings.php:760
 #, php-format
 msgctxt "Settings page"
 msgid "If first shortcode does not work (this can happen when using some page builders) - use <code>%s</code> shortcode instead."
 msgstr ""
 
-#: views/layout-settings.php:733
+#: views/layout-settings.php:766
 msgctxt "Settings page"
 msgid "Redirect unlogged-in users to Login Page"
 msgstr ""
 
-#: views/layout-settings.php:734
+#: views/layout-settings.php:767
 msgctxt "Settings page"
 msgid "Redirect unlogged-in users to Login page when they are visiting Better Messages Location page"
 msgstr ""
 
-#: views/layout-settings.php:745
-#: views/layout-settings.php:751
+#: views/layout-settings.php:778
+#: views/layout-settings.php:784
 msgctxt "Settings page"
 msgid "Refresh mechanism"
 msgstr ""
 
-#: views/layout-settings.php:752
+#: views/layout-settings.php:785
 msgctxt "Settings page"
 msgid "AJAX"
 msgstr ""
 
-#: views/layout-settings.php:756
+#: views/layout-settings.php:789
 msgctxt "Settings page"
 msgid "WebSocket"
 msgstr ""
 
-#: views/layout-settings.php:767
-#: views/layout-settings.php:773
-#: views/layout-settings.php:788
+#: views/layout-settings.php:800
+#: views/layout-settings.php:806
+#: views/layout-settings.php:821
 msgctxt "Settings page"
 msgid "Conversation Refresh Interval"
 msgstr ""
 
-#: views/layout-settings.php:768
+#: views/layout-settings.php:801
 msgctxt "Settings page"
 msgid "AJAX refresh interval on open conversation"
 msgstr ""
 
-#: views/layout-settings.php:782
+#: views/layout-settings.php:815
 msgctxt "Settings page"
 msgid "Site Refresh Interval"
 msgstr ""
 
-#: views/layout-settings.php:783
+#: views/layout-settings.php:816
 msgctxt "Settings page"
 msgid "AJAX refresh interval on other sites pages"
 msgstr ""
 
-#: views/layout-settings.php:796
+#: views/layout-settings.php:829
 msgctxt "Settings page"
 msgid "Enable Encryption"
 msgstr ""
 
-#: views/layout-settings.php:797
+#: views/layout-settings.php:830
 msgctxt "Settings page"
 msgid "Encrypts all sensitive content before transfer to websocket server and decrypt on client site with special secret keys not known by our side."
 msgstr ""
 
-#: views/layout-settings.php:808
+#: views/layout-settings.php:841
 msgctxt "Settings page"
 msgid "Enable Browser Database Encryption"
 msgstr ""
 
-#: views/layout-settings.php:809
+#: views/layout-settings.php:842
 msgctxt "Settings page"
 msgid "Encrypts all sensitive content in local browser database to enhance the security"
 msgstr ""
 
-#: views/layout-settings.php:821
+#: views/layout-settings.php:854
 msgctxt "Settings page"
 msgid "Messages styling"
 msgstr ""
 
-#: views/layout-settings.php:827
+#: views/layout-settings.php:860
 msgctxt "Settings page"
 msgid "Standard"
 msgstr ""
 
-#: views/layout-settings.php:831
+#: views/layout-settings.php:864
 msgctxt "Settings page"
 msgid "Modern"
 msgstr ""
 
-#: views/layout-settings.php:840
+#: views/layout-settings.php:873
 msgctxt "Settings page"
 msgid "Modern messages layout"
 msgstr ""
 
-#: views/layout-settings.php:846
+#: views/layout-settings.php:879
 msgctxt "Settings page"
 msgid "My messages at left side"
 msgstr ""
 
-#: views/layout-settings.php:850
+#: views/layout-settings.php:883
 msgctxt "Settings page"
 msgid "My messages at right side"
 msgstr ""
 
-#: views/layout-settings.php:854
+#: views/layout-settings.php:887
 msgctxt "Settings page"
 msgid "All messages at left side"
 msgstr ""
 
-#: views/layout-settings.php:863
+#: views/layout-settings.php:896
 msgctxt "Settings page"
 msgid "More customization options"
 msgstr ""
 
-#: views/layout-settings.php:875
+#: views/layout-settings.php:902
+#: views/layout-settings.php:1712
+#: views/layout-settings.php:1821
+msgctxt "Settings page"
+msgid "Customization"
+msgstr ""
+
+#: views/layout-settings.php:908
 msgctxt "Settings page"
 msgid "User Statuses"
 msgstr ""
 
-#: views/layout-settings.php:876
+#: views/layout-settings.php:909
 msgctxt "Settings page"
 msgid "Allow users to set their status: Online, Away or Do not disturb"
 msgstr ""
 
-#: views/layout-settings.php:890
-#: views/layout-settings.php:3528
-#: views/layout-settings.php:3610
-#: views/layout-settings.php:4232
-#: views/layout-settings.php:4317
-#: views/layout-settings.php:4546
-#: views/layout-settings.php:4607
+#: views/layout-settings.php:923
+#: views/layout-settings.php:4283
+#: views/layout-settings.php:4365
+#: views/layout-settings.php:4987
+#: views/layout-settings.php:5072
+#: views/layout-settings.php:5301
+#: views/layout-settings.php:5362
 msgctxt "Settings page"
 msgid "Combined View"
 msgstr ""
 
-#: views/layout-settings.php:891
+#: views/layout-settings.php:924
 msgctxt "Settings page"
 msgid "Always show conversation list on left side of conversation"
 msgstr ""
 
-#: views/layout-settings.php:900
+#: views/layout-settings.php:933
 msgctxt "Settings page"
 msgid "Full Screen Mode"
 msgstr ""
 
-#: views/layout-settings.php:901
+#: views/layout-settings.php:934
 msgctxt "Settings page"
 msgid "Show full screen button for desktop browsers"
 msgstr ""
 
-#: views/layout-settings.php:910
+#: views/layout-settings.php:943
 msgctxt "Settings page"
 msgid "Guest Chat"
 msgstr ""
 
-#: views/layout-settings.php:911
+#: views/layout-settings.php:944
 msgctxt "Settings page"
 msgid "Enable Guest Chat functionality for not logged in users which allow to use private messaging system as logged in users"
 msgstr ""
 
-#: views/layout-settings.php:917
+#: views/layout-settings.php:950
 msgctxt "Settings page"
 msgid "Please select WordPress page as Better Messages Location for Guest Chat to work properly"
 msgstr ""
 
-#: views/layout-settings.php:924
+#: views/layout-settings.php:957
 msgctxt "Settings page"
 msgid "Show My Profile Button"
 msgstr ""
 
-#: views/layout-settings.php:925
+#: views/layout-settings.php:958
 msgctxt "Settings page"
 msgid "Show my profile button in the messages interface"
 msgstr ""
 
-#: views/layout-settings.php:935
-msgctxt "Settings page"
-msgid "Enable Messages Viewer"
-msgstr ""
-
-#: views/layout-settings.php:936
-msgctxt "Settings page"
-msgid "Enable messages viewer in administration page in WordPress admin"
-msgstr ""
-
-#: views/layout-settings.php:945
-msgctxt "Settings page"
-msgid "Message Reports"
-msgstr ""
-
-#: views/layout-settings.php:946
-msgctxt "Settings page"
-msgid "Allow users to report messages, which will appear at Messages Viewer"
-msgstr ""
-
-#: views/layout-settings.php:961
+#: views/layout-settings.php:974
 msgctxt "Settings page"
 msgid "Translate Better Messages"
 msgstr ""
 
-#: views/layout-settings.php:984
+#: views/layout-settings.php:997
 msgctxt "Settings page"
 msgid "This website using WebSocket plugin version, but has no active license attached."
 msgstr ""
 
-#: views/layout-settings.php:985
+#: views/layout-settings.php:998
 #, php-format
 msgctxt "Settings page"
 msgid "If you have license, and it must be attached to this website, try to press sync button in <a href=\"%s\">your account</a>."
 msgstr ""
 
-#: views/layout-settings.php:990
+#: views/layout-settings.php:1003
 #, php-format
 msgctxt "Settings page"
 msgid "Seems like this website has active WebSocket License, but you are still using free version of plugin. If you already have WebSocket version installed, then delete free version completely. Try to download and install plugin from <a href=\"%s\">your account</a> page."
 msgstr ""
 
-#: views/layout-settings.php:1013
+#: views/layout-settings.php:1026
 #, php-format
 msgctxt "Settings page"
 msgid "This website has domain name <b>%s</b>"
 msgstr ""
 
-#: views/layout-settings.php:1014
+#: views/layout-settings.php:1027
 msgctxt "Settings page"
 msgid "Double-checking if WebSocket server know about this domain and sync is fine"
 msgstr ""
 
-#: views/layout-settings.php:1035
+#: views/layout-settings.php:1048
 msgctxt "Settings page"
 msgid "All good, WebSocket server know about this domain, all should be working good."
 msgstr ""
 
-#: views/layout-settings.php:1039
+#: views/layout-settings.php:1052
 msgctxt "Settings page"
 msgid "WebSocket server does not know about this domain, realtime functionality will not work. Please ensure that license is attached properly to this website."
 msgstr ""
 
-#: views/layout-settings.php:1137
+#: views/layout-settings.php:1150
 msgctxt "Settings page"
 msgid "Starting new conversation"
 msgstr ""
 
-#: views/layout-settings.php:1138
+#: views/layout-settings.php:1151
 msgctxt "Settings page"
 msgid "Settings related to starting new conversations by website members"
 msgstr ""
 
-#: views/layout-settings.php:1149
+#: views/layout-settings.php:1162
 msgctxt "Settings page"
 msgid "Fast Start"
 msgstr ""
 
-#: views/layout-settings.php:1150
+#: views/layout-settings.php:1163
 msgctxt "Settings page"
 msgid "When clicking the Private Message button user will be immediately redirected to new conversation instead of new conversation screen"
 msgstr ""
 
-#: views/layout-settings.php:1158
+#: views/layout-settings.php:1171
 msgctxt "Settings page"
 msgid "Prevent creating multiple conversations with same member"
 msgstr ""
 
-#: views/layout-settings.php:1159
+#: views/layout-settings.php:1172
 msgctxt "Settings page"
 msgid "This will not allow members to create new private conversation if member already have conversation with recipient"
 msgstr ""
 
-#: views/layout-settings.php:1167
+#: views/layout-settings.php:1180
 msgctxt "Settings page"
 msgid "Force creating new conversation even if its already exists with member"
 msgstr ""
 
-#: views/layout-settings.php:1168
+#: views/layout-settings.php:1181
 msgctxt "Settings page"
 msgid "This will not allow members to continue the existing conversation from New Conversation screen"
 msgstr ""
 
-#: views/layout-settings.php:1177
+#: views/layout-settings.php:1190
 msgctxt "Settings page"
 msgid "Disable Conversations with multiple participants"
 msgstr ""
 
-#: views/layout-settings.php:1178
+#: views/layout-settings.php:1191
 msgctxt "Settings page"
 msgid "Don`t allow to create conversations with multiple participants"
 msgstr ""
 
-#: views/layout-settings.php:1187
+#: views/layout-settings.php:1200
 msgctxt "Settings page"
 msgid "Disable subject"
 msgstr ""
 
-#: views/layout-settings.php:1188
+#: views/layout-settings.php:1201
 msgctxt "Settings page"
 msgid "Disable subject when starting new conversation"
 msgstr ""
 
-#: views/layout-settings.php:1199
+#: views/layout-settings.php:1212
 msgctxt "Settings page"
 msgid "Searching users"
 msgstr ""
 
-#: views/layout-settings.php:1200
+#: views/layout-settings.php:1213
 msgctxt "Settings page"
 msgid "Settings related to searching users while starting the conversation"
 msgstr ""
 
-#: views/layout-settings.php:1212
+#: views/layout-settings.php:1225
 msgctxt "Settings page"
 msgid "Disable users search"
 msgstr ""
 
-#: views/layout-settings.php:1213
+#: views/layout-settings.php:1226
 msgctxt "Settings page"
 msgid "Disables suggestions when starting new conversation. (Admins can search all users even if this option is disabled)."
 msgstr ""
 
-#: views/layout-settings.php:1222
+#: views/layout-settings.php:1235
 msgctxt "Settings page"
 msgid "Users suggestions"
 msgstr ""
 
-#: views/layout-settings.php:1223
+#: views/layout-settings.php:1236
 msgctxt "Settings page"
 msgid "Enable users suggestions on new conversations screen for the fast selection of users"
 msgstr ""
 
-#: views/layout-settings.php:1224
+#: views/layout-settings.php:1237
 msgctxt "Settings page"
 msgid "Friends are listed first, after that listed lastly active users"
 msgstr ""
 
-#: views/layout-settings.php:1234
+#: views/layout-settings.php:1247
 msgctxt "Settings page"
 msgid "Search all users"
 msgstr ""
 
-#: views/layout-settings.php:1235
+#: views/layout-settings.php:1248
 msgctxt "Settings page"
 msgid "Enable search among all users when starting new conversation"
 msgstr ""
 
-#: views/layout-settings.php:1236
+#: views/layout-settings.php:1249
 msgctxt "Settings page"
 msgid "Otherwise search works only within friends. (Admins can search all users even if this option is disabled)."
 msgstr ""
 
-#: views/layout-settings.php:1248
+#: views/layout-settings.php:1261
 msgctxt "Settings page"
 msgid "Suggested conversations"
 msgstr ""
 
-#: views/layout-settings.php:1256
+#: views/layout-settings.php:1269
 msgctxt "Settings page"
 msgid "If a user or guest has no conversations yet, display a list of specified users instead of an empty conversation list."
 msgstr ""
 
-#: views/layout-settings.php:1287
+#: views/layout-settings.php:1300
 msgctxt "Settings page"
 msgid "Conversations functions"
 msgstr ""
 
-#: views/layout-settings.php:1299
+#: views/layout-settings.php:1312
 msgctxt "Settings page"
 msgid "Enable Pinned Conversations"
 msgstr ""
 
-#: views/layout-settings.php:1300
+#: views/layout-settings.php:1313
 msgctxt "Settings page"
 msgid "Users will be able to pin specific conversations to the top of conversations list"
 msgstr ""
 
-#: views/layout-settings.php:1309
+#: views/layout-settings.php:1322
 msgctxt "Settings page"
 msgid "Messages functions"
 msgstr ""
 
-#: views/layout-settings.php:1321
+#: views/layout-settings.php:1334
 msgctxt "Settings page"
 msgid "Enable Replies"
 msgstr ""
 
-#: views/layout-settings.php:1322
+#: views/layout-settings.php:1335
 msgctxt "Settings page"
 msgid "Users will be able to select messages to reply"
 msgstr ""
 
-#: views/layout-settings.php:1333
+#: views/layout-settings.php:1346
 msgctxt "Settings page"
 msgid "Allow replies to own messages"
 msgstr ""
 
-#: views/layout-settings.php:1346
+#: views/layout-settings.php:1359
 msgctxt "Settings page"
 msgid "Allow users to edit messages"
 msgstr ""
 
-#: views/layout-settings.php:1347
+#: views/layout-settings.php:1360
 msgctxt "Settings page"
 msgid "Allow users to edit their messages only"
 msgstr ""
 
-#: views/layout-settings.php:1356
+#: views/layout-settings.php:1369
 msgctxt "Settings page"
 msgid "Allow users to pin messages"
 msgstr ""
 
-#: views/layout-settings.php:1357
+#: views/layout-settings.php:1370
 msgctxt "Settings page"
 msgid "Allow conversation moderators to pin messages to the top of messages list"
 msgstr ""
 
-#: views/layout-settings.php:1366
+#: views/layout-settings.php:1379
 msgctxt "Settings page"
 msgid "Add \"Private Message\" button to message context menu"
 msgstr ""
 
-#: views/layout-settings.php:1367
+#: views/layout-settings.php:1380
 msgctxt "Settings page"
 msgid "Enables easy way to send message to specific user in group conversations by opening his message context menu"
 msgstr ""
 
-#: views/layout-settings.php:1376
+#: views/layout-settings.php:1389
 msgctxt "Settings page"
 msgid "Allow users to delete messages"
 msgstr ""
 
-#: views/layout-settings.php:1377
+#: views/layout-settings.php:1390
 msgctxt "Settings page"
 msgid "Allow users to delete their messages only"
 msgstr ""
 
-#: views/layout-settings.php:1389
+#: views/layout-settings.php:1402
 msgctxt "Settings page"
 msgid "Delete message completely"
 msgstr ""
 
-#: views/layout-settings.php:1390
+#: views/layout-settings.php:1403
 msgctxt "Settings page"
 msgid "Delete message completely so it will dissapear from messages list"
 msgstr ""
 
-#: views/layout-settings.php:1398
+#: views/layout-settings.php:1411
 msgctxt "Settings page"
 msgid "Replace message content"
 msgstr ""
 
-#: views/layout-settings.php:1399
+#: views/layout-settings.php:1412
 msgctxt "Settings page"
 msgid "Replace message content with \"This message was deleted\" label"
 msgstr ""
 
-#: views/layout-settings.php:1412
+#: views/layout-settings.php:1425
 msgctxt "Settings page"
 msgid "Enable oEmbed for popular services"
 msgstr ""
 
-#: views/layout-settings.php:1413
+#: views/layout-settings.php:1426
 msgctxt "Settings page"
 msgid "oEmbed YouTube, Vimeo, VideoPress, Flickr, DailyMotion, Kickstarter, Meetup.com, Mixcloud, SoundCloud and more"
 msgstr ""
 
-#: views/layout-settings.php:1421
+#: views/layout-settings.php:1434
 msgctxt "Settings page"
 msgid "Enable link previews"
 msgstr ""
 
-#: views/layout-settings.php:1422
+#: views/layout-settings.php:1435
 msgctxt "Settings page"
 msgid "Nice links finds link in user messages, fetching title and description if available and shows it at the bottom of message"
 msgstr ""
 
-#: views/layout-settings.php:1433
+#: views/layout-settings.php:1446
 msgctxt "Settings page"
 msgid "Messages reactions"
 msgstr ""
 
-#: views/layout-settings.php:1446
+#: views/layout-settings.php:1459
 msgctxt "Settings page"
 msgid "Enable Reactions"
 msgstr ""
 
-#: views/layout-settings.php:1447
+#: views/layout-settings.php:1460
 msgctxt "Settings page"
 msgid "Users will be able to react messages with emojis"
 msgstr ""
 
-#: views/layout-settings.php:1448
+#: views/layout-settings.php:1461
 msgctxt "Settings page"
 msgid "You can select reactions in Integrations -> Emojis Tab"
 msgstr ""
 
-#: views/layout-settings.php:1456
+#: views/layout-settings.php:1469
 msgctxt "Settings page"
 msgid "Detailed Reactions"
 msgstr ""
 
-#: views/layout-settings.php:1457
+#: views/layout-settings.php:1470
 msgctxt "Settings page"
 msgid "Users will be able to see who reacted to the message"
 msgstr ""
 
-#: views/layout-settings.php:1467
+#: views/layout-settings.php:1480
 msgctxt "Settings page"
 msgid "Messages status"
 msgstr ""
 
-#: views/layout-settings.php:1479
+#: views/layout-settings.php:1492
 msgctxt "Settings page"
 msgid "Messages Status"
 msgstr ""
 
-#: views/layout-settings.php:1480
+#: views/layout-settings.php:1493
 msgctxt "Settings page"
 msgid "Enable messages status functionality, which show if your message was sent, delivered or seen"
 msgstr ""
 
-#: views/layout-settings.php:1489
+#: views/layout-settings.php:1502
 msgctxt "Settings page"
 msgid "Messages Status in Conversation list"
 msgstr ""
 
-#: views/layout-settings.php:1490
+#: views/layout-settings.php:1503
 msgctxt "Settings page"
 msgid "Show messages statuses in conversation list"
 msgstr ""
 
-#: views/layout-settings.php:1499
+#: views/layout-settings.php:1512
 msgctxt "Settings page"
 msgid "Detailed Messages Status"
 msgstr ""
 
-#: views/layout-settings.php:1500
+#: views/layout-settings.php:1513
 msgctxt "Settings page"
 msgid "Allow to see who seen the message in group conversations"
 msgstr ""
 
-#: views/layout-settings.php:1512
+#: views/layout-settings.php:1525
 msgctxt "Settings page"
 msgid "Multiple participants functions"
 msgstr ""
 
-#: views/layout-settings.php:1524
+#: views/layout-settings.php:1537
 msgctxt "Settings page"
 msgid "Allow invite more participants to private conversations"
 msgstr ""
 
-#: views/layout-settings.php:1525
+#: views/layout-settings.php:1538
 msgctxt "Settings page"
 msgid "Allow users to invite more participants to private conversations converting them to group conversation"
 msgstr ""
 
-#: views/layout-settings.php:1526
+#: views/layout-settings.php:1539
 msgctxt "Settings page"
 msgid "(admins can add more participants even if this option is disabled)"
 msgstr ""
 
-#: views/layout-settings.php:1534
+#: views/layout-settings.php:1547
 msgctxt "Settings page"
 msgid "Allow users to leave conversations with multiple participants"
 msgstr ""
 
-#: views/layout-settings.php:1535
+#: views/layout-settings.php:1548
 msgctxt "Settings page"
 msgid "Allow users to leave conversations with multiple participants (creator can`t leave conversation he started)"
 msgstr ""
 
-#: views/layout-settings.php:1546
+#: views/layout-settings.php:1559
 msgctxt "Settings page"
 msgid "Unread counter"
 msgstr ""
 
-#: views/layout-settings.php:1558
+#: views/layout-settings.php:1571
 msgctxt "Settings page"
 msgid "Show number of unread messages"
 msgstr ""
 
-#: views/layout-settings.php:1567
+#: views/layout-settings.php:1580
 msgctxt "Settings page"
 msgid "Show number of unread conversations"
 msgstr ""
 
-#: views/layout-settings.php:1578
+#: views/layout-settings.php:1591
 msgctxt "Settings page"
 msgid "Deleted conversations"
 msgstr ""
 
-#: views/layout-settings.php:1590
+#: views/layout-settings.php:1603
 msgctxt "Settings page"
 msgid "Ignore when starting new conversation"
 msgstr ""
 
-#: views/layout-settings.php:1591
+#: views/layout-settings.php:1604
 msgctxt "Settings page"
 msgid "The user will not be proposed to continue deleted conversation"
 msgstr ""
 
-#: views/layout-settings.php:1600
+#: views/layout-settings.php:1613
 msgctxt "Settings page"
 msgid "Include when starting new conversation"
 msgstr ""
 
-#: views/layout-settings.php:1601
+#: views/layout-settings.php:1614
 msgctxt "Settings page"
 msgid "If the user already has conversation with the selected recipient, but its deleted, it will be proposed to continue conversation by restoring it"
 msgstr ""
 
-#: views/layout-settings.php:1612
+#: views/layout-settings.php:1625
 msgctxt "Settings page"
 msgid "Miscellaneous"
 msgstr ""
 
-#: views/layout-settings.php:1624
+#: views/layout-settings.php:1637
 msgctxt "Settings page"
 msgid "Disable Send on Enter for Desktop devices"
 msgstr ""
 
-#: views/layout-settings.php:1632
+#: views/layout-settings.php:1645
 msgctxt "Settings page"
 msgid "Delete user messages when his account is deleted from website"
 msgstr ""
 
-#: views/layout-settings.php:1643
-msgctxt "Settings page"
-msgid "Deleting of old messages"
-msgstr ""
-
-#: views/layout-settings.php:1644
-msgctxt "Settings page"
-msgid "Enables automatic deleting of old messages"
-msgstr ""
-
-#: views/layout-settings.php:1653
-msgctxt "Settings page"
-msgid "Sets the days amount after which message will be automatically completely removed from your website and database."
-msgstr ""
-
-#: views/layout-settings.php:1655
-msgctxt "Settings page"
-msgid "Set to 0 to not delete any messages automatically."
-msgstr ""
-
-#: views/layout-settings.php:1661
-msgctxt "Settings page"
-msgid "Days"
-msgstr ""
-
-#: views/layout-settings.php:1666
-msgctxt "Settings page"
-msgid "Please be careful with this setting"
-msgstr ""
-
-#: views/layout-settings.php:1684
-msgctxt "Settings page"
-msgid "Widgets"
-msgstr ""
-
-#: views/layout-settings.php:1704
-#: views/layout-settings.php:2871
-msgctxt "Settings page"
-msgid "Mini Conversations"
-msgstr ""
-
-#: views/layout-settings.php:1705
-msgctxt "Settings page"
-msgid "Enables mini conversation list widget fixed to the bottom of browser window"
-msgstr ""
-
-#: views/layout-settings.php:1714
-#: views/layout-settings.php:1748
-msgctxt "Settings page"
-msgid "Mini Chats"
-msgstr ""
-
-#: views/layout-settings.php:1715
-msgctxt "Settings page"
-msgid "Enables mini chats fixed to the bottom of browser window"
-msgstr ""
-
-#: views/layout-settings.php:1724
-msgctxt "Settings page"
-msgid "Combined Mini Conversations & Mini Chats"
-msgstr ""
-
-#: views/layout-settings.php:1725
-msgctxt "Settings page"
-msgid "Mini chats will replace the Mini Conversations widget when conversation is opened instead of showing as separated widget at the bottom of the screen."
-msgstr ""
-
-#: views/layout-settings.php:1726
-msgctxt "Settings page"
-msgid "Mini Chats and Mini Conversations options must be enabled."
-msgstr ""
-
-#: views/layout-settings.php:1735
-msgctxt "Settings page"
-msgid "Add close button"
-msgstr ""
-
-#: views/layout-settings.php:1736
-msgctxt "Settings page"
-msgid "Adds additional close button when widgets are opened"
-msgstr ""
-
-#: views/layout-settings.php:1760
-#: views/layout-settings.php:5517
-msgctxt "Settings page"
-msgid "Audio Call Button"
-msgstr ""
-
-#: views/layout-settings.php:1761
-msgctxt "Settings page"
-msgid "Add audio call button to the mini chats"
-msgstr ""
-
-#: views/layout-settings.php:1770
-#: views/layout-settings.php:5496
-msgctxt "Settings page"
-msgid "Video Call Button"
-msgstr ""
-
-#: views/layout-settings.php:1771
-msgctxt "Settings page"
-msgid "Add video call button to the mini chats"
-msgstr ""
-
-#: views/layout-settings.php:1780
-msgctxt "Settings page"
-msgid "Disable Sync Between Tabs"
-msgstr ""
-
-#: views/layout-settings.php:1781
-msgctxt "Settings page"
-msgid "Disable synchronization of mini chats between browser tabs."
-msgstr ""
-
-#: views/layout-settings.php:1782
-msgctxt "Settings page"
-msgid "If enabled the open mini chats will not be saved and will not be synced between browser tabs"
-msgstr ""
-
-#: views/layout-settings.php:1802
-msgctxt "Settings page"
-msgid "Mobile Mode"
-msgstr ""
-
-#: views/layout-settings.php:1831
-msgctxt "Settings page"
-msgid "Enable Full Screen Mode"
-msgstr ""
-
-#: views/layout-settings.php:1832
-msgctxt "Settings page"
-msgid "Enable full screen mode for Mobile Devices"
-msgstr ""
-
-#: views/layout-settings.php:1833
-#: views/layout-settings.php:1843
-msgctxt "Settings page"
-msgid "Recommended"
-msgstr ""
-
-#: views/layout-settings.php:1841
-msgctxt "Settings page"
-msgid "Auto open Full Screen Mode"
-msgstr ""
-
-#: views/layout-settings.php:1842
-msgctxt "Settings page"
-msgid "Auto open full screen mode when opening messages page"
-msgstr ""
-
-#: views/layout-settings.php:1851
-msgctxt "Settings page"
-msgid "Tap To Open Message"
-msgstr ""
-
-#: views/layout-settings.php:1852
-msgctxt "Settings page"
-msgid "Add \"Tap to open\" message to message container"
-msgstr ""
-
-#: views/layout-settings.php:1860
-msgctxt "Settings page"
-msgid "Swipe to go back"
-msgstr ""
-
-#: views/layout-settings.php:1861
-msgctxt "Settings page"
-msgid "Enable swipe to left for mobile devices, which allow go back to main screen"
-msgstr ""
-
-#: views/layout-settings.php:1873
-msgctxt "Settings page"
-msgid "Mobile Chat at Any Page"
-msgstr ""
-
-#: views/layout-settings.php:1885
-msgctxt "Settings page"
-msgid "Enable"
-msgstr ""
-
-#: views/layout-settings.php:1886
-msgctxt "Settings page"
-msgid "Enable Mobile Chat at Any Page"
-msgstr ""
-
-#: views/layout-settings.php:1887
-msgctxt "Settings page"
-msgid "Adds button fixed to the right corner on mobile devices, on click fully featured messaging will appear in full screen mode"
-msgstr ""
-
-#: views/layout-settings.php:1892
-#: views/layout-settings.php:1928
-msgctxt "Settings page"
-msgid "Position"
-msgstr ""
-
-#: views/layout-settings.php:1900
-#: views/layout-settings.php:2197
-msgctxt "Settings page"
-msgid "Left"
-msgstr ""
-
-#: views/layout-settings.php:1904
-#: views/layout-settings.php:2193
-msgctxt "Settings page"
-msgid "Right"
-msgstr ""
-
-#: views/layout-settings.php:1919
-msgctxt "Settings page"
-msgid "Mobile Onsite Notifications"
-msgstr ""
-
-#: views/layout-settings.php:1932
-msgctxt "Settings page"
-msgid "Automatic position"
-msgstr ""
-
-#: views/layout-settings.php:1933
-msgctxt "Settings page"
-msgid "Show popup notifications on bottom, but in conversation screen shows it on top to not overlay over the reply area."
-msgstr ""
-
-#: views/layout-settings.php:1937
-msgctxt "Settings page"
-msgid "Always on Top"
-msgstr ""
-
-#: views/layout-settings.php:1938
-msgctxt "Settings page"
-msgid "Always show popup notifications on top"
-msgstr ""
-
-#: views/layout-settings.php:1942
-msgctxt "Settings page"
-msgid "Always on Bottom"
-msgstr ""
-
-#: views/layout-settings.php:1943
-msgctxt "Settings page"
-msgid "Always show popup notifications on bottom"
-msgstr ""
-
-#: views/layout-settings.php:1957
-msgctxt "Settings page"
-msgid "Margin from bottom for Mobile Chat button (px)"
-msgstr ""
-
-#: views/layout-settings.php:1966
-msgctxt "Settings page"
-msgid "Dont show Mobile Chat button"
-msgstr ""
-
-#: views/layout-settings.php:1967
-msgctxt "Settings page"
-msgid "Dont show mobile chat button to following roles"
-msgstr ""
-
-#: views/layout-settings.php:1980
-msgctxt "Settings page"
-msgid "Disable Send on Enter for Mobile Devices"
-msgstr ""
-
-#: views/layout-settings.php:1989
-msgctxt "Settings page"
-msgid "Hide Possible Overlaying Elements"
-msgstr ""
-
-#: views/layout-settings.php:1990
-msgctxt "Settings page"
-msgid "If in mobile view something overlaying the messages enable this option"
-msgstr ""
-
-#: views/layout-settings.php:2010
-msgctxt "Settings page"
-msgid "Enable files"
-msgstr ""
-
-#: views/layout-settings.php:2011
-msgctxt "Settings page"
-msgid "Enable file sharing between users"
-msgstr ""
-
-#: views/layout-settings.php:2019
-msgctxt "Settings page"
-msgid "Hide Attachments"
-msgstr ""
-
-#: views/layout-settings.php:2020
-msgctxt "Settings page"
-msgid "Hides attachments from media gallery"
-msgstr ""
-
-#: views/layout-settings.php:2028
-msgctxt "Settings page"
-msgid "Allow to capture photos"
-msgstr ""
-
-#: views/layout-settings.php:2029
-msgctxt "Settings page"
-msgid "Allow to capture photos from user webcam"
-msgstr ""
-
-#: views/layout-settings.php:2030
-msgctxt "Settings page"
-msgid ".jpg or .png format must be enabled"
-msgstr ""
-
-#: views/layout-settings.php:2038
-msgctxt "Settings page"
-msgid "Delete attachment after"
-msgstr ""
-
-#: views/layout-settings.php:2039
-msgctxt "Settings page"
-msgid "Set 0 to not delete attachments"
-msgstr ""
-
-#: views/layout-settings.php:2047
-msgctxt "Settings page"
-msgid "Max attachment size"
-msgstr ""
-
-#: views/layout-settings.php:2055
-msgctxt "Settings page"
-msgid "Max number of attachments per message"
-msgstr ""
-
-#: views/layout-settings.php:2056
-msgctxt "Settings page"
-msgid "Set 0 to not limit"
-msgstr ""
-
-#: views/layout-settings.php:2064
-#: views/layout-settings.php:2069
-msgctxt "Settings page"
-msgid "Allowed formats"
-msgstr ""
-
-#: views/layout-settings.php:2097
-msgctxt "Settings page"
-msgid "Browser Tab Notifications"
-msgstr ""
-
-#: views/layout-settings.php:2098
-msgctxt "Settings page"
-msgid "Show unread conversations number in website title (browser tab)"
-msgstr ""
-
-#: views/layout-settings.php:2106
-msgctxt "Settings page"
-msgid "Mute Conversations"
-msgstr ""
-
-#: views/layout-settings.php:2107
-msgctxt "Settings page"
-msgid "When enabled users will be able to mute conversations"
-msgstr ""
-
-#: views/layout-settings.php:2116
-msgctxt "Settings page"
-msgid "Send email notifications every (minutes)"
-msgstr ""
-
-#: views/layout-settings.php:2117
-#: views/layout-settings.php:2559
-msgctxt "Settings page"
-msgid "Set to 0 to disable"
-msgstr ""
-
-#: views/layout-settings.php:2126
-msgctxt "Settings page"
-msgid "Send email after user is not online for (minutes)"
-msgstr ""
-
-#: views/layout-settings.php:2127
-msgctxt "Settings page"
-msgid "Set to 0 to always send email notifications to user"
-msgstr ""
-
-#: views/layout-settings.php:2136
-msgctxt "Settings page"
-msgid "Stop messages notifications to be added to BuddyPress Notifications Bell"
-msgstr ""
-
-#: views/layout-settings.php:2137
-msgctxt "Settings page"
-msgid "This will work only with setting above"
-msgstr ""
-
-#: views/layout-settings.php:2145
-msgctxt "Settings page"
-msgid "Enable Browser Push Notifications"
-msgstr ""
-
-#: views/layout-settings.php:2146
-msgctxt "Settings page"
-msgid "Allow users to enable web push notifications, so they can receive messages even with closed website"
-msgstr ""
-
-#: views/layout-settings.php:2147
-msgctxt "Settings page"
-msgid "Also adds notifications, when user has website opened in other tab"
-msgstr ""
-
-#: views/layout-settings.php:2148
-msgctxt "Settings page"
-msgid "Supported in all major browsers like: Chrome, Opera, Firefox, IE, Edge and others"
-msgstr ""
-
-#: views/layout-settings.php:2164
-msgctxt "Settings page"
-msgid "Send Push Notifications"
-msgstr ""
-
-#: views/layout-settings.php:2172
-msgctxt "Settings page"
-msgid "When user is offline"
-msgstr ""
-
-#: views/layout-settings.php:2176
-msgctxt "Settings page"
-msgid "If user is offline or did not read the message during 5 seconds"
-msgstr ""
-
-#: views/layout-settings.php:2187
-msgctxt "Settings page"
-msgid "Onsite notifications position"
-msgstr ""
-
-#: views/layout-settings.php:2206
-msgctxt "Settings page"
-msgid "Disable onsite notifications about new messages"
-msgstr ""
-
-#: views/layout-settings.php:2216
-msgctxt "Settings page"
-msgid "Additional realtime onsite notifications"
-msgstr ""
-
-#: views/layout-settings.php:2217
-msgctxt "Settings page"
-msgid "How it works?"
-msgstr ""
-
-#: views/layout-settings.php:2230
-#: views/layout-settings.php:4515
-msgctxt "Settings page"
-msgid "BuddyPress Friends"
-msgstr ""
-
-#: views/layout-settings.php:2234
-#: views/layout-settings.php:4567
-msgctxt "Settings page"
-msgid "BuddyPress Groups"
-msgstr ""
-
-#: views/layout-settings.php:2243
-msgctxt "Settings page"
-msgid "Auto create BuddyPress Email template if its missing"
-msgstr ""
-
-#: views/layout-settings.php:2245
-msgctxt "Settings page"
-msgid "You need to disable it only if you modified email template and plugin try to replace it"
-msgstr ""
-
-#: views/layout-settings.php:2255
-msgctxt "Settings page"
-msgid "Message notification sound volume"
-msgstr ""
-
-#: views/layout-settings.php:2256
-#: views/layout-settings.php:2359
-#: views/layout-settings.php:2400
-#: views/layout-settings.php:2447
-msgctxt "Settings page"
-msgid "From 0 to 100 (0 to disable)"
-msgstr ""
-
-#: views/layout-settings.php:2343
-msgctxt "Settings page"
-msgid "Message notification sound"
-msgstr ""
-
-#: views/layout-settings.php:2347
-#: views/layout-settings.php:2388
-#: views/layout-settings.php:2431
-#: views/layout-settings.php:2480
-msgctxt "Settings page"
-msgid "Play"
-msgstr ""
-
-#: views/layout-settings.php:2348
-#: views/layout-settings.php:2389
-#: views/layout-settings.php:2432
-#: views/layout-settings.php:2481
-msgctxt "Settings page"
-msgid "Select custom sound"
-msgstr ""
-
-#: views/layout-settings.php:2349
-#: views/layout-settings.php:2390
-#: views/layout-settings.php:2433
-#: views/layout-settings.php:2482
-msgctxt "Settings page"
-msgid "Reset default sound"
-msgstr ""
-
-#: views/layout-settings.php:2358
-msgctxt "Settings page"
-msgid "Message sent sound volume"
-msgstr ""
-
-#: views/layout-settings.php:2384
-msgctxt "Settings page"
-msgid "Message sent sound"
-msgstr ""
-
-#: views/layout-settings.php:2399
-msgctxt "Settings page"
-msgid "Incoming call sound volume"
-msgstr ""
-
-#: views/layout-settings.php:2426
-msgctxt "Settings page"
-msgid "Incoming call sound"
-msgstr ""
-
-#: views/layout-settings.php:2446
-msgctxt "Settings page"
-msgid "Outgoing call sound volume"
-msgstr ""
-
-#: views/layout-settings.php:2475
-msgctxt "Settings page"
-msgid "Outgoing call sound"
-msgstr ""
-
-#: views/layout-settings.php:2502
-msgctxt "Settings page"
-msgid "Allow users to restrict who can start conversations with them"
-msgstr ""
-
-#: views/layout-settings.php:2503
-msgctxt "Settings page"
-msgid "Allow users to select who start conversations with them in plugin user settings"
-msgstr ""
-
-#: views/layout-settings.php:2512
-msgctxt "Settings page"
-msgid "Allow users to block other users"
-msgstr ""
-
-#: views/layout-settings.php:2513
-msgctxt "Settings page"
-msgid "Allow users to block other users from sending them messages (admins cant be blocked)"
-msgstr ""
-
-#: views/layout-settings.php:2522
-msgctxt "Settings page"
-msgid "Restrict user role from blocking other users"
-msgstr ""
-
-#: views/layout-settings.php:2523
-msgctxt "Settings page"
-msgid "Selected roles will not be able to block other users if previous option is enabled"
-msgstr ""
-
-#: views/layout-settings.php:2535
-msgctxt "Settings page"
-msgid "Roles which can't block other users"
-msgstr ""
-
-#: views/layout-settings.php:2543
-msgctxt "Settings page"
-msgid "Roles which can't be blocked by other users"
-msgstr ""
-
-#: views/layout-settings.php:2557
-msgctxt "Settings page"
-msgid "Rate limiting new conversations (seconds)"
-msgstr ""
-
-#: views/layout-settings.php:2558
-msgctxt "Settings page"
-msgid "Limit new conversations creation to prevent users spam"
-msgstr ""
-
-#: views/layout-settings.php:2568
-msgctxt "Settings page"
-msgid "Restrict users from deleting conversations"
-msgstr ""
-
-#: views/layout-settings.php:2569
-msgctxt "Settings page"
-msgid "Disable users from being able to delete conversation (admin always can delete)"
-msgstr ""
-
-#: views/layout-settings.php:2578
-msgctxt "Settings page"
-msgid "Role to Role restrictions"
-msgstr ""
-
-#: views/layout-settings.php:2579
-msgctxt "Settings page"
-msgid "Disable users from being able to write each other based on user role"
-msgstr ""
-
-#: views/layout-settings.php:2580
-msgctxt "Settings page"
-msgid "Resrticted users will not also appear in search results"
-msgstr ""
-
-#: views/layout-settings.php:2584
-msgctxt "Settings page"
-msgid "By default all users"
-msgstr ""
-
-#: views/layout-settings.php:2589
-msgctxt "Settings page"
-msgid "Allowed to message everyone"
-msgstr ""
-
-#: views/layout-settings.php:2593
-msgctxt "Settings page"
-msgid "Not allowed to message everyone"
-msgstr ""
-
-#: views/layout-settings.php:2598
-msgctxt "Settings page"
-msgid "Users are able to message each other by default, to restrict some roles add the rules below"
-msgstr ""
-
-#: views/layout-settings.php:2602
-msgctxt "Settings page"
-msgid "Users are not able to message each other by default, add rules below to define roles which will be able to message other users"
-msgstr ""
-
-#: views/layout-settings.php:2605
-#: views/layout-settings.php:2625
-msgctxt "Settings page"
-msgid "Message"
-msgstr ""
-
-#: views/layout-settings.php:2615
-msgctxt "Settings page"
-msgid "No rules added"
-msgstr ""
-
-#: views/layout-settings.php:2623
-msgctxt "Settings page"
-msgid "From"
-msgstr ""
-
-#: views/layout-settings.php:2624
-msgctxt "Settings page"
-msgid "To"
-msgstr ""
-
-#: views/layout-settings.php:2656
-msgctxt "Settings page"
-msgid "Add new rule"
-msgstr ""
-
-#: views/layout-settings.php:2676
-msgctxt "Settings page"
-msgid "You cannot send messages to this user"
-msgstr ""
-
-#: views/layout-settings.php:2731
-msgctxt "Settings page"
-msgid "Rate limiting for new replies"
-msgstr ""
-
-#: views/layout-settings.php:2732
-msgctxt "Settings page"
-msgid "Limit max amount of replies within timeframe"
-msgstr ""
-
-#: views/layout-settings.php:2739
-#: views/layout-settings.php:4739
-#: views/layout-settings.php:4785
-#: views/layout-settings.php:4838
-#: views/layout-settings.php:4949
-#: views/layout-settings.php:4995
-#: views/layout-settings.php:5048
-msgctxt "Settings page"
-msgid "Role"
-msgstr ""
-
-#: views/layout-settings.php:2740
-msgctxt "Settings page"
-msgid "Limitation (0 to disable)"
-msgstr ""
-
-#: views/layout-settings.php:2757
-msgctxt "Settings page"
-msgid "messages per"
-msgstr ""
-
-#: views/layout-settings.php:2759
-msgctxt "Settings page"
-msgid "Hour"
-msgstr ""
-
-#: views/layout-settings.php:2760
-msgctxt "Settings page"
-msgid "Day"
-msgstr ""
-
-#: views/layout-settings.php:2773
-msgctxt "Settings page"
-msgid "Message when rate limit for new replies reached"
-msgstr ""
-
-#: views/layout-settings.php:2782
-msgctxt "Settings page"
-msgid "Restrict the creation of a new conversation"
-msgstr ""
-
-#: views/layout-settings.php:2783
-msgctxt "Settings page"
-msgid "Selected roles will not be allowed to start new conversations"
-msgstr ""
-
-#: views/layout-settings.php:2796
-msgctxt "Settings page"
-msgid "Message when the creation of a new conversation restricted"
-msgstr ""
-
-#: views/layout-settings.php:2805
-msgctxt "Settings page"
-msgid "Remove new conversation button for restricted users"
-msgstr ""
-
-#: views/layout-settings.php:2814
-msgctxt "Settings page"
-msgid "Restrict new replies"
-msgstr ""
-
-#: views/layout-settings.php:2815
-msgctxt "Settings page"
-msgid "Selected roles will not be allowed to reply"
-msgstr ""
-
-#: views/layout-settings.php:2827
-msgctxt "Settings page"
-msgid "Message when new replies are restricted"
-msgstr ""
-
-#: views/layout-settings.php:2836
-msgctxt "Settings page"
-msgid "Restrict from viewing message"
-msgstr ""
-
-#: views/layout-settings.php:2837
-msgctxt "Settings page"
-msgid "Selected roles will see message configured below instead of real message"
-msgstr ""
-
-#: views/layout-settings.php:2849
-msgctxt "Settings page"
-msgid "Content of messages when user is restricted from viewing message"
-msgstr ""
-
-#: views/layout-settings.php:2858
-msgctxt "Settings page"
-msgid "Restrict access to mini widgets"
-msgstr ""
-
-#: views/layout-settings.php:2859
-msgctxt "Settings page"
-msgid "Selected roles will not see selected widgets"
-msgstr ""
-
-#: views/layout-settings.php:2888
-msgctxt "Settings page"
-msgid "Mini Friends"
-msgstr ""
-
-#: views/layout-settings.php:2897
-msgctxt "Settings page"
-msgid "Mini Groups"
-msgstr ""
-
-#: views/layout-settings.php:2911
-msgctxt "Settings page"
-msgid "Bad Words List"
-msgstr ""
-
-#: views/layout-settings.php:2912
-msgctxt "Settings page"
-msgid "One word per line"
-msgstr ""
-
-#: views/layout-settings.php:2921
-msgctxt "Settings page"
-msgid "Message when word from Bad Words List is found in message"
-msgstr ""
-
-#: views/layout-settings.php:2935
-msgctxt "Settings page"
-msgid "Website must to have SSL certificate in order to audio and video calls work."
-msgstr ""
-
-#: views/layout-settings.php:2936
-msgctxt "Settings page"
-msgid "This is security requirements by browsers. Contact your hosting company to enable SSL certificate at your website."
-msgstr ""
-
-#: views/layout-settings.php:2937
-msgctxt "Settings page"
-msgid "This notice will be hidden when website will work via HTTPS"
-msgstr ""
-
-#: views/layout-settings.php:2945
-msgctxt "Settings page"
-msgid "Enable Video Calls"
-msgstr ""
-
-#: views/layout-settings.php:2946
-msgctxt "Settings page"
-msgid "Allow users to make video calls between each other"
-msgstr ""
-
-#: views/layout-settings.php:2947
-msgctxt "Settings page"
-msgid "Video calls are possible only with websocket version, its using most secure and modern WebRTC technology to empower video chats."
-msgstr ""
-
-#: views/layout-settings.php:2956
-msgctxt "Settings page"
-msgid "Enable Audio Calls"
-msgstr ""
-
-#: views/layout-settings.php:2957
-msgctxt "Settings page"
-msgid "Allow users to make audio calls between each other"
-msgstr ""
-
-#: views/layout-settings.php:2958
-msgctxt "Settings page"
-msgid "Audio calls are possible only with websocket version, its using most secure and modern WebRTC technology to empower audio calls."
-msgstr ""
-
-#: views/layout-settings.php:2968
-msgctxt "Settings page"
-msgid "Limit calls only to the friends"
-msgstr ""
-
-#: views/layout-settings.php:2969
-msgctxt "Settings page"
-msgid "Allow only friends to make calls between each other (admins always can call)"
-msgstr ""
-
-#: views/layout-settings.php:2979
-msgctxt "Settings page"
-msgid "Revert Mute Voice & Hide Video icons"
-msgstr ""
-
-#: views/layout-settings.php:2980
-msgctxt "Settings page"
-msgid "Makes mute and hide video icons to appear in reverse way"
-msgstr ""
-
-#: views/layout-settings.php:2989
-msgctxt "Settings page"
-msgid "Call time limit before call marked as missed (seconds)"
-msgstr ""
-
-#: views/layout-settings.php:2994
-msgctxt "Settings page"
-msgid "Call Request Time Limit"
-msgstr ""
-
-#: views/layout-settings.php:3005
-msgctxt "Settings page"
-msgid "Restrict calls"
-msgstr ""
-
-#: views/layout-settings.php:3006
-msgctxt "Settings page"
-msgid "Selected roles will not be allowed to call, but they will be able to receive calls still"
-msgstr ""
-
-#: views/layout-settings.php:3027
-msgctxt "Settings page"
-msgid "Message when call is restricted"
-msgstr ""
-
-#: views/layout-settings.php:3052
-msgctxt "Settings page"
-msgid "Group Video Chat"
-msgstr ""
-
-#: views/layout-settings.php:3053
-msgctxt "Settings page"
-msgid "Group audio chat allows to start high definition video & voice group chat up to 50 participants per 1 conversation."
-msgstr ""
-
-#: views/layout-settings.php:3059
-msgctxt "Settings page"
-msgid "Enable Video Chat for Groups"
-msgstr ""
-
-#: views/layout-settings.php:3060
-msgctxt "Settings page"
-msgid "Allow users to start group video chats in Group Chats"
-msgstr ""
-
-#: views/layout-settings.php:3069
-msgctxt "Settings page"
-msgid "Enable Video Chat for Conversations"
-msgstr ""
-
-#: views/layout-settings.php:3070
-msgctxt "Settings page"
-msgid "Allow users to start group video chats in conversations with many participants"
-msgstr ""
-
-#: views/layout-settings.php:3080
-msgctxt "Settings page"
-msgid "Enable Video Chat for Chat Rooms"
-msgstr ""
-
-#: views/layout-settings.php:3081
-msgctxt "Settings page"
-msgid "Allow users to start group video chats in chat rooms"
-msgstr ""
-
-#: views/layout-settings.php:3091
-msgctxt "Settings page"
-msgid "Group Audio Chat"
-msgstr ""
-
-#: views/layout-settings.php:3092
-msgctxt "Settings page"
-msgid "Group audio chat allowing your user to start high definition voice only group chat up to 50 people per 1 conversation."
-msgstr ""
-
-#: views/layout-settings.php:3099
-msgctxt "Settings page"
-msgid "Enable Audio Chat for Groups"
-msgstr ""
-
-#: views/layout-settings.php:3100
-msgctxt "Settings page"
-msgid "Allow users to start group audio chats in Group Chats"
-msgstr ""
-
-#: views/layout-settings.php:3109
-msgctxt "Settings page"
-msgid "Enable Audio Chat for Conversations"
-msgstr ""
-
-#: views/layout-settings.php:3110
-msgctxt "Settings page"
-msgid "Allow users to start group audio chats in conversations with many participants"
-msgstr ""
-
-#: views/layout-settings.php:3120
-msgctxt "Settings page"
-msgid "Enable Audio Chat for Chat Rooms"
-msgstr ""
-
-#: views/layout-settings.php:3121
-msgctxt "Settings page"
-msgid "Allow users to start group audio chats in chat rooms"
-msgstr ""
-
-#: views/layout-settings.php:3137
-msgctxt "Settings page"
-msgid "Colors"
-msgstr ""
-
-#: views/layout-settings.php:3148
-msgctxt "Settings page"
-msgid "Messenger Height"
-msgstr ""
-
-#: views/layout-settings.php:3157
-msgctxt "Settings page"
-msgid "Fixed Header Height"
-msgstr ""
-
-#: views/layout-settings.php:3158
-msgctxt "Settings page"
-msgid "If your website has fixed header specify its height in pixels."
-msgstr ""
-
-#: views/layout-settings.php:3159
-msgctxt "Settings page"
-msgid "This needed for correct scrolling in some cases"
-msgstr ""
-
-#: views/layout-settings.php:3168
-msgctxt "Settings page"
-msgid "Min Height of Messages Container"
-msgstr ""
-
-#: views/layout-settings.php:3169
-msgctxt "Settings page"
-msgid "Min Height of Messages Container in pixels"
-msgstr ""
-
-#: views/layout-settings.php:3178
-msgctxt "Settings page"
-msgid "Max Height of Messages Container"
-msgstr ""
-
-#: views/layout-settings.php:3179
-msgctxt "Settings page"
-msgid "Max Height of Messages Container in pixels"
-msgstr ""
-
-#: views/layout-settings.php:3180
-msgctxt "Settings page"
-msgid "Set 9999 to use all available window height"
-msgstr ""
-
-#: views/layout-settings.php:3189
-msgctxt "Settings page"
-msgid "Side conversation list width"
-msgstr ""
-
-#: views/layout-settings.php:3190
-msgctxt "Settings page"
-msgid "Side conversation list width when Combined View is enabled in pixels"
-msgstr ""
-
-#: views/layout-settings.php:3205
+#: views/layout-settings.php:1654
 msgctxt "Settings page"
 msgid "Allow to disable sound notification"
 msgstr ""
 
-#: views/layout-settings.php:3206
+#: views/layout-settings.php:1655
 msgctxt "Settings page"
 msgid "Allow user disable sound notifications in their user settings"
 msgstr ""
 
-#: views/layout-settings.php:3215
+#: views/layout-settings.php:1664
 msgctxt "Settings page"
 msgid "Disable Search"
 msgstr ""
 
-#: views/layout-settings.php:3216
+#: views/layout-settings.php:1665
 msgctxt "Settings page"
 msgid "Disables search functionality"
 msgstr ""
 
-#: views/layout-settings.php:3225
+#: views/layout-settings.php:1674
 msgctxt "Settings page"
 msgid "Disable Favorite Messages"
 msgstr ""
 
-#: views/layout-settings.php:3226
+#: views/layout-settings.php:1675
 msgctxt "Settings page"
 msgid "Disables favorite messages functionality"
 msgstr ""
 
-#: views/layout-settings.php:3235
+#: views/layout-settings.php:1684
 msgctxt "Settings page"
 msgid "Disable User Settings"
 msgstr ""
 
-#: views/layout-settings.php:3236
+#: views/layout-settings.php:1685
 msgctxt "Settings page"
 msgid "Disables user settings button"
 msgstr ""
 
-#: views/layout-settings.php:3245
+#: views/layout-settings.php:1694
 msgctxt "Settings page"
 msgid "Disable New Conversation Screen"
 msgstr ""
 
-#: views/layout-settings.php:3246
+#: views/layout-settings.php:1695
 msgctxt "Settings page"
 msgid "Disables new conversation button and screen (admin will always see it)"
 msgstr ""
 
-#: views/layout-settings.php:3272
+#: views/layout-settings.php:1706
+msgctxt "Settings page"
+msgid "Colors"
+msgstr ""
+
+#: views/layout-settings.php:1717
+msgctxt "Settings page"
+msgid "Messenger Height"
+msgstr ""
+
+#: views/layout-settings.php:1726
+msgctxt "Settings page"
+msgid "Fixed Header Height"
+msgstr ""
+
+#: views/layout-settings.php:1727
+msgctxt "Settings page"
+msgid "If your website has fixed header specify its height in pixels."
+msgstr ""
+
+#: views/layout-settings.php:1728
+msgctxt "Settings page"
+msgid "This needed for correct scrolling in some cases"
+msgstr ""
+
+#: views/layout-settings.php:1737
+msgctxt "Settings page"
+msgid "Min Height of Messages Container"
+msgstr ""
+
+#: views/layout-settings.php:1738
+msgctxt "Settings page"
+msgid "Min Height of Messages Container in pixels"
+msgstr ""
+
+#: views/layout-settings.php:1747
+msgctxt "Settings page"
+msgid "Max Height of Messages Container"
+msgstr ""
+
+#: views/layout-settings.php:1748
+msgctxt "Settings page"
+msgid "Max Height of Messages Container in pixels"
+msgstr ""
+
+#: views/layout-settings.php:1749
+msgctxt "Settings page"
+msgid "Set 9999 to use all available window height"
+msgstr ""
+
+#: views/layout-settings.php:1758
+msgctxt "Settings page"
+msgid "Side conversation list width"
+msgstr ""
+
+#: views/layout-settings.php:1759
+msgctxt "Settings page"
+msgid "Side conversation list width when Combined View is enabled in pixels"
+msgstr ""
+
+#: views/layout-settings.php:1772
+msgctxt "Settings page"
+msgid "Deleting of old messages"
+msgstr ""
+
+#: views/layout-settings.php:1773
+msgctxt "Settings page"
+msgid "Enables automatic deleting of old messages"
+msgstr ""
+
+#: views/layout-settings.php:1782
+msgctxt "Settings page"
+msgid "Sets the days amount after which message will be automatically completely removed from your website and database."
+msgstr ""
+
+#: views/layout-settings.php:1784
+msgctxt "Settings page"
+msgid "Set to 0 to not delete any messages automatically."
+msgstr ""
+
+#: views/layout-settings.php:1790
+msgctxt "Settings page"
+msgid "Days"
+msgstr ""
+
+#: views/layout-settings.php:1795
+msgctxt "Settings page"
+msgid "Please be careful with this setting"
+msgstr ""
+
+#: views/layout-settings.php:1813
+msgctxt "Settings page"
+msgid "Widgets"
+msgstr ""
+
+#: views/layout-settings.php:1833
+#: views/layout-settings.php:3642
+msgctxt "Settings page"
+msgid "Mini Conversations"
+msgstr ""
+
+#: views/layout-settings.php:1834
+msgctxt "Settings page"
+msgid "Enables mini conversation list widget fixed to the bottom of browser window"
+msgstr ""
+
+#: views/layout-settings.php:1843
+#: views/layout-settings.php:1877
+msgctxt "Settings page"
+msgid "Mini Chats"
+msgstr ""
+
+#: views/layout-settings.php:1844
+msgctxt "Settings page"
+msgid "Enables mini chats fixed to the bottom of browser window"
+msgstr ""
+
+#: views/layout-settings.php:1853
+msgctxt "Settings page"
+msgid "Combined Mini Conversations & Mini Chats"
+msgstr ""
+
+#: views/layout-settings.php:1854
+msgctxt "Settings page"
+msgid "Mini chats will replace the Mini Conversations widget when conversation is opened instead of showing as separated widget at the bottom of the screen."
+msgstr ""
+
+#: views/layout-settings.php:1855
+msgctxt "Settings page"
+msgid "Mini Chats and Mini Conversations options must be enabled."
+msgstr ""
+
+#: views/layout-settings.php:1864
+msgctxt "Settings page"
+msgid "Add close button"
+msgstr ""
+
+#: views/layout-settings.php:1865
+msgctxt "Settings page"
+msgid "Adds additional close button when widgets are opened"
+msgstr ""
+
+#: views/layout-settings.php:1889
+#: views/layout-settings.php:6272
+msgctxt "Settings page"
+msgid "Audio Call Button"
+msgstr ""
+
+#: views/layout-settings.php:1890
+msgctxt "Settings page"
+msgid "Add audio call button to the mini chats"
+msgstr ""
+
+#: views/layout-settings.php:1899
+#: views/layout-settings.php:6251
+msgctxt "Settings page"
+msgid "Video Call Button"
+msgstr ""
+
+#: views/layout-settings.php:1900
+msgctxt "Settings page"
+msgid "Add video call button to the mini chats"
+msgstr ""
+
+#: views/layout-settings.php:1909
+msgctxt "Settings page"
+msgid "Disable Sync Between Tabs"
+msgstr ""
+
+#: views/layout-settings.php:1910
+msgctxt "Settings page"
+msgid "Disable synchronization of mini chats between browser tabs."
+msgstr ""
+
+#: views/layout-settings.php:1911
+msgctxt "Settings page"
+msgid "If enabled the open mini chats will not be saved and will not be synced between browser tabs"
+msgstr ""
+
+#: views/layout-settings.php:1931
+msgctxt "Settings page"
+msgid "Mobile Mode"
+msgstr ""
+
+#: views/layout-settings.php:1960
+msgctxt "Settings page"
+msgid "Enable Full Screen Mode"
+msgstr ""
+
+#: views/layout-settings.php:1961
+msgctxt "Settings page"
+msgid "Enable full screen mode for Mobile Devices"
+msgstr ""
+
+#: views/layout-settings.php:1962
+#: views/layout-settings.php:1972
+msgctxt "Settings page"
+msgid "Recommended"
+msgstr ""
+
+#: views/layout-settings.php:1970
+msgctxt "Settings page"
+msgid "Auto open Full Screen Mode"
+msgstr ""
+
+#: views/layout-settings.php:1971
+msgctxt "Settings page"
+msgid "Auto open full screen mode when opening messages page"
+msgstr ""
+
+#: views/layout-settings.php:1980
+msgctxt "Settings page"
+msgid "Tap To Open Message"
+msgstr ""
+
+#: views/layout-settings.php:1981
+msgctxt "Settings page"
+msgid "Add \"Tap to open\" message to message container"
+msgstr ""
+
+#: views/layout-settings.php:1989
+msgctxt "Settings page"
+msgid "Swipe to go back"
+msgstr ""
+
+#: views/layout-settings.php:1990
+msgctxt "Settings page"
+msgid "Enable swipe to left for mobile devices, which allow go back to main screen"
+msgstr ""
+
+#: views/layout-settings.php:2002
+msgctxt "Settings page"
+msgid "Mobile Chat at Any Page"
+msgstr ""
+
+#: views/layout-settings.php:2014
+msgctxt "Settings page"
+msgid "Enable"
+msgstr ""
+
+#: views/layout-settings.php:2015
+msgctxt "Settings page"
+msgid "Enable Mobile Chat at Any Page"
+msgstr ""
+
+#: views/layout-settings.php:2016
+msgctxt "Settings page"
+msgid "Adds button fixed to the right corner on mobile devices, on click fully featured messaging will appear in full screen mode"
+msgstr ""
+
+#: views/layout-settings.php:2021
+#: views/layout-settings.php:2057
+msgctxt "Settings page"
+msgid "Position"
+msgstr ""
+
+#: views/layout-settings.php:2029
+#: views/layout-settings.php:2326
+msgctxt "Settings page"
+msgid "Left"
+msgstr ""
+
+#: views/layout-settings.php:2033
+#: views/layout-settings.php:2322
+msgctxt "Settings page"
+msgid "Right"
+msgstr ""
+
+#: views/layout-settings.php:2048
+msgctxt "Settings page"
+msgid "Mobile Onsite Notifications"
+msgstr ""
+
+#: views/layout-settings.php:2061
+msgctxt "Settings page"
+msgid "Automatic position"
+msgstr ""
+
+#: views/layout-settings.php:2062
+msgctxt "Settings page"
+msgid "Show popup notifications on bottom, but in conversation screen shows it on top to not overlay over the reply area."
+msgstr ""
+
+#: views/layout-settings.php:2066
+msgctxt "Settings page"
+msgid "Always on Top"
+msgstr ""
+
+#: views/layout-settings.php:2067
+msgctxt "Settings page"
+msgid "Always show popup notifications on top"
+msgstr ""
+
+#: views/layout-settings.php:2071
+msgctxt "Settings page"
+msgid "Always on Bottom"
+msgstr ""
+
+#: views/layout-settings.php:2072
+msgctxt "Settings page"
+msgid "Always show popup notifications on bottom"
+msgstr ""
+
+#: views/layout-settings.php:2086
+msgctxt "Settings page"
+msgid "Margin from bottom for Mobile Chat button (px)"
+msgstr ""
+
+#: views/layout-settings.php:2095
+msgctxt "Settings page"
+msgid "Dont show Mobile Chat button"
+msgstr ""
+
+#: views/layout-settings.php:2096
+msgctxt "Settings page"
+msgid "Dont show mobile chat button to following roles"
+msgstr ""
+
+#: views/layout-settings.php:2109
+msgctxt "Settings page"
+msgid "Disable Send on Enter for Mobile Devices"
+msgstr ""
+
+#: views/layout-settings.php:2118
+msgctxt "Settings page"
+msgid "Hide Possible Overlaying Elements"
+msgstr ""
+
+#: views/layout-settings.php:2119
+msgctxt "Settings page"
+msgid "If in mobile view something overlaying the messages enable this option"
+msgstr ""
+
+#: views/layout-settings.php:2139
+msgctxt "Settings page"
+msgid "Enable files"
+msgstr ""
+
+#: views/layout-settings.php:2140
+msgctxt "Settings page"
+msgid "Enable file sharing between users"
+msgstr ""
+
+#: views/layout-settings.php:2148
+msgctxt "Settings page"
+msgid "Hide Attachments"
+msgstr ""
+
+#: views/layout-settings.php:2149
+msgctxt "Settings page"
+msgid "Hides attachments from media gallery"
+msgstr ""
+
+#: views/layout-settings.php:2157
+msgctxt "Settings page"
+msgid "Allow to capture photos"
+msgstr ""
+
+#: views/layout-settings.php:2158
+msgctxt "Settings page"
+msgid "Allow to capture photos from user webcam"
+msgstr ""
+
+#: views/layout-settings.php:2159
+msgctxt "Settings page"
+msgid ".jpg or .png format must be enabled"
+msgstr ""
+
+#: views/layout-settings.php:2167
+msgctxt "Settings page"
+msgid "Delete attachment after"
+msgstr ""
+
+#: views/layout-settings.php:2168
+msgctxt "Settings page"
+msgid "Set 0 to not delete attachments"
+msgstr ""
+
+#: views/layout-settings.php:2176
+msgctxt "Settings page"
+msgid "Max attachment size"
+msgstr ""
+
+#: views/layout-settings.php:2184
+msgctxt "Settings page"
+msgid "Max number of attachments per message"
+msgstr ""
+
+#: views/layout-settings.php:2185
+msgctxt "Settings page"
+msgid "Set 0 to not limit"
+msgstr ""
+
+#: views/layout-settings.php:2193
+#: views/layout-settings.php:2198
+msgctxt "Settings page"
+msgid "Allowed formats"
+msgstr ""
+
+#: views/layout-settings.php:2226
+msgctxt "Settings page"
+msgid "Browser Tab Notifications"
+msgstr ""
+
+#: views/layout-settings.php:2227
+msgctxt "Settings page"
+msgid "Show unread conversations number in website title (browser tab)"
+msgstr ""
+
+#: views/layout-settings.php:2235
+msgctxt "Settings page"
+msgid "Mute Conversations"
+msgstr ""
+
+#: views/layout-settings.php:2236
+msgctxt "Settings page"
+msgid "When enabled users will be able to mute conversations"
+msgstr ""
+
+#: views/layout-settings.php:2245
+msgctxt "Settings page"
+msgid "Send email notifications every (minutes)"
+msgstr ""
+
+#: views/layout-settings.php:2246
+#: views/layout-settings.php:3330
+msgctxt "Settings page"
+msgid "Set to 0 to disable"
+msgstr ""
+
+#: views/layout-settings.php:2255
+msgctxt "Settings page"
+msgid "Send email after user is not online for (minutes)"
+msgstr ""
+
+#: views/layout-settings.php:2256
+msgctxt "Settings page"
+msgid "Set to 0 to always send email notifications to user"
+msgstr ""
+
+#: views/layout-settings.php:2265
+msgctxt "Settings page"
+msgid "Stop messages notifications to be added to BuddyPress Notifications Bell"
+msgstr ""
+
+#: views/layout-settings.php:2266
+msgctxt "Settings page"
+msgid "This will work only with setting above"
+msgstr ""
+
+#: views/layout-settings.php:2274
+msgctxt "Settings page"
+msgid "Enable Browser Push Notifications"
+msgstr ""
+
+#: views/layout-settings.php:2275
+msgctxt "Settings page"
+msgid "Allow users to enable web push notifications, so they can receive messages even with closed website"
+msgstr ""
+
+#: views/layout-settings.php:2276
+msgctxt "Settings page"
+msgid "Also adds notifications, when user has website opened in other tab"
+msgstr ""
+
+#: views/layout-settings.php:2277
+msgctxt "Settings page"
+msgid "Supported in all major browsers like: Chrome, Opera, Firefox, IE, Edge and others"
+msgstr ""
+
+#: views/layout-settings.php:2293
+msgctxt "Settings page"
+msgid "Send Push Notifications"
+msgstr ""
+
+#: views/layout-settings.php:2301
+msgctxt "Settings page"
+msgid "When user is offline"
+msgstr ""
+
+#: views/layout-settings.php:2305
+msgctxt "Settings page"
+msgid "If user is offline or did not read the message during 5 seconds"
+msgstr ""
+
+#: views/layout-settings.php:2316
+msgctxt "Settings page"
+msgid "Onsite notifications position"
+msgstr ""
+
+#: views/layout-settings.php:2335
+msgctxt "Settings page"
+msgid "Disable onsite notifications about new messages"
+msgstr ""
+
+#: views/layout-settings.php:2345
+msgctxt "Settings page"
+msgid "Additional realtime onsite notifications"
+msgstr ""
+
+#: views/layout-settings.php:2346
+msgctxt "Settings page"
+msgid "How it works?"
+msgstr ""
+
+#: views/layout-settings.php:2359
+#: views/layout-settings.php:5270
+msgctxt "Settings page"
+msgid "BuddyPress Friends"
+msgstr ""
+
+#: views/layout-settings.php:2363
+#: views/layout-settings.php:5322
+msgctxt "Settings page"
+msgid "BuddyPress Groups"
+msgstr ""
+
+#: views/layout-settings.php:2374
+msgctxt "Settings page"
+msgid "Email Template Customization"
+msgstr ""
+
+#: views/layout-settings.php:2377
+msgctxt "Settings page"
+msgid "Customize the appearance of message email notifications sent to users."
+msgstr ""
+
+#: views/layout-settings.php:2385
+msgctxt "Settings page"
+msgid "Email Template Source"
+msgstr ""
+
+#: views/layout-settings.php:2387
+msgctxt "Settings page"
+msgid "Choose whether to use BuddyPress email templates or custom templates for message notifications."
+msgstr ""
+
+#: views/layout-settings.php:2393
+msgctxt "Settings page"
+msgid "BuddyPress Email Template"
+msgstr ""
+
+#: views/layout-settings.php:2394
+msgctxt "Settings page"
+msgid "(uses your BuddyPress email customizations)"
+msgstr ""
+
+#: views/layout-settings.php:2398
+msgctxt "Settings page"
+msgid "Custom Template"
+msgstr ""
+
+#: views/layout-settings.php:2399
+msgctxt "Settings page"
+msgid "(use the simple or custom HTML template below)"
+msgstr ""
+
+#: views/layout-settings.php:2408
+msgctxt "Settings page"
+msgid "Auto create BuddyPress Email template if its missing"
+msgstr ""
+
+#: views/layout-settings.php:2410
+msgctxt "Settings page"
+msgid "You need to disable it only if you modified email template and plugin try to replace it"
+msgstr ""
+
+#: views/layout-settings.php:2422
+msgctxt "Settings page"
+msgid "Template Mode"
+msgstr ""
+
+#: views/layout-settings.php:2427
+msgctxt "Settings page"
+msgid "Simple"
+msgstr ""
+
+#: views/layout-settings.php:2431
+msgctxt "Settings page"
+msgid "Custom HTML"
+msgstr ""
+
+#: views/layout-settings.php:2451
+msgctxt "Settings page"
+msgid "Email Logo"
+msgstr ""
+
+#: views/layout-settings.php:2453
+msgctxt "Settings page"
+msgid "Recommended size: 200x50 pixels"
+msgstr ""
+
+#: views/layout-settings.php:2458
+msgctxt "Settings page"
+msgid "Select Logo"
+msgstr ""
+
+#: views/layout-settings.php:2459
+msgctxt "Settings page"
+msgid "Remove Logo"
+msgstr ""
+
+#: views/layout-settings.php:2470
+msgctxt "Settings page"
+msgid "Primary Color"
+msgstr ""
+
+#: views/layout-settings.php:2472
+msgctxt "Settings page"
+msgid "Used for buttons and links"
+msgstr ""
+
+#: views/layout-settings.php:2482
+msgctxt "Settings page"
+msgid "Background Color"
+msgstr ""
+
+#: views/layout-settings.php:2484
+msgctxt "Settings page"
+msgid "Email outer background"
+msgstr ""
+
+#: views/layout-settings.php:2494
+msgctxt "Settings page"
+msgid "Content Background Color"
+msgstr ""
+
+#: views/layout-settings.php:2496
+msgctxt "Settings page"
+msgid "Main content area background"
+msgstr ""
+
+#: views/layout-settings.php:2506
+msgctxt "Settings page"
+msgid "Text Color"
+msgstr ""
+
+#: views/layout-settings.php:2515
+msgctxt "Settings page"
+msgid "Header Text"
+msgstr ""
+
+#: views/layout-settings.php:2517
+msgctxt "Settings page"
+msgid "Use {{user_name}} for recipient name. Leave empty for default \"Hi {{user_name}},\""
+msgstr ""
+
+#: views/layout-settings.php:2521
+msgctxt "Settings page"
+msgid "Hi {{user_name}},"
+msgstr ""
+
+#: views/layout-settings.php:2527
+msgctxt "Settings page"
+msgid "Footer Text"
+msgstr ""
+
+#: views/layout-settings.php:2529
+msgctxt "Settings page"
+msgid "Custom footer text. Use {{site_name}} and {{site_url}} placeholders."
+msgstr ""
+
+#: views/layout-settings.php:2539
+msgctxt "Settings page"
+msgid "Button Text"
+msgstr ""
+
+#: views/layout-settings.php:2541
+msgctxt "Settings page"
+msgid "Text for the \"View Conversation\" button. Leave empty for default."
+msgstr ""
+
+#: views/layout-settings.php:2545
+#: views/layout-settings.php:2792
+msgctxt "Settings page"
+msgid "View Conversation"
+msgstr ""
+
+#: views/layout-settings.php:2551
+msgctxt "Settings page"
+msgid "Preview"
+msgstr ""
+
+#: views/layout-settings.php:2554
+msgctxt "Settings page"
+msgid "Preview Email Template"
+msgstr ""
+
+#: views/layout-settings.php:2555
+msgctxt "Settings page"
+msgid "Reset Colors to Default"
+msgstr ""
+
+#: views/layout-settings.php:2564
+msgctxt "Settings page"
+msgid "Available Placeholders"
+msgstr ""
+
+#: views/layout-settings.php:2580
+msgctxt "Settings page"
+msgid "Custom HTML Template"
+msgstr ""
+
+#: views/layout-settings.php:2582
+msgctxt "Settings page"
+msgid "Enter your complete HTML email template. Make sure to include the placeholders where you want the dynamic content to appear."
+msgstr ""
+
+#: views/layout-settings.php:2588
+msgctxt "Settings page"
+msgid "Load Default Template"
+msgstr ""
+
+#: views/layout-settings.php:2589
+msgctxt "Settings page"
+msgid "Preview Custom Template"
+msgstr ""
+
+#: views/layout-settings.php:2599
+msgctxt "Settings page"
+msgid "Unsubscribe Link"
+msgstr ""
+
+#: views/layout-settings.php:2601
+msgctxt "Settings page"
+msgid "Add an unsubscribe link to message notification emails. Users can click it to stop receiving message email notifications."
+msgstr ""
+
+#: views/layout-settings.php:2613
+#: views/layout-settings.php:2621
+#: views/layout-settings.php:3037
+#: views/layout-settings.php:3055
+msgctxt "Settings page"
+msgid "Send Test Email"
+msgstr ""
+
+#: views/layout-settings.php:2615
+msgctxt "Settings page"
+msgid "Send a test email to verify your template looks correct. Save settings first to test any changes."
+msgstr ""
+
+#: views/layout-settings.php:2620
+msgctxt "Settings page"
+msgid "Enter email address"
+msgstr ""
+
+#: views/layout-settings.php:2733
+msgctxt "Settings page"
+msgid "Select Email Logo"
+msgstr ""
+
+#: views/layout-settings.php:2754
+msgctxt "Settings page"
+msgid "Are you sure you want to remove the logo?"
+msgstr ""
+
+#: views/layout-settings.php:2763
+msgctxt "Settings page"
+msgid "Are you sure you want to reset colors to default?"
+msgstr ""
+
+#: views/layout-settings.php:2879
+msgctxt "Settings page"
+msgid "This will replace your current custom template. Continue?"
+msgstr ""
+
+#: views/layout-settings.php:2977
+msgctxt "Settings page"
+msgid "Please enter a custom template first, or load the default template."
+msgstr ""
+
+#: views/layout-settings.php:3016
+msgctxt "Settings page"
+msgid "Please enter a valid email address."
+msgstr ""
+
+#: views/layout-settings.php:3022
+msgctxt "Settings page"
+msgid "Sending..."
+msgstr ""
+
+#: views/layout-settings.php:3059
+msgctxt "Settings page"
+msgid "An error occurred. Please try again."
+msgstr ""
+
+#: views/layout-settings.php:3079
+msgctxt "Settings page"
+msgid "Sounds Customization"
+msgstr ""
+
+#: views/layout-settings.php:3086
+msgctxt "Settings page"
+msgid "Message notification sound volume"
+msgstr ""
+
+#: views/layout-settings.php:3087
+#: views/layout-settings.php:3130
+#: views/layout-settings.php:3171
+#: views/layout-settings.php:3218
+msgctxt "Settings page"
+msgid "From 0 to 100 (0 to disable)"
+msgstr ""
+
+#: views/layout-settings.php:3114
+msgctxt "Settings page"
+msgid "Message notification sound"
+msgstr ""
+
+#: views/layout-settings.php:3118
+#: views/layout-settings.php:3159
+#: views/layout-settings.php:3202
+#: views/layout-settings.php:3251
+msgctxt "Settings page"
+msgid "Play"
+msgstr ""
+
+#: views/layout-settings.php:3119
+#: views/layout-settings.php:3160
+#: views/layout-settings.php:3203
+#: views/layout-settings.php:3252
+msgctxt "Settings page"
+msgid "Select custom sound"
+msgstr ""
+
+#: views/layout-settings.php:3120
+#: views/layout-settings.php:3161
+#: views/layout-settings.php:3204
+#: views/layout-settings.php:3253
+msgctxt "Settings page"
+msgid "Reset default sound"
+msgstr ""
+
+#: views/layout-settings.php:3129
+msgctxt "Settings page"
+msgid "Message sent sound volume"
+msgstr ""
+
+#: views/layout-settings.php:3155
+msgctxt "Settings page"
+msgid "Message sent sound"
+msgstr ""
+
+#: views/layout-settings.php:3170
+msgctxt "Settings page"
+msgid "Incoming call sound volume"
+msgstr ""
+
+#: views/layout-settings.php:3197
+msgctxt "Settings page"
+msgid "Incoming call sound"
+msgstr ""
+
+#: views/layout-settings.php:3217
+msgctxt "Settings page"
+msgid "Outgoing call sound volume"
+msgstr ""
+
+#: views/layout-settings.php:3246
+msgctxt "Settings page"
+msgid "Outgoing call sound"
+msgstr ""
+
+#: views/layout-settings.php:3273
+msgctxt "Settings page"
+msgid "Allow users to restrict who can start conversations with them"
+msgstr ""
+
+#: views/layout-settings.php:3274
+msgctxt "Settings page"
+msgid "Allow users to select who start conversations with them in plugin user settings"
+msgstr ""
+
+#: views/layout-settings.php:3283
+msgctxt "Settings page"
+msgid "Allow users to block other users"
+msgstr ""
+
+#: views/layout-settings.php:3284
+msgctxt "Settings page"
+msgid "Allow users to block other users from sending them messages (admins cant be blocked)"
+msgstr ""
+
+#: views/layout-settings.php:3293
+msgctxt "Settings page"
+msgid "Restrict user role from blocking other users"
+msgstr ""
+
+#: views/layout-settings.php:3294
+msgctxt "Settings page"
+msgid "Selected roles will not be able to block other users if previous option is enabled"
+msgstr ""
+
+#: views/layout-settings.php:3306
+msgctxt "Settings page"
+msgid "Roles which can't block other users"
+msgstr ""
+
+#: views/layout-settings.php:3314
+msgctxt "Settings page"
+msgid "Roles which can't be blocked by other users"
+msgstr ""
+
+#: views/layout-settings.php:3328
+msgctxt "Settings page"
+msgid "Rate limiting new conversations (seconds)"
+msgstr ""
+
+#: views/layout-settings.php:3329
+msgctxt "Settings page"
+msgid "Limit new conversations creation to prevent users spam"
+msgstr ""
+
+#: views/layout-settings.php:3339
+msgctxt "Settings page"
+msgid "Restrict users from deleting conversations"
+msgstr ""
+
+#: views/layout-settings.php:3340
+msgctxt "Settings page"
+msgid "Disable users from being able to delete conversation (admin always can delete)"
+msgstr ""
+
+#: views/layout-settings.php:3349
+msgctxt "Settings page"
+msgid "Role to Role restrictions"
+msgstr ""
+
+#: views/layout-settings.php:3350
+msgctxt "Settings page"
+msgid "Disable users from being able to write each other based on user role"
+msgstr ""
+
+#: views/layout-settings.php:3351
+msgctxt "Settings page"
+msgid "Resrticted users will not also appear in search results"
+msgstr ""
+
+#: views/layout-settings.php:3355
+msgctxt "Settings page"
+msgid "By default all users"
+msgstr ""
+
+#: views/layout-settings.php:3360
+msgctxt "Settings page"
+msgid "Allowed to message everyone"
+msgstr ""
+
+#: views/layout-settings.php:3364
+msgctxt "Settings page"
+msgid "Not allowed to message everyone"
+msgstr ""
+
+#: views/layout-settings.php:3369
+msgctxt "Settings page"
+msgid "Users are able to message each other by default, to restrict some roles add the rules below"
+msgstr ""
+
+#: views/layout-settings.php:3373
+msgctxt "Settings page"
+msgid "Users are not able to message each other by default, add rules below to define roles which will be able to message other users"
+msgstr ""
+
+#: views/layout-settings.php:3376
+#: views/layout-settings.php:3396
+msgctxt "Settings page"
+msgid "Message"
+msgstr ""
+
+#: views/layout-settings.php:3386
+msgctxt "Settings page"
+msgid "No rules added"
+msgstr ""
+
+#: views/layout-settings.php:3394
+msgctxt "Settings page"
+msgid "From"
+msgstr ""
+
+#: views/layout-settings.php:3395
+msgctxt "Settings page"
+msgid "To"
+msgstr ""
+
+#: views/layout-settings.php:3427
+msgctxt "Settings page"
+msgid "Add new rule"
+msgstr ""
+
+#: views/layout-settings.php:3447
+msgctxt "Settings page"
+msgid "You cannot send messages to this user"
+msgstr ""
+
+#: views/layout-settings.php:3502
+msgctxt "Settings page"
+msgid "Rate limiting for new replies"
+msgstr ""
+
+#: views/layout-settings.php:3503
+msgctxt "Settings page"
+msgid "Limit max amount of replies within timeframe"
+msgstr ""
+
+#: views/layout-settings.php:3510
+#: views/layout-settings.php:3767
+#: views/layout-settings.php:5494
+#: views/layout-settings.php:5540
+#: views/layout-settings.php:5593
+#: views/layout-settings.php:5704
+#: views/layout-settings.php:5750
+#: views/layout-settings.php:5803
+msgctxt "Settings page"
+msgid "Role"
+msgstr ""
+
+#: views/layout-settings.php:3511
+msgctxt "Settings page"
+msgid "Limitation (0 to disable)"
+msgstr ""
+
+#: views/layout-settings.php:3528
+msgctxt "Settings page"
+msgid "messages per"
+msgstr ""
+
+#: views/layout-settings.php:3530
+msgctxt "Settings page"
+msgid "Hour"
+msgstr ""
+
+#: views/layout-settings.php:3531
+msgctxt "Settings page"
+msgid "Day"
+msgstr ""
+
+#: views/layout-settings.php:3544
+msgctxt "Settings page"
+msgid "Message when rate limit for new replies reached"
+msgstr ""
+
+#: views/layout-settings.php:3553
+msgctxt "Settings page"
+msgid "Restrict the creation of a new conversation"
+msgstr ""
+
+#: views/layout-settings.php:3554
+msgctxt "Settings page"
+msgid "Selected roles will not be allowed to start new conversations"
+msgstr ""
+
+#: views/layout-settings.php:3567
+msgctxt "Settings page"
+msgid "Message when the creation of a new conversation restricted"
+msgstr ""
+
+#: views/layout-settings.php:3576
+msgctxt "Settings page"
+msgid "Remove new conversation button for restricted users"
+msgstr ""
+
+#: views/layout-settings.php:3585
+msgctxt "Settings page"
+msgid "Restrict new replies"
+msgstr ""
+
+#: views/layout-settings.php:3586
+msgctxt "Settings page"
+msgid "Selected roles will not be allowed to reply"
+msgstr ""
+
+#: views/layout-settings.php:3598
+msgctxt "Settings page"
+msgid "Message when new replies are restricted"
+msgstr ""
+
+#: views/layout-settings.php:3607
+msgctxt "Settings page"
+msgid "Restrict from viewing message"
+msgstr ""
+
+#: views/layout-settings.php:3608
+msgctxt "Settings page"
+msgid "Selected roles will see message configured below instead of real message"
+msgstr ""
+
+#: views/layout-settings.php:3620
+msgctxt "Settings page"
+msgid "Content of messages when user is restricted from viewing message"
+msgstr ""
+
+#: views/layout-settings.php:3629
+msgctxt "Settings page"
+msgid "Restrict access to mini widgets"
+msgstr ""
+
+#: views/layout-settings.php:3630
+msgctxt "Settings page"
+msgid "Selected roles will not see selected widgets"
+msgstr ""
+
+#: views/layout-settings.php:3659
+msgctxt "Settings page"
+msgid "Mini Friends"
+msgstr ""
+
+#: views/layout-settings.php:3668
+msgctxt "Settings page"
+msgid "Mini Groups"
+msgstr ""
+
+#: views/layout-settings.php:3682
+msgctxt "Settings page"
+msgid "Bad Words List"
+msgstr ""
+
+#: views/layout-settings.php:3683
+msgctxt "Settings page"
+msgid "One word per line"
+msgstr ""
+
+#: views/layout-settings.php:3692
+msgctxt "Settings page"
+msgid "Disable Bad Words check for Admins"
+msgstr ""
+
+#: views/layout-settings.php:3693
+msgctxt "Settings page"
+msgid "Allow administrators to bypass bad words filtering"
+msgstr ""
+
+#: views/layout-settings.php:3702
+msgctxt "Settings page"
+msgid "Message when word from Bad Words List is found in message"
+msgstr ""
+
+#: views/layout-settings.php:3718
+msgctxt "Settings page"
+msgid "Enable Messages Viewer"
+msgstr ""
+
+#: views/layout-settings.php:3719
+msgctxt "Settings page"
+msgid "Enable messages viewer in administration page in WordPress admin"
+msgstr ""
+
+#: views/layout-settings.php:3728
+msgctxt "Settings page"
+msgid "Message Reports"
+msgstr ""
+
+#: views/layout-settings.php:3729
+msgctxt "Settings page"
+msgid "Allow users to report messages, which will appear at Messages Viewer"
+msgstr ""
+
+#: views/layout-settings.php:3738
+msgctxt "Settings page"
+msgid "Messages Pre-Moderation"
+msgstr ""
+
+#: views/layout-settings.php:3739
+msgctxt "Settings page"
+msgid "Messages pre-moderation allows website administrators to moderate chat messages before they are appeared in the chat"
+msgstr ""
+
+#: views/layout-settings.php:3748
+msgctxt "Settings page"
+msgid "Pre-Moderate First-Time Senders"
+msgstr ""
+
+#: views/layout-settings.php:3749
+msgctxt "Settings page"
+msgid "Force moderation for users sending their first message on the website"
+msgstr ""
+
+#: views/layout-settings.php:3758
+msgctxt "Settings page"
+msgid "User Roles for Pre-Moderation"
+msgstr ""
+
+#: views/layout-settings.php:3759
+msgctxt "Settings page"
+msgid "Configure which user roles should have their new conversations or new replies in existing conversations pre-moderated"
+msgstr ""
+
+#: views/layout-settings.php:3768
+msgctxt "Settings page"
+msgid "New Conversations"
+msgstr ""
+
+#: views/layout-settings.php:3769
+msgctxt "Settings page"
+msgid "Replies"
+msgstr ""
+
+#: views/layout-settings.php:3796
+msgctxt "Settings page"
+msgid "Moderation Notification Emails"
+msgstr ""
+
+#: views/layout-settings.php:3797
+msgctxt "Settings page"
+msgid "Email addresses to receive notifications about new pre-moderation messages and reported messages (one per line)"
+msgstr ""
+
+#: views/layout-settings.php:3801
+msgctxt "Settings page"
+msgid "Enter one email address per line. These addresses will be notified when messages require moderation or when messages are reported."
+msgstr ""
+
+#: views/layout-settings.php:3814
+msgctxt "Settings page"
+msgid "Website must to have SSL certificate in order to audio and video calls work."
+msgstr ""
+
+#: views/layout-settings.php:3815
+msgctxt "Settings page"
+msgid "This is security requirements by browsers. Contact your hosting company to enable SSL certificate at your website."
+msgstr ""
+
+#: views/layout-settings.php:3816
+msgctxt "Settings page"
+msgid "This notice will be hidden when website will work via HTTPS"
+msgstr ""
+
+#: views/layout-settings.php:3824
+msgctxt "Settings page"
+msgid "Enable Video Calls"
+msgstr ""
+
+#: views/layout-settings.php:3825
+msgctxt "Settings page"
+msgid "Allow users to make video calls between each other"
+msgstr ""
+
+#: views/layout-settings.php:3826
+msgctxt "Settings page"
+msgid "Video calls are possible only with websocket version, its using most secure and modern WebRTC technology to empower video chats."
+msgstr ""
+
+#: views/layout-settings.php:3835
+msgctxt "Settings page"
+msgid "Enable Audio Calls"
+msgstr ""
+
+#: views/layout-settings.php:3836
+msgctxt "Settings page"
+msgid "Allow users to make audio calls between each other"
+msgstr ""
+
+#: views/layout-settings.php:3837
+msgctxt "Settings page"
+msgid "Audio calls are possible only with websocket version, its using most secure and modern WebRTC technology to empower audio calls."
+msgstr ""
+
+#: views/layout-settings.php:3847
+msgctxt "Settings page"
+msgid "Limit calls only to the friends"
+msgstr ""
+
+#: views/layout-settings.php:3848
+msgctxt "Settings page"
+msgid "Allow only friends to make calls between each other (admins always can call)"
+msgstr ""
+
+#: views/layout-settings.php:3858
+msgctxt "Settings page"
+msgid "Revert Mute Voice & Hide Video icons"
+msgstr ""
+
+#: views/layout-settings.php:3859
+msgctxt "Settings page"
+msgid "Makes mute and hide video icons to appear in reverse way"
+msgstr ""
+
+#: views/layout-settings.php:3868
+msgctxt "Settings page"
+msgid "Call time limit before call marked as missed (seconds)"
+msgstr ""
+
+#: views/layout-settings.php:3873
+msgctxt "Settings page"
+msgid "Call Request Time Limit"
+msgstr ""
+
+#: views/layout-settings.php:3884
+msgctxt "Settings page"
+msgid "Restrict calls"
+msgstr ""
+
+#: views/layout-settings.php:3885
+msgctxt "Settings page"
+msgid "Selected roles will not be allowed to call, but they will be able to receive calls still"
+msgstr ""
+
+#: views/layout-settings.php:3906
+msgctxt "Settings page"
+msgid "Message when call is restricted"
+msgstr ""
+
+#: views/layout-settings.php:3931
+msgctxt "Settings page"
+msgid "Group Video Chat"
+msgstr ""
+
+#: views/layout-settings.php:3932
+msgctxt "Settings page"
+msgid "Group audio chat allows to start high definition video & voice group chat up to 50 participants per 1 conversation."
+msgstr ""
+
+#: views/layout-settings.php:3938
+msgctxt "Settings page"
+msgid "Enable Video Chat for Groups"
+msgstr ""
+
+#: views/layout-settings.php:3939
+msgctxt "Settings page"
+msgid "Allow users to start group video chats in Group Chats"
+msgstr ""
+
+#: views/layout-settings.php:3948
+msgctxt "Settings page"
+msgid "Enable Video Chat for Conversations"
+msgstr ""
+
+#: views/layout-settings.php:3949
+msgctxt "Settings page"
+msgid "Allow users to start group video chats in conversations with many participants"
+msgstr ""
+
+#: views/layout-settings.php:3959
+msgctxt "Settings page"
+msgid "Enable Video Chat for Chat Rooms"
+msgstr ""
+
+#: views/layout-settings.php:3960
+msgctxt "Settings page"
+msgid "Allow users to start group video chats in chat rooms"
+msgstr ""
+
+#: views/layout-settings.php:3970
+msgctxt "Settings page"
+msgid "Group Audio Chat"
+msgstr ""
+
+#: views/layout-settings.php:3971
+msgctxt "Settings page"
+msgid "Group audio chat allowing your user to start high definition voice only group chat up to 50 people per 1 conversation."
+msgstr ""
+
+#: views/layout-settings.php:3978
+msgctxt "Settings page"
+msgid "Enable Audio Chat for Groups"
+msgstr ""
+
+#: views/layout-settings.php:3979
+msgctxt "Settings page"
+msgid "Allow users to start group audio chats in Group Chats"
+msgstr ""
+
+#: views/layout-settings.php:3988
+msgctxt "Settings page"
+msgid "Enable Audio Chat for Conversations"
+msgstr ""
+
+#: views/layout-settings.php:3989
+msgctxt "Settings page"
+msgid "Allow users to start group audio chats in conversations with many participants"
+msgstr ""
+
+#: views/layout-settings.php:3999
+msgctxt "Settings page"
+msgid "Enable Audio Chat for Chat Rooms"
+msgstr ""
+
+#: views/layout-settings.php:4000
+msgctxt "Settings page"
+msgid "Allow users to start group audio chats in chat rooms"
+msgstr ""
+
+#: views/layout-settings.php:4027
 msgctxt "Settings page"
 msgid "Other Plugins"
 msgstr ""
 
-#: views/layout-settings.php:3276
+#: views/layout-settings.php:4031
 msgctxt "Settings page"
 msgid "GIFs & Stickers"
 msgstr ""
 
-#: views/layout-settings.php:3277
+#: views/layout-settings.php:4032
 msgctxt "Settings page"
 msgid "Emojis"
 msgstr ""
 
-#: views/layout-settings.php:3283
-#: views/layout-settings.php:3431
-#: views/layout-settings.php:4149
-#: views/layout-settings.php:4443
-#: views/layout-settings.php:4723
-#: views/layout-settings.php:4907
-#: views/layout-settings.php:4934
+#: views/layout-settings.php:4038
+#: views/layout-settings.php:4186
+#: views/layout-settings.php:4904
+#: views/layout-settings.php:5198
+#: views/layout-settings.php:5478
+#: views/layout-settings.php:5662
+#: views/layout-settings.php:5689
 #, php-format
 msgctxt "Settings page"
 msgid "Website must to have %s plugin to be installed."
 msgstr ""
 
-#: views/layout-settings.php:3284
+#: views/layout-settings.php:4039
 msgctxt "Settings page"
 msgid "This notice will be hidden when FluentCommunity plugin is installed"
 msgstr ""
 
-#: views/layout-settings.php:3293
+#: views/layout-settings.php:4048
 msgctxt "Settings page"
 msgid "FluentCommunity Messages Page"
 msgstr ""
 
-#: views/layout-settings.php:3304
+#: views/layout-settings.php:4059
 msgctxt "Settings page"
 msgid "Use Full Space in Messages Page"
 msgstr ""
 
-#: views/layout-settings.php:3305
+#: views/layout-settings.php:4060
 msgctxt "Settings page"
 msgid "Removes padding of messages container inside FluentCommunity Messages page and makes it to use all available space"
 msgstr ""
 
-#: views/layout-settings.php:3313
+#: views/layout-settings.php:4068
 msgctxt "Settings page"
 msgid "Add Page Title in Messages Page"
 msgstr ""
 
-#: views/layout-settings.php:3314
+#: views/layout-settings.php:4069
 msgctxt "Settings page"
 msgid "Adds page title to the top of messages page, like in other FluentCommunity Pages"
 msgstr ""
 
-#: views/layout-settings.php:3325
+#: views/layout-settings.php:4080
 msgctxt "Settings page"
 msgid "FluentCommunity Profile Pages"
 msgstr ""
 
-#: views/layout-settings.php:3336
+#: views/layout-settings.php:4091
 msgctxt "Settings page"
 msgid "Private Message button in user profile"
 msgstr ""
 
-#: views/layout-settings.php:3337
+#: views/layout-settings.php:4092
 msgctxt "Settings page"
 msgid "Add private message button to user profile"
 msgstr ""
 
-#: views/layout-settings.php:3347
-#: views/layout-settings.php:3473
-#: views/layout-settings.php:4483
+#: views/layout-settings.php:4102
+#: views/layout-settings.php:4228
+#: views/layout-settings.php:5238
 msgctxt "Settings page"
 msgid "Video Call button in user profile"
 msgstr ""
 
-#: views/layout-settings.php:3348
-#: views/layout-settings.php:3474
-#: views/layout-settings.php:4484
+#: views/layout-settings.php:4103
+#: views/layout-settings.php:4229
+#: views/layout-settings.php:5239
 msgctxt "Settings page"
 msgid "Add video call button to user profile"
 msgstr ""
 
-#: views/layout-settings.php:3358
-#: views/layout-settings.php:3483
-#: views/layout-settings.php:4473
+#: views/layout-settings.php:4113
+#: views/layout-settings.php:4238
+#: views/layout-settings.php:5228
 msgctxt "Settings page"
 msgid "Audio Call button in user profile"
 msgstr ""
 
-#: views/layout-settings.php:3359
-#: views/layout-settings.php:3484
-#: views/layout-settings.php:4474
+#: views/layout-settings.php:4114
+#: views/layout-settings.php:4239
+#: views/layout-settings.php:5229
 msgctxt "Settings page"
 msgid "Add audio call button to user profile"
 msgstr ""
 
-#: views/layout-settings.php:3371
+#: views/layout-settings.php:4126
 msgctxt "Settings page"
 msgid "FluentCommunity Spaces"
 msgstr ""
 
-#: views/layout-settings.php:3382
-#: views/layout-settings.php:3560
-#: views/layout-settings.php:4263
-#: views/layout-settings.php:4579
+#: views/layout-settings.php:4137
+#: views/layout-settings.php:4315
+#: views/layout-settings.php:5018
+#: views/layout-settings.php:5334
 msgctxt "Settings page"
 msgid "Enable Messages"
 msgstr ""
 
-#: views/layout-settings.php:3383
+#: views/layout-settings.php:4138
 msgctxt "Settings page"
 msgid "Enable messages for FluentCommunity Spaces"
 msgstr ""
 
-#: views/layout-settings.php:3392
-#: views/layout-settings.php:3570
-#: views/layout-settings.php:4275
+#: views/layout-settings.php:4147
+#: views/layout-settings.php:4325
+#: views/layout-settings.php:5030
 msgctxt "Settings page"
 msgid "Enable file uploading"
 msgstr ""
 
-#: views/layout-settings.php:3393
+#: views/layout-settings.php:4148
 msgctxt "Settings page"
 msgid "Enable file uploading in Spaces Messages"
 msgstr ""
 
-#: views/layout-settings.php:3401
-#: views/layout-settings.php:3579
-#: views/layout-settings.php:4285
+#: views/layout-settings.php:4156
+#: views/layout-settings.php:4334
+#: views/layout-settings.php:5040
 msgctxt "Settings page"
 msgid "Enable Email Notifications"
 msgstr ""
 
-#: views/layout-settings.php:3402
+#: views/layout-settings.php:4157
 msgctxt "Settings page"
 msgid "When enabled users will receive email notifications for Spaces Messages"
 msgstr ""
 
-#: views/layout-settings.php:3411
-#: views/layout-settings.php:3589
-#: views/layout-settings.php:4296
-#: views/layout-settings.php:4634
+#: views/layout-settings.php:4166
+#: views/layout-settings.php:4344
+#: views/layout-settings.php:5051
+#: views/layout-settings.php:5389
 msgctxt "Settings page"
 msgid "Push Notifications"
 msgstr ""
 
-#: views/layout-settings.php:3412
+#: views/layout-settings.php:4167
 msgctxt "Settings page"
 msgid "When enabled users will receive push notifications for Spaces Messages"
 msgstr ""
 
-#: views/layout-settings.php:3432
+#: views/layout-settings.php:4187
 msgctxt "Settings page"
 msgid "This notice will be hidden when PeepSo plugin is installed"
 msgstr ""
 
-#: views/layout-settings.php:3440
+#: views/layout-settings.php:4195
 msgctxt "Settings page"
 msgid "PeepSo Integration"
 msgstr ""
 
-#: views/layout-settings.php:3452
+#: views/layout-settings.php:4207
 msgctxt "Settings page"
 msgid "Enable PeepSo Header at Messages Page"
 msgstr ""
 
-#: views/layout-settings.php:3461
-#: views/layout-settings.php:4168
-#: views/layout-settings.php:4462
+#: views/layout-settings.php:4216
+#: views/layout-settings.php:4923
+#: views/layout-settings.php:5217
 msgctxt "Settings page"
 msgid "Advanced Mini Chats"
 msgstr ""
 
-#: views/layout-settings.php:3462
-#: views/layout-settings.php:4169
-#: views/layout-settings.php:4463
+#: views/layout-settings.php:4217
+#: views/layout-settings.php:4924
+#: views/layout-settings.php:5218
 msgctxt "Settings page"
 msgid "Open mini chat instead of redirecting to standalone messages page, when clicking private messages button in members directory or member profile"
 msgstr ""
 
-#: views/layout-settings.php:3463
-#: views/layout-settings.php:4170
-#: views/layout-settings.php:4464
+#: views/layout-settings.php:4218
+#: views/layout-settings.php:4925
+#: views/layout-settings.php:5219
 #, php-format
 msgctxt "Settings page"
 msgid "Mini Chats must be enabled. Ensure they are enabled <a href=\"%s\">here</a>"
 msgstr ""
 
-#: views/layout-settings.php:3507
-#: views/layout-settings.php:4211
-#: views/layout-settings.php:4526
+#: views/layout-settings.php:4262
+#: views/layout-settings.php:4966
+#: views/layout-settings.php:5281
 msgctxt "Settings page"
 msgid "Only Friends Mode"
 msgstr ""
 
-#: views/layout-settings.php:3508
-#: views/layout-settings.php:4212
-#: views/layout-settings.php:4527
+#: views/layout-settings.php:4263
+#: views/layout-settings.php:4967
+#: views/layout-settings.php:5282
 msgctxt "Settings page"
 msgid "Allow only friends to send messages each other"
 msgstr ""
 
-#: views/layout-settings.php:3509
-#: views/layout-settings.php:4213
-#: views/layout-settings.php:4528
+#: views/layout-settings.php:4264
+#: views/layout-settings.php:4968
+#: views/layout-settings.php:5283
 msgctxt "Settings page"
 msgid "This will also remove not friends users from search results."
 msgstr ""
 
-#: views/layout-settings.php:3510
-#: views/layout-settings.php:3562
-#: views/layout-settings.php:3641
-#: views/layout-settings.php:3678
-#: views/layout-settings.php:3716
-#: views/layout-settings.php:3753
-#: views/layout-settings.php:3790
-#: views/layout-settings.php:3815
-#: views/layout-settings.php:4214
 #: views/layout-settings.php:4265
-#: views/layout-settings.php:4340
+#: views/layout-settings.php:4317
+#: views/layout-settings.php:4396
+#: views/layout-settings.php:4433
+#: views/layout-settings.php:4471
+#: views/layout-settings.php:4508
+#: views/layout-settings.php:4545
+#: views/layout-settings.php:4570
+#: views/layout-settings.php:4969
+#: views/layout-settings.php:5020
+#: views/layout-settings.php:5095
 #, php-format
 msgctxt "Settings page"
 msgid "%s must be installed"
 msgstr ""
 
-#: views/layout-settings.php:3518
-#: views/layout-settings.php:3600
-#: views/layout-settings.php:4222
-#: views/layout-settings.php:4307
-#: views/layout-settings.php:4536
-#: views/layout-settings.php:4598
+#: views/layout-settings.php:4273
+#: views/layout-settings.php:4355
+#: views/layout-settings.php:4977
+#: views/layout-settings.php:5062
+#: views/layout-settings.php:5291
+#: views/layout-settings.php:5353
 msgctxt "Settings page"
 msgid "Mini Widget"
 msgstr ""
 
-#: views/layout-settings.php:3520
-#: views/layout-settings.php:4224
-#: views/layout-settings.php:4538
+#: views/layout-settings.php:4275
+#: views/layout-settings.php:4979
+#: views/layout-settings.php:5293
 msgctxt "Settings page"
 msgid "Enables mini friends list widget fixed to the bottom of browser window"
 msgstr ""
 
-#: views/layout-settings.php:3529
-#: views/layout-settings.php:4233
-#: views/layout-settings.php:4547
+#: views/layout-settings.php:4284
+#: views/layout-settings.php:4988
+#: views/layout-settings.php:5302
 msgctxt "Settings page"
 msgid "Shows Friends in left column of Combined view"
 msgstr ""
 
-#: views/layout-settings.php:3537
-#: views/layout-settings.php:3619
-#: views/layout-settings.php:4241
-#: views/layout-settings.php:4326
-#: views/layout-settings.php:4555
-#: views/layout-settings.php:4616
+#: views/layout-settings.php:4292
+#: views/layout-settings.php:4374
+#: views/layout-settings.php:4996
+#: views/layout-settings.php:5081
+#: views/layout-settings.php:5310
+#: views/layout-settings.php:5371
 msgctxt "Settings page"
 msgid "Mobile View"
 msgstr ""
 
-#: views/layout-settings.php:3538
-#: views/layout-settings.php:4242
-#: views/layout-settings.php:4556
+#: views/layout-settings.php:4293
+#: views/layout-settings.php:4997
+#: views/layout-settings.php:5311
 msgctxt "Settings page"
 msgid "Shows Friends as tab at bottom of Mobile View"
 msgstr ""
 
-#: views/layout-settings.php:3561
+#: views/layout-settings.php:4316
 msgctxt "Settings page"
 msgid "Enable messages for PeepSo groups"
 msgstr ""
 
-#: views/layout-settings.php:3571
+#: views/layout-settings.php:4326
 msgctxt "Settings page"
 msgid "Enable file uploading PeepSo group messages"
 msgstr ""
 
-#: views/layout-settings.php:3580
-#: views/layout-settings.php:4626
+#: views/layout-settings.php:4335
+#: views/layout-settings.php:5381
 msgctxt "Settings page"
 msgid "When enabled users will receive email notifications for Group Chats"
 msgstr ""
 
-#: views/layout-settings.php:3590
-#: views/layout-settings.php:4297
-#: views/layout-settings.php:4635
+#: views/layout-settings.php:4345
+#: views/layout-settings.php:5052
+#: views/layout-settings.php:5390
 msgctxt "Settings page"
 msgid "When enabled users will receive push notifications for Group Chats"
 msgstr ""
 
-#: views/layout-settings.php:3602
-#: views/layout-settings.php:4309
+#: views/layout-settings.php:4357
+#: views/layout-settings.php:5064
 msgctxt "Settings page"
 msgid "Enables mini groups list widget fixed to the bottom of browser window"
 msgstr ""
 
-#: views/layout-settings.php:3611
-#: views/layout-settings.php:4318
-#: views/layout-settings.php:4608
+#: views/layout-settings.php:4366
+#: views/layout-settings.php:5073
+#: views/layout-settings.php:5363
 msgctxt "Settings page"
 msgid "Shows Groups in left column of Combined view"
 msgstr ""
 
-#: views/layout-settings.php:3620
-#: views/layout-settings.php:4327
-#: views/layout-settings.php:4617
+#: views/layout-settings.php:4375
+#: views/layout-settings.php:5082
+#: views/layout-settings.php:5372
 msgctxt "Settings page"
 msgid "Shows Groups as tab at bottom of Mobile View"
 msgstr ""
 
-#: views/layout-settings.php:3638
-#: views/layout-settings.php:3675
-#: views/layout-settings.php:3713
-#: views/layout-settings.php:3750
-#: views/layout-settings.php:3787
-#: views/layout-settings.php:3812
+#: views/layout-settings.php:4393
+#: views/layout-settings.php:4430
+#: views/layout-settings.php:4468
+#: views/layout-settings.php:4505
+#: views/layout-settings.php:4542
+#: views/layout-settings.php:4567
 #, php-format
 msgctxt "Settings page"
 msgid "%s Integration"
 msgstr ""
 
-#: views/layout-settings.php:3654
-#: views/layout-settings.php:3691
-#: views/layout-settings.php:3766
+#: views/layout-settings.php:4409
+#: views/layout-settings.php:4446
+#: views/layout-settings.php:4521
 msgctxt "Settings page"
 msgid "Enable Live Chat for Vendors"
 msgstr ""
 
-#: views/layout-settings.php:3655
-#: views/layout-settings.php:3767
+#: views/layout-settings.php:4410
+#: views/layout-settings.php:4522
 msgctxt "Settings page"
 msgid "When enabled vendors will be able to activate live chat feature in their stores, which will allow buyers easily contact vendors via live chat"
 msgstr ""
 
-#: views/layout-settings.php:3662
-#: views/layout-settings.php:3774
+#: views/layout-settings.php:4417
+#: views/layout-settings.php:4529
 msgctxt "Settings page"
 msgid "If you are using custom page builder or button does not show up due to different reasons, you can use this shortcode to show the button at your product page"
 msgstr ""
 
-#: views/layout-settings.php:3692
+#: views/layout-settings.php:4447
 msgctxt "Settings page"
 msgid "When enabled visitors will be able to contact vendors easily using Send Message button at the listing page and Vendors profile"
 msgstr ""
 
-#: views/layout-settings.php:3701
+#: views/layout-settings.php:4456
 msgctxt "Settings page"
 msgid "Add messages item to HivePress User Menu"
 msgstr ""
 
-#: views/layout-settings.php:3702
+#: views/layout-settings.php:4457
 msgctxt "Settings page"
 msgid "When enabled messages menu item will be added to HivePress User Menu and unread messages counter will be shown in it"
 msgstr ""
 
-#: views/layout-settings.php:3729
+#: views/layout-settings.php:4484
 msgctxt "Settings page"
 msgid "Enable Live Chat for Job Listings"
 msgstr ""
 
-#: views/layout-settings.php:3730
+#: views/layout-settings.php:4485
 msgctxt "Settings page"
 msgid "When enabled visitors will be able to contact job listing authors easily using Send Message button at the listing page"
 msgstr ""
 
-#: views/layout-settings.php:3737
+#: views/layout-settings.php:4492
 msgctxt "Settings page"
 msgid "If you are using custom page builder or button does not show up due to different reasons, you can use this shortcode to show the button at your job listing page"
 msgstr ""
 
-#: views/layout-settings.php:3802
+#: views/layout-settings.php:4557
 msgctxt "Settings page"
 msgid "Show link in bbPress author details"
 msgstr ""
 
-#: views/layout-settings.php:3830
+#: views/layout-settings.php:4585
 msgctxt "Settings page"
 msgid "Use Avatars"
 msgstr ""
 
-#: views/layout-settings.php:3831
+#: views/layout-settings.php:4586
 msgctxt "Settings page"
 msgid "Avatars from Jet Engine Profile Builder will be displayed in Better Messages interface"
 msgstr ""
 
-#: views/layout-settings.php:3895
+#: views/layout-settings.php:4650
 msgctxt "Settings page"
 msgid "Emojis Set"
 msgstr ""
 
-#: views/layout-settings.php:3938
+#: views/layout-settings.php:4693
 msgctxt "Settings page"
 msgid "Emojis for Reactions"
 msgstr ""
 
-#: views/layout-settings.php:3964
+#: views/layout-settings.php:4719
 msgctxt "Settings page"
 msgid "Add new reaction"
 msgstr ""
 
-#: views/layout-settings.php:3972
+#: views/layout-settings.php:4727
 msgctxt "Settings page"
 msgid "Select Emoji for new reaction"
 msgstr ""
 
-#: views/layout-settings.php:4041
+#: views/layout-settings.php:4796
 msgctxt "Settings page"
 msgid "Emojis for Selector"
 msgstr ""
 
-#: views/layout-settings.php:4044
+#: views/layout-settings.php:4799
 msgctxt "Settings page"
 msgid "Click on emoji to enable or disable it, drag it to change it position in emoji selector"
 msgstr ""
 
-#: views/layout-settings.php:4150
+#: views/layout-settings.php:4905
 msgctxt "Settings page"
 msgid "This notice will be hidden when Ultimate Member plugin is installed"
 msgstr ""
 
-#: views/layout-settings.php:4157
+#: views/layout-settings.php:4912
 msgctxt "Settings page"
 msgid "Ultimate Member Integration"
 msgstr ""
 
-#: views/layout-settings.php:4179
+#: views/layout-settings.php:4934
 msgctxt "Settings page"
 msgid "User Profile - Private Message Button"
 msgstr ""
 
-#: views/layout-settings.php:4180
+#: views/layout-settings.php:4935
 msgctxt "Settings page"
 msgid "Show Private Message button in user profiles"
 msgstr ""
 
-#: views/layout-settings.php:4188
-#: views/layout-settings.php:4493
+#: views/layout-settings.php:4943
+#: views/layout-settings.php:5248
 msgctxt "Settings page"
 msgid "Show Private Message Link at Members List"
 msgstr ""
 
-#: views/layout-settings.php:4189
+#: views/layout-settings.php:4944
 msgctxt "Settings page"
 msgid "You can enable this to show private message button at your members list"
 msgstr ""
 
-#: views/layout-settings.php:4264
+#: views/layout-settings.php:5019
 msgctxt "Settings page"
 msgid "Enable messages for Ultimate Member Groups"
 msgstr ""
 
-#: views/layout-settings.php:4276
+#: views/layout-settings.php:5031
 msgctxt "Settings page"
 msgid "Enable file uploading in Ultimate Member Groups messages"
 msgstr ""
 
-#: views/layout-settings.php:4286
+#: views/layout-settings.php:5041
 msgctxt "Settings page"
 msgid "When enabled users will receive email notifications for Group Messages"
 msgstr ""
 
-#: views/layout-settings.php:4338
+#: views/layout-settings.php:5093
 msgctxt "Settings page"
 msgid "Only Followers Mode"
 msgstr ""
 
-#: views/layout-settings.php:4339
+#: views/layout-settings.php:5094
 msgctxt "Settings page"
 msgid "Allow only send message if user following the user or followed by the user"
 msgstr ""
 
-#: views/layout-settings.php:4367
+#: views/layout-settings.php:5122
 msgctxt "Settings page"
 msgid "GIPHY API Key"
 msgstr ""
 
-#: views/layout-settings.php:4368
+#: views/layout-settings.php:5123
 msgctxt "Settings page"
 msgid "Leave this field empty to disable giphy"
 msgstr ""
 
-#: views/layout-settings.php:4369
+#: views/layout-settings.php:5124
 msgctxt "Settings page"
 msgid "How to create GIPHY API key"
 msgstr ""
 
-#: views/layout-settings.php:4377
+#: views/layout-settings.php:5132
 msgctxt "Settings page"
 msgid "GIPHY Content rating"
 msgstr ""
 
-#: views/layout-settings.php:4378
+#: views/layout-settings.php:5133
 #, php-format
 msgctxt "Settings page"
 msgid "GIPHY Content Rating <a href=\"%s\" target=\"_blank\">Learn more</a>"
 msgstr ""
 
-#: views/layout-settings.php:4386
+#: views/layout-settings.php:5141
 msgctxt "Settings page"
 msgid "GIPHY Language"
 msgstr ""
 
-#: views/layout-settings.php:4387
+#: views/layout-settings.php:5142
 #, php-format
 msgctxt "Settings page"
 msgid "GIPHY Language <a href=\"%s\" target=\"_blank\">Learn more</a>"
 msgstr ""
 
-#: views/layout-settings.php:4419
+#: views/layout-settings.php:5174
 msgctxt "Settings page"
 msgid "Stipop.io API Key"
 msgstr ""
 
-#: views/layout-settings.php:4420
+#: views/layout-settings.php:5175
 msgctxt "Settings page"
 msgid "Leave this field empty to disable stickers"
 msgstr ""
 
-#: views/layout-settings.php:4428
+#: views/layout-settings.php:5183
 msgctxt "Settings page"
 msgid "Language"
 msgstr ""
 
-#: views/layout-settings.php:4429
+#: views/layout-settings.php:5184
 msgctxt "Settings page"
 msgid "Two letter language code for showing stickers which best fits this language"
 msgstr ""
 
-#: views/layout-settings.php:4430
+#: views/layout-settings.php:5185
 msgctxt "Settings page"
 msgid "For example (en, ko, es)"
 msgstr ""
 
-#: views/layout-settings.php:4444
+#: views/layout-settings.php:5199
 msgctxt "Settings page"
 msgid "This notice will be hidden when BuddyPress plugin is installed"
 msgstr ""
 
-#: views/layout-settings.php:4451
+#: views/layout-settings.php:5206
 msgctxt "Settings page"
 msgid "BuddyPress Integration"
 msgstr ""
 
-#: views/layout-settings.php:4494
+#: views/layout-settings.php:5249
 msgctxt "Settings page"
 msgid "Some themes does not shows private message button automatically."
 msgstr ""
 
-#: views/layout-settings.php:4495
+#: views/layout-settings.php:5250
 msgctxt "Settings page"
 msgid "You can enable this to show private message button at your members list if its missing"
 msgstr ""
 
-#: views/layout-settings.php:4502
+#: views/layout-settings.php:5257
 msgctxt "Settings page"
 msgid "Change messages tab URL slug in BuddyPress profile (\"messages\" slug is not allowed)"
 msgstr ""
 
-#: views/layout-settings.php:4580
+#: views/layout-settings.php:5335
 msgctxt "Settings page"
 msgid "Enable messages for BuddyPress groups"
 msgstr ""
 
-#: views/layout-settings.php:4589
+#: views/layout-settings.php:5344
 msgctxt "Settings page"
 msgid "Enable File Uploading"
 msgstr ""
 
-#: views/layout-settings.php:4590
+#: views/layout-settings.php:5345
 msgctxt "Settings page"
 msgid "Enable file uploading in BuddyPress Groups Messages"
 msgstr ""
 
-#: views/layout-settings.php:4599
+#: views/layout-settings.php:5354
 msgctxt "Settings page"
 msgid "Enables mini groups widget fixed to the bottom of browser window"
 msgstr ""
 
-#: views/layout-settings.php:4625
+#: views/layout-settings.php:5380
 msgctxt "Settings page"
 msgid "Email Notifications"
 msgstr ""
 
-#: views/layout-settings.php:4641
+#: views/layout-settings.php:5396
 msgctxt "Settings page"
 msgid "URL Slug"
 msgstr ""
 
-#: views/layout-settings.php:4642
+#: views/layout-settings.php:5397
 msgctxt "Settings page"
 msgid "Change messages tab URL slug in BuddyPress group"
 msgstr ""
 
-#: views/layout-settings.php:4654
+#: views/layout-settings.php:5409
 msgctxt "Settings page"
 msgid "Other"
 msgstr ""
 
-#: views/layout-settings.php:4666
+#: views/layout-settings.php:5421
 msgctxt "Settings page"
 msgid "Enable BuddyBoss App Push Notifications"
 msgstr ""
 
-#: views/layout-settings.php:4667
+#: views/layout-settings.php:5422
 msgctxt "Settings page"
 msgid "Enable push notifications on new messages in BuddyBoss application when user is offline."
 msgstr ""
 
-#: views/layout-settings.php:4676
+#: views/layout-settings.php:5431
 msgctxt "Settings page"
 msgid "Enable fallback when sending new message"
 msgstr ""
 
-#: views/layout-settings.php:4677
+#: views/layout-settings.php:5432
 msgctxt "Settings page"
 msgid "Enable fallback when sending function with buddypress native messages_new_message function."
 msgstr ""
 
-#: views/layout-settings.php:4678
+#: views/layout-settings.php:5433
 msgctxt "Settings page"
 msgid "This is disabled by default as it can cause issues with some plugins."
 msgstr ""
 
-#: views/layout-settings.php:4707
+#: views/layout-settings.php:5462
 msgctxt "Settings page"
 msgid "API Key"
 msgstr ""
 
-#: views/layout-settings.php:4709
+#: views/layout-settings.php:5464
 msgctxt "Settings page"
 msgid "Get License Key"
 msgstr ""
 
-#: views/layout-settings.php:4724
+#: views/layout-settings.php:5479
 msgctxt "Settings page"
 msgid "This notice will be hidden when MyCRED plugin is installed"
 msgstr ""
 
-#: views/layout-settings.php:4731
-#: views/layout-settings.php:4941
+#: views/layout-settings.php:5486
+#: views/layout-settings.php:5696
 msgctxt "Settings page"
 msgid "Price for new message in the conversation"
 msgstr ""
 
-#: views/layout-settings.php:4732
-#: views/layout-settings.php:4778
-#: views/layout-settings.php:4824
-#: views/layout-settings.php:4942
-#: views/layout-settings.php:4988
-#: views/layout-settings.php:5034
+#: views/layout-settings.php:5487
+#: views/layout-settings.php:5533
+#: views/layout-settings.php:5579
+#: views/layout-settings.php:5697
+#: views/layout-settings.php:5743
+#: views/layout-settings.php:5789
 msgctxt "Settings page"
 msgid "Use 0 if this is free"
 msgstr ""
 
-#: views/layout-settings.php:4740
-#: views/layout-settings.php:4786
-#: views/layout-settings.php:4839
-#: views/layout-settings.php:4950
-#: views/layout-settings.php:4996
-#: views/layout-settings.php:5049
+#: views/layout-settings.php:5495
+#: views/layout-settings.php:5541
+#: views/layout-settings.php:5594
+#: views/layout-settings.php:5705
+#: views/layout-settings.php:5751
+#: views/layout-settings.php:5804
 msgctxt "Settings page"
 msgid "Price"
 msgstr ""
 
-#: views/layout-settings.php:4766
-#: views/layout-settings.php:4976
+#: views/layout-settings.php:5521
+#: views/layout-settings.php:5731
 msgctxt "Settings page"
 msgid "Message when user can`t send new reply"
 msgstr ""
 
-#: views/layout-settings.php:4767
-#: views/layout-settings.php:4813
-#: views/layout-settings.php:4867
-#: views/layout-settings.php:4885
-#: views/layout-settings.php:4977
-#: views/layout-settings.php:5023
-#: views/layout-settings.php:5077
-#: views/layout-settings.php:5095
+#: views/layout-settings.php:5522
+#: views/layout-settings.php:5568
+#: views/layout-settings.php:5622
+#: views/layout-settings.php:5640
+#: views/layout-settings.php:5732
+#: views/layout-settings.php:5778
+#: views/layout-settings.php:5832
+#: views/layout-settings.php:5850
 msgctxt "Settings page"
 msgid "HTML Allowed"
 msgstr ""
 
-#: views/layout-settings.php:4776
-#: views/layout-settings.php:4986
+#: views/layout-settings.php:5531
+#: views/layout-settings.php:5741
 msgctxt "Settings page"
 msgid "Price for new starting new conversation"
 msgstr ""
 
-#: views/layout-settings.php:4777
-#: views/layout-settings.php:4987
+#: views/layout-settings.php:5532
+#: views/layout-settings.php:5742
 msgctxt "Settings page"
 msgid "The charge will be applied additionally to the message price"
 msgstr ""
 
-#: views/layout-settings.php:4812
-#: views/layout-settings.php:5022
+#: views/layout-settings.php:5567
+#: views/layout-settings.php:5777
 msgctxt "Settings page"
 msgid "Message when user can`t start new conversation"
 msgstr ""
 
-#: views/layout-settings.php:4822
-#: views/layout-settings.php:5032
+#: views/layout-settings.php:5577
+#: views/layout-settings.php:5787
 msgctxt "Settings page"
 msgid "Price for private calls"
 msgstr ""
 
-#: views/layout-settings.php:4823
-#: views/layout-settings.php:5033
+#: views/layout-settings.php:5578
+#: views/layout-settings.php:5788
 msgctxt "Settings page"
 msgid "The charge will be applied to the caller. Users are billed per minute. First minute is charged immediately after call started."
 msgstr ""
 
-#: views/layout-settings.php:4866
-#: views/layout-settings.php:5076
+#: views/layout-settings.php:5621
+#: views/layout-settings.php:5831
 msgctxt "Settings page"
 msgid "Message when user can`t start new call"
 msgstr ""
 
-#: views/layout-settings.php:4884
-#: views/layout-settings.php:5094
+#: views/layout-settings.php:5639
+#: views/layout-settings.php:5849
 msgctxt "Settings page"
 msgid "Message when user has no enough point to continue call"
 msgstr ""
 
-#: views/layout-settings.php:4908
+#: views/layout-settings.php:5663
 msgctxt "Settings page"
 msgid "This notice will be hidden when GamiPress plugin is installed"
 msgstr ""
 
-#: views/layout-settings.php:4916
+#: views/layout-settings.php:5671
 msgctxt "Settings page"
 msgid "Point Type"
 msgstr ""
 
-#: views/layout-settings.php:5122
+#: views/layout-settings.php:5877
 msgctxt "Settings page"
 msgid "WP Cron Jobs"
 msgstr ""
 
-#: views/layout-settings.php:5131
+#: views/layout-settings.php:5886
 msgctxt "Settings page"
 msgid "Name"
 msgstr ""
 
-#: views/layout-settings.php:5134
+#: views/layout-settings.php:5889
 msgctxt "Settings page"
 msgid "Next Run"
 msgstr ""
 
-#: views/layout-settings.php:5155
+#: views/layout-settings.php:5910
 msgctxt "Settings page"
 msgid "Database"
 msgstr ""
 
-#: views/layout-settings.php:5162
+#: views/layout-settings.php:5917
 msgctxt "Settings page"
 msgid "Database info"
 msgstr ""
 
-#: views/layout-settings.php:5167
+#: views/layout-settings.php:5922
 msgctxt "Settings page"
 msgid "UTF8MB4 Encoding"
 msgstr ""
 
-#: views/layout-settings.php:5172
+#: views/layout-settings.php:5927
 msgctxt "Settings page"
 msgid "Supported"
 msgstr ""
 
-#: views/layout-settings.php:5176
+#: views/layout-settings.php:5931
 msgctxt "Settings page"
 msgid "Not Supported"
 msgstr ""
 
-#: views/layout-settings.php:5183
+#: views/layout-settings.php:5938
 msgctxt "Settings page"
 msgid "Database tables"
 msgstr ""
 
-#: views/layout-settings.php:5205
+#: views/layout-settings.php:5960
 msgctxt "Settings page"
 msgid "Table exists"
 msgstr ""
 
-#: views/layout-settings.php:5212
+#: views/layout-settings.php:5967
 msgctxt "Settings page"
 msgid "Table not exists"
 msgstr ""
 
-#: views/layout-settings.php:5220
+#: views/layout-settings.php:5975
 msgctxt "Settings page"
 msgid "User Index"
 msgstr ""
 
-#: views/layout-settings.php:5223
+#: views/layout-settings.php:5978
 msgctxt "Settings page"
 msgid "Last full synchronization"
 msgstr ""
 
-#: views/layout-settings.php:5224
+#: views/layout-settings.php:5979
 msgctxt "Settings page"
 msgid "Next full synchronization"
 msgstr ""
 
-#: views/layout-settings.php:5226
+#: views/layout-settings.php:5981
 msgctxt "Settings page"
 msgid "Synchronize now"
 msgstr ""
 
-#: views/layout-settings.php:5231
+#: views/layout-settings.php:5986
 msgctxt "Settings page"
 msgid "Convert to UTF8MB4"
 msgstr ""
 
-#: views/layout-settings.php:5232
+#: views/layout-settings.php:5987
 msgctxt "Settings page"
 msgid "Convert database tables to utf8mb4. You do not need to do this if your database tables are already converted to utf8mb4."
 msgstr ""
 
-#: views/layout-settings.php:5235
+#: views/layout-settings.php:5990
 msgctxt "Settings page"
 msgid "Convert"
 msgstr ""
 
-#: views/layout-settings.php:5240
-#: views/layout-settings.php:5244
+#: views/layout-settings.php:5995
+#: views/layout-settings.php:5999
 msgctxt "Settings page"
 msgid "Reset Database"
 msgstr ""
 
-#: views/layout-settings.php:5241
+#: views/layout-settings.php:5996
 msgctxt "Settings page"
 msgid "Complete delete database data and reinstall the tables"
 msgstr ""
 
-#: views/layout-settings.php:5255
+#: views/layout-settings.php:6010
 msgctxt "Settings page"
 msgid "Export Settings"
 msgstr ""
 
-#: views/layout-settings.php:5256
+#: views/layout-settings.php:6011
 msgctxt "Settings page"
 msgid "Copy settings, so you can import them later to another website"
 msgstr ""
 
-#: views/layout-settings.php:5268
+#: views/layout-settings.php:6023
 msgctxt "Settings page"
 msgid "Import Settings"
 msgstr ""
 
-#: views/layout-settings.php:5269
+#: views/layout-settings.php:6024
 msgctxt "Settings page"
 msgid "Paste settings copied before"
 msgstr ""
 
-#: views/layout-settings.php:5403
+#: views/layout-settings.php:6158
 msgctxt "Settings page"
 msgid "Unread messages counter"
 msgstr ""
 
-#: views/layout-settings.php:5404
+#: views/layout-settings.php:6159
 msgctxt "Settings page"
 msgid "Show unread messages counter anywhere in your website"
 msgstr ""
 
-#: views/layout-settings.php:5405
+#: views/layout-settings.php:6160
 msgctxt "Settings page"
 msgid "To add this shortcode to your menu item you can use <a href=\"https://wordpress.org/plugins/shortcode-in-menus/\" target=\"_blank\">Shortcode in Menus</a> plugin."
 msgstr ""
 
-#: views/layout-settings.php:5415
+#: views/layout-settings.php:6170
 msgctxt "Settings page"
 msgid "My messages URL"
 msgstr ""
 
-#: views/layout-settings.php:5416
+#: views/layout-settings.php:6171
 msgctxt "Settings page"
 msgid "Return url to logged in user inbox"
 msgstr ""
 
-#: views/layout-settings.php:5420
+#: views/layout-settings.php:6175
 msgctxt "Settings page"
 msgid "For example: "
 msgstr ""
 
-#: views/layout-settings.php:5434
+#: views/layout-settings.php:6189
 msgctxt "Settings page"
 msgid "Private Message Button"
 msgstr ""
 
-#: views/layout-settings.php:5435
+#: views/layout-settings.php:6190
 msgctxt "Settings page"
 msgid "Shows private message button"
 msgstr ""
 
-#: views/layout-settings.php:5436
-#: views/layout-settings.php:5450
+#: views/layout-settings.php:6191
+#: views/layout-settings.php:6205
 msgctxt "Settings page"
 msgid "This shortcode will try to find user_id from environment, for example author of post and display Private Message button."
 msgstr ""
 
-#: views/layout-settings.php:5437
-#: views/layout-settings.php:5451
-#: views/layout-settings.php:5478
-#: views/layout-settings.php:5499
-#: views/layout-settings.php:5520
+#: views/layout-settings.php:6192
+#: views/layout-settings.php:6206
+#: views/layout-settings.php:6233
+#: views/layout-settings.php:6254
+#: views/layout-settings.php:6275
 msgctxt "Settings page"
 msgid "You can force user id with user_id=\"1\" attribute."
 msgstr ""
 
-#: views/layout-settings.php:5448
+#: views/layout-settings.php:6203
 msgctxt "Settings page"
 msgid "Live Chat Button"
 msgstr ""
 
-#: views/layout-settings.php:5449
+#: views/layout-settings.php:6204
 msgctxt "Settings page"
 msgid "Universal button for starting new conversation or continue existing conversation with same unique tag with any user on your website"
 msgstr ""
 
-#: views/layout-settings.php:5462
+#: views/layout-settings.php:6217
 msgctxt "Settings page"
 msgid "Single Conversation Display"
 msgstr ""
 
-#: views/layout-settings.php:5463
+#: views/layout-settings.php:6218
 msgctxt "Settings page"
 msgid "Shows single conversation at any page"
 msgstr ""
 
-#: views/layout-settings.php:5474
+#: views/layout-settings.php:6229
 msgctxt "Settings page"
 msgid "Mini Chat Button"
 msgstr ""
 
-#: views/layout-settings.php:5475
+#: views/layout-settings.php:6230
 msgctxt "Settings page"
 msgid "Shows mini chat button (opens mini chat with user on click)"
 msgstr ""
 
-#: views/layout-settings.php:5476
+#: views/layout-settings.php:6231
 msgctxt "Settings page"
 msgid "This button will work only if Mini Chats option is enabled"
 msgstr ""
 
-#: views/layout-settings.php:5477
+#: views/layout-settings.php:6232
 msgctxt "Settings page"
 msgid "This shortcode will try to find user_id from environment, for example author of post and display Mini Chat button."
 msgstr ""
 
-#: views/layout-settings.php:5497
+#: views/layout-settings.php:6252
 msgctxt "Settings page"
 msgid "Shows video call button"
 msgstr ""
 
-#: views/layout-settings.php:5498
+#: views/layout-settings.php:6253
 msgctxt "Settings page"
 msgid "This shortcode will try to find user_id from environment, for example author of post and display Video Call button."
 msgstr ""
 
-#: views/layout-settings.php:5518
+#: views/layout-settings.php:6273
 msgctxt "Settings page"
 msgid "Shows audio call button"
 msgstr ""
 
-#: views/layout-settings.php:5519
+#: views/layout-settings.php:6274
 msgctxt "Settings page"
 msgid "This shortcode will try to find user_id from environment, for example author of post and display Audio Call button."
 msgstr ""
 
-#: views/layout-settings.php:5542
+#: views/layout-settings.php:6297
 msgctxt "Settings page"
 msgid "Save Changes"
 msgstr ""
@@ -5193,7 +5621,7 @@ msgstr ""
 
 #: assets/admin/admin.js:502
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5437
+#: assets/admin/admin.js:5914
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "User"
@@ -5201,9 +5629,9 @@ msgstr ""
 
 #: assets/admin/admin.js:518
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5517
+#: assets/admin/admin.js:6002
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5893
+#: assets/admin/admin.js:6517
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "next"
@@ -5211,9 +5639,9 @@ msgstr ""
 
 #: assets/admin/admin.js:523
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5522
+#: assets/admin/admin.js:6007
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5898
+#: assets/admin/admin.js:6522
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "previous"
@@ -5504,7 +5932,7 @@ msgstr ""
 #: assets/admin/admin.min.js:1
 #: assets/admin/admin.js:3438
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5889
+#: assets/admin/admin.js:6513
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Delete"
@@ -5878,12 +6306,6 @@ msgid "Last Active"
 msgstr ""
 
 #: assets/admin/admin.js:2652
-#: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5762
-#: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5778
-#: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5828
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "User ID"
@@ -6547,6 +6969,10 @@ msgstr ""
 
 #: assets/admin/admin.js:4721
 #: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:5070
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6693
+#: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Loading..."
 msgstr ""
@@ -6623,105 +7049,274 @@ msgctxt "WP Admin"
 msgid "Cancel"
 msgstr ""
 
-#: assets/admin/admin.js:5271
+#: assets/admin/admin.js:5001
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5441
+msgctxt "WP Admin"
+msgid "Failed to load user data"
+msgstr ""
+
+#: assets/admin/admin.js:5089
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Messages Sent"
+msgstr ""
+
+#: assets/admin/admin.js:5091
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:5922
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Conversations"
+msgstr ""
+
+#: assets/admin/admin.js:5093
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6709
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Moderation Status"
+msgstr ""
+
+#: assets/admin/admin.js:5099
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6709
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Whitelisted"
+msgstr ""
+
+#: assets/admin/admin.js:5105
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6709
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Blacklisted"
+msgstr ""
+
+#: assets/admin/admin.js:5110
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Default"
+msgstr ""
+
+#: assets/admin/admin.js:5115
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Messages from this user will bypass pre-moderation."
+msgstr ""
+
+#: assets/admin/admin.js:5115
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Messages from this user will always require pre-moderation."
+msgstr ""
+
+#: assets/admin/admin.js:5115
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Default moderation rules will apply to this user."
+msgstr ""
+
+#: assets/admin/admin.js:5117
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Moderation Actions"
+msgstr ""
+
+#: assets/admin/admin.js:5129
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6742
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Add to Whitelist"
+msgstr ""
+
+#: assets/admin/admin.js:5134
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6728
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Remove from Whitelist"
+msgstr ""
+
+#: assets/admin/admin.js:5143
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6769
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Add to Blacklist"
+msgstr ""
+
+#: assets/admin/admin.js:5148
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6755
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Remove from Blacklist"
+msgstr ""
+
+#: assets/admin/admin.js:5153
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Whitelist: Messages bypass pre-moderation. Blacklist: Messages always require pre-moderation."
+msgstr ""
+
+#: assets/admin/admin.js:5621
+#: assets/admin/admin.min.js:1
+#, js-format
+msgctxt "WP Admin"
+msgid "User ID: %s"
+msgstr ""
+
+#: assets/admin/admin.js:5624
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:5971
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Whitelisted (bypasses premoderation)"
+msgstr ""
+
+#: assets/admin/admin.js:5627
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:5974
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Blacklisted (requires premoderation)"
+msgstr ""
+
+#: assets/admin/admin.js:5634
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Edit user in WP Admin"
+msgstr ""
+
+#: assets/admin/admin.js:5638
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "View guest info"
+msgstr ""
+
+#: assets/admin/admin.js:5745
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:5918
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Messages"
 msgstr ""
 
-#: assets/admin/admin.js:5278
+#: assets/admin/admin.js:5752
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Guests"
 msgstr ""
 
-#: assets/admin/admin.js:5375
+#: assets/admin/admin.js:5852
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5951
+#: assets/admin/admin.js:6777
 #: assets/admin/admin.min.js:1
 #, js-format
 msgctxt "WP Admin"
 msgid "Are you sure you want to delete %s account(s)?"
 msgstr ""
 
-#: assets/admin/admin.js:5391
+#: assets/admin/admin.js:5868
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5647
+#: assets/admin/admin.js:6252
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Search"
 msgstr ""
 
-#: assets/admin/admin.js:5398
+#: assets/admin/admin.js:5875
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Number of users"
 msgstr ""
 
-#: assets/admin/admin.js:5415
+#: assets/admin/admin.js:5892
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "No guests found"
 msgstr ""
 
-#: assets/admin/admin.js:5437
+#: assets/admin/admin.js:5914
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5709
+#: assets/admin/admin.js:6325
 #: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5945
+#: assets/admin/admin.js:6590
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6709
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6872
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "ID"
 msgstr ""
 
-#: assets/admin/admin.js:5445
+#: assets/admin/admin.js:5998
 #: assets/admin/admin.min.js:1
-msgctxt "WP Admin"
-msgid "Conversations"
-msgstr ""
-
-#: assets/admin/admin.js:5513
-#: assets/admin/admin.min.js:1
-#: assets/admin/admin.js:5960
+#: assets/admin/admin.js:6788
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Delete Account"
 msgstr ""
 
-#: assets/admin/admin.js:5622
+#: assets/admin/admin.js:6133
 #: assets/admin/admin.min.js:1
 #, js-format
 msgctxt "WP Admin"
 msgid "Are you sure you want to delete %s message(s)?"
 msgstr ""
 
-#: assets/admin/admin.js:5636
+#: assets/admin/admin.js:6140
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Add this user to whitelist? Their messages will bypass premoderation."
+msgstr ""
+
+#: assets/admin/admin.js:6164
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Remove this user from whitelist?"
+msgstr ""
+
+#: assets/admin/admin.js:6187
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Add this user to blacklist? Their messages will require premoderation."
+msgstr ""
+
+#: assets/admin/admin.js:6211
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Remove this user from blacklist?"
+msgstr ""
+
+#: assets/admin/admin.js:6241
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Filter by Sender"
 msgstr ""
 
-#: assets/admin/admin.js:5656
+#: assets/admin/admin.js:6263
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Conversation ID"
 msgstr ""
 
-#: assets/admin/admin.js:5657
+#: assets/admin/admin.js:6266
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Enter Conversation ID Number"
 msgstr ""
 
-#: assets/admin/admin.js:5665
+#: assets/admin/admin.js:6276
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Number of messages"
 msgstr ""
 
-#: assets/admin/admin.js:5670
+#: assets/admin/admin.js:6281
 #: assets/admin/admin.min.js:1
 #, js-format
 msgctxt "WP Admin"
@@ -6730,71 +7325,94 @@ msgid_plural "%s reported messages are available"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/admin/admin.js:5687
+#: assets/admin/admin.js:6286
+#: assets/admin/admin.min.js:1
+#, js-format
+msgctxt "WP Admin"
+msgid "%s pending message is available"
+msgid_plural "%s pending messages are available"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/admin/admin.js:6303
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "No messages found"
 msgstr ""
 
-#: assets/admin/admin.js:5709
+#: assets/admin/admin.js:6325
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6590
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6872
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Sender"
 msgstr ""
 
-#: assets/admin/admin.js:5709
+#: assets/admin/admin.js:6325
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Receiver"
 msgstr ""
 
-#: assets/admin/admin.js:5709
+#: assets/admin/admin.js:6325
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6590
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6872
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Message"
 msgstr ""
 
-#: assets/admin/admin.js:5709
+#: assets/admin/admin.js:6325
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Info"
 msgstr ""
 
-#: assets/admin/admin.js:5779
+#: assets/admin/admin.js:6394
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
-msgid "Participants Count:"
+msgid "participants"
 msgstr ""
 
-#: assets/admin/admin.js:5784
+#: assets/admin/admin.js:6398
 #: assets/admin/admin.min.js:1
-#: assets/js/bp-messages-app.js:44976
+#: assets/js/bp-messages-app.js:44983
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:40904
+#: assets/js/bp-messages.js:40911
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "This message was deleted"
 msgstr ""
 
-#: assets/admin/admin.js:5791
+#: assets/admin/admin.js:6410
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
-msgid "Conversation ID:"
+msgid "Approve"
 msgstr ""
 
-#: assets/admin/admin.js:5798
+#: assets/admin/admin.js:6420
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Reject"
+msgstr ""
+
+#: assets/admin/admin.js:6433
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Click to filter by this conversation"
 msgstr ""
 
-#: assets/admin/admin.js:5802
+#: assets/admin/admin.js:6437
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "View conversation"
 msgstr ""
 
-#: assets/admin/admin.js:5813
+#: assets/admin/admin.js:6451
 #: assets/admin/admin.min.js:1
 #: assets/js/bp-messages-app.js:17517
 #: assets/js/bp-messages-app.min.js:1
@@ -6805,7 +7423,7 @@ msgctxt "User Reports"
 msgid "Reason"
 msgstr ""
 
-#: assets/admin/admin.js:5813
+#: assets/admin/admin.js:6451
 #: assets/admin/admin.min.js:1
 #: assets/js/bp-messages-app.js:17533
 #: assets/js/bp-messages-app.min.js:1
@@ -6816,82 +7434,192 @@ msgctxt "User Reports"
 msgid "Description"
 msgstr ""
 
-#: assets/admin/admin.js:5813
+#: assets/admin/admin.js:6451
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Reported by"
 msgstr ""
 
-#: assets/admin/admin.js:5829
+#: assets/admin/admin.js:6453
 #: assets/admin/admin.min.js:1
 msgctxt "User Reports"
 msgid "Time"
 msgstr ""
 
-#: assets/admin/admin.js:5837
+#: assets/admin/admin.js:6461
 #: assets/admin/admin.min.js:1
 msgctxt "User Reports"
 msgid "Are you sure you want to delete this report?"
 msgstr ""
 
-#: assets/admin/admin.js:5859
+#: assets/admin/admin.js:6483
 #: assets/admin/admin.min.js:1
 msgctxt "User Reports"
 msgid "Delete report"
 msgstr ""
 
-#: assets/admin/admin.js:5862
+#: assets/admin/admin.js:6486
 #: assets/admin/admin.min.js:1
 msgctxt "User Reports"
 msgid "Are you sure you want to delete this message?"
 msgstr ""
 
-#: assets/admin/admin.js:5875
+#: assets/admin/admin.js:6499
 #: assets/admin/admin.min.js:1
 msgctxt "User Reports"
 msgid "Delete message"
 msgstr ""
 
-#: assets/admin/admin.js:5944
+#: assets/admin/admin.js:6589
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Approve Message"
+msgstr ""
+
+#: assets/admin/admin.js:6602
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Approving..."
+msgstr ""
+
+#: assets/admin/admin.js:6602
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Only approve this message"
+msgstr ""
+
+#: assets/admin/admin.js:6602
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "This action will only approve this message and it will be shown to recipient."
+msgstr ""
+
+#: assets/admin/admin.js:6612
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6894
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6904
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Processing..."
+msgstr ""
+
+#: assets/admin/admin.js:6612
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Approve all user messages and whitelist the user"
+msgstr ""
+
+#: assets/admin/admin.js:6612
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "This action will whitelist the user and approve all his messages, so his messages will not be pre-moderated anymore."
+msgstr ""
+
+#: assets/admin/admin.js:6686
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6697
+#: assets/admin/admin.min.js:1
+#: assets/admin/admin.js:6707
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Guest Info"
 msgstr ""
 
-#: assets/admin/admin.js:5945
+#: assets/admin/admin.js:6704
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Failed to load guest data"
+msgstr ""
+
+#: assets/admin/admin.js:6709
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Display Name"
 msgstr ""
 
-#: assets/admin/admin.js:5945
+#: assets/admin/admin.js:6709
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Messages sent"
 msgstr ""
 
-#: assets/admin/admin.js:5945
+#: assets/admin/admin.js:6709
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Participant of conversations"
 msgstr ""
 
-#: assets/admin/admin.js:5945
+#: assets/admin/admin.js:6709
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Email Address"
 msgstr ""
 
-#: assets/admin/admin.js:5945
+#: assets/admin/admin.js:6709
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Last IP Address"
 msgstr ""
 
-#: assets/admin/admin.js:5945
+#: assets/admin/admin.js:6709
 #: assets/admin/admin.min.js:1
 msgctxt "WP Admin"
 msgid "Registered at"
+msgstr ""
+
+#: assets/admin/admin.js:6709
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Normal"
+msgstr ""
+
+#: assets/admin/admin.js:6871
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Reject Message"
+msgstr ""
+
+#: assets/admin/admin.js:6884
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Deleting..."
+msgstr ""
+
+#: assets/admin/admin.js:6884
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Only delete this message"
+msgstr ""
+
+#: assets/admin/admin.js:6884
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "This action will only delete this message. The sender can still send new messages."
+msgstr ""
+
+#: assets/admin/admin.js:6894
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Delete this message and blacklist the user"
+msgstr ""
+
+#: assets/admin/admin.js:6894
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "This action will delete this message and add the user to the blacklist, so all their future messages will require pre-moderation."
+msgstr ""
+
+#: assets/admin/admin.js:6904
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "Delete all pending messages and blacklist the user"
+msgstr ""
+
+#: assets/admin/admin.js:6904
+#: assets/admin/admin.min.js:1
+msgctxt "WP Admin"
+msgid "This action will delete all pending messages from this user and add them to the blacklist, so all their future messages will require pre-moderation."
 msgstr ""
 
 #: assets/js/bp-messages-app.js:4384
@@ -7025,9 +7753,9 @@ msgstr ""
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages-app.js:9341
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:34808
+#: assets/js/bp-messages-app.js:34813
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:34944
+#: assets/js/bp-messages-app.js:34949
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages.js:3177
 #: assets/js/bp-messages-premium.min.js:1
@@ -7038,10 +7766,10 @@ msgstr ""
 #: assets/js/bp-messages.js:5524
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:30988
+#: assets/js/bp-messages.js:30993
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:31124
+#: assets/js/bp-messages.js:31129
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Media Inputs"
@@ -7228,9 +7956,9 @@ msgstr ""
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages-app.js:9336
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:34805
+#: assets/js/bp-messages-app.js:34810
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:34855
+#: assets/js/bp-messages-app.js:34860
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages.js:3954
 #: assets/js/bp-messages-premium.min.js:1
@@ -7238,10 +7966,10 @@ msgstr ""
 #: assets/js/bp-messages.js:5519
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:30985
+#: assets/js/bp-messages.js:30990
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:31035
+#: assets/js/bp-messages.js:31040
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Media Inputs"
@@ -7382,12 +8110,12 @@ msgstr ""
 
 #: assets/js/bp-messages-app.js:9353
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:51747
+#: assets/js/bp-messages-app.js:51754
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages.js:5536
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:45357
+#: assets/js/bp-messages.js:45364
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Private Call Screen"
@@ -7504,12 +8232,12 @@ msgstr ""
 
 #: assets/js/bp-messages-app.js:9426
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:51755
+#: assets/js/bp-messages-app.js:51762
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages.js:5609
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:45365
+#: assets/js/bp-messages.js:45372
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Private Call Screen"
@@ -8415,12 +9143,12 @@ msgstr ""
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages-app.js:21329
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:44341
+#: assets/js/bp-messages-app.js:44348
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages.js:17243
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:40274
+#: assets/js/bp-messages.js:40281
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Login"
@@ -8430,12 +9158,12 @@ msgstr ""
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages-app.js:21331
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:44344
+#: assets/js/bp-messages-app.js:44351
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages.js:17245
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:40277
+#: assets/js/bp-messages.js:40284
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Register"
@@ -9295,12 +10023,12 @@ msgstr ""
 
 #: assets/js/bp-messages-app.js:20463
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:44348
+#: assets/js/bp-messages-app.js:44355
 #: assets/js/bp-messages-app.min.js:1
 #: assets/js/bp-messages.js:16383
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:40281
+#: assets/js/bp-messages.js:40288
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Continue as guest"
@@ -11816,95 +12544,75 @@ msgctxt "Thread restoring"
 msgid "Conversation restored"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:33903
+#: assets/js/bp-messages-app.js:33908
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:30093
+#: assets/js/bp-messages.js:30098
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Are you sure you want to mute this conversation?"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:33932
+#: assets/js/bp-messages-app.js:33937
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:30122
+#: assets/js/bp-messages.js:30127
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Are you sure you want to unmute this conversation?"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:34096
+#: assets/js/bp-messages-app.js:34101
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:30284
+#: assets/js/bp-messages.js:30289
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Messages pinning"
 msgid "Are you sure you want to unpin this message?"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:34126
+#: assets/js/bp-messages-app.js:34131
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:30314
+#: assets/js/bp-messages.js:30319
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Messages pinning"
 msgid "Error while unpinning message"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:34132
+#: assets/js/bp-messages-app.js:34137
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:30320
+#: assets/js/bp-messages.js:30325
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Messages pinning"
 msgid "Unpinning message"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:34139
+#: assets/js/bp-messages-app.js:34144
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:30327
+#: assets/js/bp-messages.js:30332
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Messages pinning"
 msgid "Message unpinned"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:34674
+#: assets/js/bp-messages-app.js:34679
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:30855
+#: assets/js/bp-messages.js:30860
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Calling Features - Device Name when error triggered"
 msgid "Camera or Microphone"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:34678
+#: assets/js/bp-messages-app.js:34683
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:30859
+#: assets/js/bp-messages.js:30864
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 #, js-format
 msgctxt "Calling Features - Device not found error"
 msgid "%s not found"
-msgstr ""
-
-#: assets/js/bp-messages-app.js:34681
-#: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:30862
-#: assets/js/bp-messages-premium.min.js:1
-#: assets/js/bp-messages-free.min.js:1
-#, js-format
-msgctxt "Calling Features - Device no permission error"
-msgid "No permission to access %s. Please ensure access to %s is allowed in your browser settings."
-msgstr ""
-
-#: assets/js/bp-messages-app.js:34684
-#: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:30865
-#: assets/js/bp-messages-premium.min.js:1
-#: assets/js/bp-messages-free.min.js:1
-#, js-format
-msgctxt "Calling Features - Device already in use error"
-msgid "%s is already in use. Ensure that its not used by other application or select other %s if available."
 msgstr ""
 
 #: assets/js/bp-messages-app.js:34686
@@ -11913,128 +12621,148 @@ msgstr ""
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 #, js-format
+msgctxt "Calling Features - Device no permission error"
+msgid "No permission to access %s. Please ensure access to %s is allowed in your browser settings."
+msgstr ""
+
+#: assets/js/bp-messages-app.js:34689
+#: assets/js/bp-messages-app.min.js:1
+#: assets/js/bp-messages.js:30870
+#: assets/js/bp-messages-premium.min.js:1
+#: assets/js/bp-messages-free.min.js:1
+#, js-format
+msgctxt "Calling Features - Device already in use error"
+msgid "%s is already in use. Ensure that its not used by other application or select other %s if available."
+msgstr ""
+
+#: assets/js/bp-messages-app.js:34691
+#: assets/js/bp-messages-app.min.js:1
+#: assets/js/bp-messages.js:30872
+#: assets/js/bp-messages-premium.min.js:1
+#: assets/js/bp-messages-free.min.js:1
+#, js-format
 msgctxt "Calling Features - Device unknown error"
 msgid "Unknown error while trying to access %s"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:34904
+#: assets/js/bp-messages-app.js:34909
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:31084
+#: assets/js/bp-messages.js:31089
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Media Inputs"
 msgid "Screen"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:40892
+#: assets/js/bp-messages-app.js:40897
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:36857
+#: assets/js/bp-messages.js:36862
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Shortcode error"
 msgid "You can not make a call to yourself"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:40894
+#: assets/js/bp-messages-app.js:40899
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:36859
+#: assets/js/bp-messages.js:36864
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Shortcode error"
 msgid "You can not start a conversation with yourself"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:40937
+#: assets/js/bp-messages-app.js:40942
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:41037
+#: assets/js/bp-messages-app.js:41042
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:44412
+#: assets/js/bp-messages-app.js:44419
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:36902
+#: assets/js/bp-messages.js:36907
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:37002
+#: assets/js/bp-messages.js:37007
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:40344
+#: assets/js/bp-messages.js:40351
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Authorization required"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:43050
+#: assets/js/bp-messages-app.js:43057
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:43078
+#: assets/js/bp-messages-app.js:43085
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:38997
+#: assets/js/bp-messages.js:39004
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:39025
+#: assets/js/bp-messages.js:39032
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Push Notifications"
 msgid "Successfully subscribed to Web Push notifications"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:43070
+#: assets/js/bp-messages-app.js:43077
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:39017
+#: assets/js/bp-messages.js:39024
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Push Notifications"
 msgid "Failed to subscribe to Web Push notifications. Please ensure that your web browser permission settings allows to send notifications at this website."
 msgstr ""
 
-#: assets/js/bp-messages-app.js:43130
+#: assets/js/bp-messages-app.js:43137
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:39077
+#: assets/js/bp-messages.js:39084
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Push Notifications"
 msgid "Successfully unsubscribed from Web Push notifications"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:44336
+#: assets/js/bp-messages-app.js:44343
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:40269
+#: assets/js/bp-messages.js:40276
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Continue with account"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:44356
+#: assets/js/bp-messages-app.js:44363
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:40289
+#: assets/js/bp-messages.js:40296
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Continue"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:45185
+#: assets/js/bp-messages-app.js:45192
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:41112
+#: assets/js/bp-messages.js:41119
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Messages from blocked user"
 msgid "Message hidden"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:45212
+#: assets/js/bp-messages-app.js:45219
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:41139
+#: assets/js/bp-messages.js:41146
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgid "Rich Content"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:45218
+#: assets/js/bp-messages-app.js:45225
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages-app.js:45286
+#: assets/js/bp-messages-app.js:45293
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:41145
+#: assets/js/bp-messages.js:41152
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
-#: assets/js/bp-messages.js:41212
+#: assets/js/bp-messages.js:41219
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 #, js-format
@@ -12044,54 +12772,54 @@ msgid_plural "%s attachments"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/bp-messages-app.js:49887
+#: assets/js/bp-messages-app.js:49894
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:43510
+#: assets/js/bp-messages.js:43517
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Private Call Screen"
 msgid "User rejected your call"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:49890
+#: assets/js/bp-messages-app.js:49897
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:43513
+#: assets/js/bp-messages.js:43520
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Private Call Screen"
 msgid "User you are trying to call is already in call. Please try later."
 msgstr ""
 
-#: assets/js/bp-messages-app.js:51746
+#: assets/js/bp-messages-app.js:51753
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:45356
+#: assets/js/bp-messages.js:45363
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Private Call - On Site Message"
 msgid "Incoming Video Call"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:51746
+#: assets/js/bp-messages-app.js:51753
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:45356
+#: assets/js/bp-messages.js:45363
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Private Call - On Site Message"
 msgid "Incoming Audio Call"
 msgstr ""
 
-#: assets/js/bp-messages-app.js:52425
+#: assets/js/bp-messages-app.js:52432
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:46161
+#: assets/js/bp-messages.js:46168
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Rest API Error"
 msgid "Authorization failed. Please check if you are still authorized at this website."
 msgstr ""
 
-#: assets/js/bp-messages-app.js:70842
+#: assets/js/bp-messages-app.js:70849
 #: assets/js/bp-messages-app.min.js:1
-#: assets/js/bp-messages.js:64352
+#: assets/js/bp-messages.js:64359
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Onsite notifications"
@@ -12126,21 +12854,21 @@ msgctxt "Mini Widgets"
 msgid "Start a new conversation"
 msgstr ""
 
-#: assets/js/bp-messages.js:45924
+#: assets/js/bp-messages.js:45931
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Push Request Proposal"
 msgid "Enable browser push notifications to receive private messages when you are offline?"
 msgstr ""
 
-#: assets/js/bp-messages.js:45948
+#: assets/js/bp-messages.js:45955
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Push Request Proposal"
 msgid "Enable"
 msgstr ""
 
-#: assets/js/bp-messages.js:45956
+#: assets/js/bp-messages.js:45963
 #: assets/js/bp-messages-premium.min.js:1
 #: assets/js/bp-messages-free.min.js:1
 msgctxt "Push Request Proposal"
