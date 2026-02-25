@@ -93,6 +93,13 @@ $has_late_message = ob_get_clean();
         display: block;
     }
 
+    .bpbm-sub-tabs .nav-tab{
+        font-size: 13px;
+        padding: 6px 10px;
+        line-height: 1.4;
+        margin-bottom: -1px;
+    }
+
     td.attachments-formats ul{
         display: inline-block;
         vertical-align: top;
@@ -397,6 +404,73 @@ $has_late_message = ob_get_clean();
             }
         }
 
+        changeProxyVisibility();
+
+        $('input[name="attachmentsProxy"]').change(function () {
+            changeProxyVisibility();
+        });
+
+        $('#bpbm-proxy-method').change(function () {
+            changeProxyMethodVisibility();
+        });
+
+        function changeProxyVisibility() {
+            var proxyEnabled = $('input[name="attachmentsProxy"]').is(':checked');
+            if ( proxyEnabled ) {
+                $('.bpbm-proxy-method-row').show();
+                changeProxyMethodVisibility();
+            } else {
+                $('.bpbm-proxy-method-row').hide();
+                $('.bpbm-proxy-xaccel-row').hide();
+            }
+        }
+
+        function changeProxyMethodVisibility() {
+            var proxyEnabled = $('input[name="attachmentsProxy"]').is(':checked');
+            var method = $('#bpbm-proxy-method').val();
+            if ( proxyEnabled && method === 'xaccel' ) {
+                $('.bpbm-proxy-xaccel-row').show();
+            } else {
+                $('.bpbm-proxy-xaccel-row').hide();
+            }
+            $('#bpbm-proxy-test-result').html('');
+        }
+
+        $('#bpbm-test-proxy-method').on('click', function() {
+            var btn = $(this);
+            var result = $('#bpbm-proxy-test-result');
+            var method = $('#bpbm-proxy-method').val();
+            var data = { method: method };
+
+            if ( method === 'xaccel' ) {
+                data.xaccel_prefix = $('input[name="attachmentsXAccelPrefix"]').val();
+            }
+
+            btn.attr('disabled', true);
+            result.html('<span style="color: #666;"><?php echo esc_js( _x( 'Testing...', 'Settings page', 'bp-better-messages' ) ); ?></span>');
+
+            jQuery.ajax({
+                url: '<?php echo esc_url( get_rest_url( null, 'better-messages/v1/admin/testProxyMethod' ) ); ?>',
+                method: 'POST',
+                data: JSON.stringify(data),
+                contentType: 'application/json',
+                dataType: 'text',
+                beforeSend: function(xhr) {
+                    xhr.setRequestHeader('X-WP-Nonce', '<?php echo wp_create_nonce( 'wp_rest' ); ?>');
+                }
+            }).done(function(response) {
+                if ( response.trim() === 'BM_PROXY_TEST_OK' ) {
+                    result.html('<span style="color: #00a32a; font-weight: bold;"><?php echo esc_js( _x( 'Working!', 'Settings page', 'bp-better-messages' ) ); ?></span>');
+                } else {
+                    result.html('<span style="color: #d63638;"><?php echo esc_js( _x( 'Failed — method not supported by your server', 'Settings page', 'bp-better-messages' ) ); ?></span>');
+                }
+            }).fail(function() {
+                result.html('<span style="color: #d63638;"><?php echo esc_js( _x( 'Failed — method not supported by your server', 'Settings page', 'bp-better-messages' ) ); ?></span>');
+            }).always(function() {
+                btn.attr('disabled', false);
+            });
+        });
+
         changeLocation();
 
         $('select[name="chatPage"]').change(function () {
@@ -439,23 +513,28 @@ $has_late_message = ob_get_clean();
         var messageViewer = $('#bpbm-messages-viewer');
         var allowReports = $('#bpbm-allow-reports');
         var messagesPremoderation = $('#bpbm-premoderation');
+        var aiModerationEnabled = $('#bpbm-ai-moderation');
 
         messageViewer.on('change', changeMessageViewer);
         messagesPremoderation.on('change', changePremoderation);
         allowReports.on('change', changeModerationNotificationEmails);
+        aiModerationEnabled.on('change', changeAiModeration);
 
         changeMessageViewer();
         changePremoderation();
         changeModerationNotificationEmails();
+        changeAiModeration();
 
         function changeMessageViewer(){
             var viewerEnabled = messageViewer.is(':checked');
 
             allowReports.attr('disabled', !viewerEnabled);
             messagesPremoderation.attr('disabled', !viewerEnabled);
+            aiModerationEnabled.attr('disabled', !viewerEnabled);
 
             changePremoderation();
             changeModerationNotificationEmails();
+            changeAiModeration();
         }
 
         function changePremoderation(){
@@ -476,13 +555,88 @@ $has_late_message = ob_get_clean();
             var viewerEnabled = messageViewer.is(':checked');
             var premoderationEnabled = messagesPremoderation.is(':checked') && viewerEnabled;
             var reportsEnabled = allowReports.is(':checked') && viewerEnabled;
+            var aiModEnabled = aiModerationEnabled.is(':checked') && viewerEnabled;
 
-            // Notification emails should be enabled if either premoderation OR reports is enabled
-            var notificationEmailsEnabled = premoderationEnabled || reportsEnabled;
+            // Notification emails should be enabled if either premoderation, reports, or AI moderation is enabled
+            var notificationEmailsEnabled = premoderationEnabled || reportsEnabled || aiModEnabled;
 
             var notificationEmailsTextarea = $('#bpbm-notification-emails');
             notificationEmailsTextarea.attr('disabled', !notificationEmailsEnabled);
             notificationEmailsTextarea.css('opacity', notificationEmailsEnabled ? '1' : '0.5');
+        }
+
+        function changeAiModeration(){
+            var viewerEnabled = messageViewer.is(':checked');
+            var aiModEnabled = aiModerationEnabled.is(':checked') && viewerEnabled;
+
+            var aiModerationRows = $('.bpbm-ai-moderation-row');
+            aiModerationRows.find('input, select').attr('disabled', !aiModEnabled);
+            aiModerationRows.css('opacity', aiModEnabled ? '1' : '0.5');
+
+            changeModerationNotificationEmails();
+        }
+
+        var voiceTranscription = $('#bpbm-voice-transcription');
+        var voiceTranscriptionModelsLoaded = false;
+
+        voiceTranscription.on('change', changeVoiceTranscription);
+        changeVoiceTranscription();
+
+        // Load transcription models when OpenAI tab becomes visible
+        $('a.nav-tab[href="#integrations_openai"]').on('click touchstart', function(){
+            loadTranscriptionModelsIfNeeded();
+        });
+
+        // Also check on page load if OpenAI tab is already active (direct URL with hash)
+        if( $('#integrations_openai').hasClass('active') ){
+            loadTranscriptionModelsIfNeeded();
+        }
+
+        function changeVoiceTranscription(){
+            var enabled = voiceTranscription.is(':checked');
+            var modelRow = $('.bpbm-voice-transcription-row');
+
+            modelRow.find('select, textarea').attr('disabled', !enabled);
+            modelRow.css('opacity', enabled ? '1' : '0.5');
+
+            // If user enables checkbox while OpenAI tab is visible, load models
+            if( enabled && $('#integrations_openai').hasClass('active') ){
+                loadTranscriptionModelsIfNeeded();
+            }
+        }
+
+        function loadTranscriptionModelsIfNeeded(){
+            if( voiceTranscriptionModelsLoaded ) return;
+            if( ! voiceTranscription.is(':checked') ) return;
+
+            voiceTranscriptionModelsLoaded = true;
+            var modelSelect = $('#bpbm-voice-transcription-model');
+            var currentVal = modelSelect.val();
+
+            modelSelect.prop('disabled', true);
+            modelSelect.html('<option value="' + currentVal + '"><?php echo esc_js( _x( 'Loading...', 'Settings page', 'bp-better-messages' ) ); ?></option>');
+
+            jQuery.ajax({
+                url: '<?php echo esc_url( get_rest_url( null, 'better-messages/v1/admin/ai/getTranscriptionModels' ) ); ?>',
+                method: 'GET',
+                beforeSend: function(xhr) {
+                    xhr.setRequestHeader('X-WP-Nonce', '<?php echo wp_create_nonce( 'wp_rest' ); ?>');
+                }
+            }).done(function(models) {
+                modelSelect.empty();
+                if( models && models.length > 0 ){
+                    for( var i = 0; i < models.length; i++ ){
+                        var selected = models[i] === currentVal ? ' selected' : '';
+                        modelSelect.append('<option value="' + models[i] + '"' + selected + '>' + models[i] + '</option>');
+                    }
+                } else {
+                    modelSelect.html('<option value="whisper-1">whisper-1</option>');
+                }
+            }).fail(function() {
+                modelSelect.html('<option value="' + currentVal + '">' + currentVal + '</option>');
+            }).always(function() {
+                modelSelect.prop('disabled', false);
+            });
         }
 
         function changeReactionStatuses(){
@@ -745,7 +899,9 @@ $has_late_message = ob_get_clean();
                                     $output .= "\t<option value=\"woocommerce\" " . selected($parsed_args['selected'], 'woocommerce', false) . ">" . _x('Show in WooCommerce My Account',  'Settings page', 'bp-better-message' ) . "</option>\n";
                                 }
 
-
+                                if( defined('SUREDASHBOARD_VER') ) {
+                                    $output .= "\t<option value=\"suredash-portal\" " . selected($parsed_args['selected'], 'suredash-portal', false) . ">" . _x('Show in SureDash Portal',  'Settings page', 'bp-better-messages' ) . "</option>\n";
+                                }
 
                                 if ( ! empty( $pages ) ) {
                                     $output .= walk_page_dropdown_tree( $pages, $parsed_args['depth'], $parsed_args );
@@ -1045,11 +1201,11 @@ $has_late_message = ob_get_clean();
                                             var showLocked = true;
                                             if (code === 'license_valid') {
                                                 checking.parent().addClass('bpbm-ok');
-                                                var message = '<span class="dashicons dashicons-yes-alt"></span> <?php echo esc_attr_x('All good, WebSocket server know about this domain, all should be working good.', 'Settings page', 'bp-better-messages'); ?>';
+                                                var message = '<span class="dashicons dashicons-yes-alt"></span> <?php echo esc_js( _x('All good, WebSocket server know about this domain, all should be working good.', 'Settings page', 'bp-better-messages') ); ?>';
                                             } else {
                                                 checking.parent().addClass('bpbm-error');
 
-                                                var message = '<span class="dashicons dashicons-dismiss"></span> <?php echo esc_attr_x('WebSocket server does not know about this domain, realtime functionality will not work. Please ensure that license is attached properly to this website.', 'Settings page', 'bp-better-messages'); ?>';
+                                                var message = '<span class="dashicons dashicons-dismiss"></span> <?php echo esc_js( _x('WebSocket server does not know about this domain, realtime functionality will not work. Please ensure that license is attached properly to this website.', 'Settings page', 'bp-better-messages') ); ?>';
 
                                                 if (code === 'license_valid_but_not_for_domain') {
                                                     if (Array.isArray(response.domains) && response.domains.length > 0) {
@@ -1313,6 +1469,15 @@ $has_late_message = ob_get_clean();
                                         <p style="font-size: 10px;"><?php _ex( 'Users will be able to pin specific conversations to the top of conversations list', 'Settings page', 'bp-better-messages' ); ?></p>
                                     </th>
                                 </tr>
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="enableDrafts" type="checkbox" <?php checked( $this->settings[ 'enableDrafts' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Enable Draft Messages', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Automatically save unsent messages as drafts and restore them when returning to a conversation', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
                                 </tbody>
                             </table>
                         </fieldset>
@@ -1378,6 +1543,31 @@ $has_late_message = ob_get_clean();
                                     <th>
                                         <?php _ex( 'Add "Private Message" button to message context menu', 'Settings page', 'bp-better-messages' ); ?>
                                         <p style="font-size: 10px;"><?php _ex( 'Enables easy way to send message to specific user in group conversations by opening his message context menu', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="enableForwardMessages" type="checkbox" <?php checked( $this->settings[ 'enableForwardMessages' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th>
+                                        <?php _ex( 'Enable Forward Messages', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Allow users to forward messages to other conversations', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+                                <tr valign="top">
+                                    <td style="padding:0"></td>
+                                    <th style="padding:0">
+                                        <table>
+                                            <tbody>
+                                            <tr>
+                                                <td style="padding:0">
+                                                    <input style="vertical-align: middle;" name="forwardMessagesAttribution" type="checkbox" <?php checked( $this->settings[ 'forwardMessagesAttribution' ], '1' ); ?> value="1" />
+                                                    <label style="padding-left:5px"><?php _ex( 'Show "Forwarded from" attribution on forwarded messages', 'Settings page', 'bp-better-messages' ); ?></label>
+                                                </td>
+                                            </tr>
+                                            </tbody>
+                                        </table>
                                     </th>
                                 </tr>
 
@@ -1673,6 +1863,16 @@ $has_late_message = ob_get_clean();
                                     <th scope="row" valign="top">
                                         <?php _ex( 'Disable Favorite Messages', 'Settings page', 'bp-better-messages' ); ?>
                                         <p style="font-size: 10px;"><?php _ex( 'Disables favorite messages functionality', 'Settings page', 'bp-better-messages' ); ?></p>
+                                    </th>
+                                </tr>
+
+                                <tr valign="top" class="">
+                                    <td>
+                                        <input name="enableUnreadFilter" type="checkbox" <?php checked( $this->settings[ 'enableUnreadFilter' ], '1' ); ?> value="1" />
+                                    </td>
+                                    <th scope="row" valign="top">
+                                        <?php _ex( 'Enable Unread Filter', 'Settings page', 'bp-better-messages' ); ?>
+                                        <p style="font-size: 10px;"><?php _ex( 'Enables button to filter conversations list to show only unread conversations', 'Settings page', 'bp-better-messages' ); ?></p>
                                     </th>
                                 </tr>
 
@@ -2154,6 +2354,99 @@ $has_late_message = ob_get_clean();
                 </tr>
                 <tr valign="top" class="">
                     <th scope="row" valign="top">
+                        <?php _ex( 'Attachments browser', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Show "Attachments" tab in conversation details where users can browse all shared photos, videos, audio and files', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <input name="attachmentsBrowserEnable" type="checkbox" <?php checked( $this->settings[ 'attachmentsBrowserEnable' ], '1' ); ?> value="1" />
+                    </td>
+                </tr>
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Protect files with proxy', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Serve files through PHP proxy to verify user access. Direct file URLs will be blocked.', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <p style="font-size: 10px; color: #666;"><?php _ex( 'Serving files through PHP may increase server load. Configure the file serving method below to optimize performance.', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <input name="attachmentsProxy" type="checkbox" <?php checked( $this->settings[ 'attachmentsProxy' ], '1' ); ?> value="1" />
+                    </td>
+                </tr>
+                <?php
+                $server_capabilities = Better_Messages_Files::detect_server_capabilities();
+                $detected_server = $server_capabilities['server'];
+                ?>
+                <tr valign="top" class="bpbm-proxy-method-row" style="<?php if ( $this->settings['attachmentsProxy'] !== '1' ) echo 'display:none;'; ?>">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'File Serving Method', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Choose how files are served after access is verified. Web server methods significantly reduce PHP memory usage.', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <p style="font-size: 10px; color: #666;">
+                            <?php printf( _x( 'Detected server: %s', 'Settings page', 'bp-better-messages' ), '<strong>' . esc_html( ucfirst( $detected_server ) ) . '</strong>' ); ?>
+                        </p>
+                    </th>
+                    <td>
+                        <select name="attachmentsProxyMethod" id="bpbm-proxy-method">
+                            <option value="php" <?php selected( $this->settings['attachmentsProxyMethod'], 'php' ); ?>>
+                                <?php _ex( 'PHP readfile — Slow', 'Settings page', 'bp-better-messages' ); ?>
+                            </option>
+                            <option value="xsendfile" <?php selected( $this->settings['attachmentsProxyMethod'], 'xsendfile' ); ?>>
+                                <?php _ex( 'X-Sendfile (Apache / LiteSpeed) — Fast', 'Settings page', 'bp-better-messages' ); ?>
+                            </option>
+                            <option value="xaccel" <?php selected( $this->settings['attachmentsProxyMethod'], 'xaccel' ); ?>>
+                                <?php _ex( 'X-Accel-Redirect (Nginx) — Fast', 'Settings page', 'bp-better-messages' ); ?>
+                            </option>
+                            <option value="litespeed" <?php selected( $this->settings['attachmentsProxyMethod'], 'litespeed' ); ?>>
+                                <?php _ex( 'X-LiteSpeed-Location (LiteSpeed) — Fast', 'Settings page', 'bp-better-messages' ); ?>
+                            </option>
+                        </select>
+                        <button type="button" id="bpbm-test-proxy-method" class="button" style="margin-left: 5px;"><?php _ex( 'Test', 'Settings page', 'bp-better-messages' ); ?></button>
+                        <span id="bpbm-proxy-test-result" style="margin-left: 8px;"></span>
+                        <?php if ( $detected_server === 'apache' && ! in_array( 'xsendfile', $server_capabilities['available'], true ) ) : ?>
+                            <p style="font-size: 11px; color: #d63638; margin-top: 5px;">
+                                <?php _ex( 'Apache detected but mod_xsendfile module was not confirmed. You may need to install and enable mod_xsendfile.', 'Settings page', 'bp-better-messages' ); ?>
+                            </p>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+                <tr valign="top" class="bpbm-proxy-xaccel-row" style="<?php if ( $this->settings['attachmentsProxy'] !== '1' || $this->settings['attachmentsProxyMethod'] !== 'xaccel' ) echo 'display:none;'; ?>">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'X-Accel-Redirect Prefix', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'The internal location prefix configured in your Nginx server block.', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <input type="text" name="attachmentsXAccelPrefix" value="<?php echo esc_attr( $this->settings['attachmentsXAccelPrefix'] ); ?>" style="width: 300px;" />
+                        <?php $uploads_path = esc_html( trailingslashit( wp_upload_dir()['basedir'] ) ); ?>
+                        <p style="font-size: 11px; color: #666; margin-top: 5px;">
+                            <?php _ex( 'Example Nginx configuration:', 'Settings page', 'bp-better-messages' ); ?>
+                        </p>
+                        <pre style="background: #f0f0f1; padding: 10px; font-size: 12px; max-width: 550px; overflow-x: auto;">location /bm-files/ {
+    internal;
+    alias <?php echo $uploads_path; ?>;
+}</pre>
+                    </td>
+                </tr>
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'File Upload Method', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Choose how files are uploaded', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <label style="margin-right: 15px;">
+                            <input type="radio" name="attachmentsUploadMethod" value="post" <?php checked( $this->settings['attachmentsUploadMethod'], 'post' ); ?> />
+                            <?php _ex( 'Standard POST Upload', 'Settings page', 'bp-better-messages' ); ?>
+                        </label>
+                        <label>
+                            <input type="radio" name="attachmentsUploadMethod" value="tus" <?php checked( $this->settings['attachmentsUploadMethod'], 'tus' ); ?> />
+                            <?php _ex( 'TUS (Resumable Upload)', 'Settings page', 'bp-better-messages' ); ?>
+                        </label>
+                        <p style="font-size: 10px; color: #666; margin-top: 4px;">
+                            <?php _ex( 'Standard POST is limited by PHP upload_max_filesize and post_max_size settings.', 'Settings page', 'bp-better-messages' ); ?>
+                            <br/>
+                            <?php _ex( 'TUS bypasses these limits and supports more reliable resumable uploads, but some hosting providers block TUS requests with their firewall (WAF). If file uploads fail with TUS, switch to Standard POST.', 'Settings page', 'bp-better-messages' ); ?>
+                        </p>
+                    </td>
+                </tr>
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
                         <?php _ex( 'Allow to capture photos', 'Settings page','bp-better-messages' ); ?>
                         <p style="font-size: 10px;"><?php _ex( 'Allow to capture photos from user webcam', 'Settings page','bp-better-messages' ); ?></p>
                         <p style="font-size: 10px;"><?php _ex( '.jpg or .png format must be enabled', 'Settings page','bp-better-messages' ); ?></p>
@@ -2176,7 +2469,7 @@ $has_late_message = ob_get_clean();
                         <?php _ex( 'Max attachment size', 'Settings page', 'bp-better-messages' ); ?>
                     </th>
                     <td>
-                        <input name="attachmentsMaxSize" type="number" value="<?php esc_attr_e( $this->settings[ 'attachmentsMaxSize' ] ); ?>"/> Mb
+                        <input name="attachmentsMaxSize" type="number" min="1" value="<?php esc_attr_e( $this->settings[ 'attachmentsMaxSize' ] ); ?>"/> Mb
                     </td>
                 </tr>
                 <tr valign="top" class="">
@@ -2730,7 +3023,7 @@ $has_late_message = ob_get_clean();
                     // Select email logo from media library
                     function selectEmailLogo() {
                         var selectFrame = wp.media({
-                            title: '<?php _ex( 'Select Email Logo', 'Settings page', 'bp-better-messages' ); ?>',
+                            title: '<?php echo esc_js( _x( 'Select Email Logo', 'Settings page', 'bp-better-messages' ) ); ?>',
                             library: { type: 'image' },
                             multiple: false
                         });
@@ -2751,7 +3044,7 @@ $has_late_message = ob_get_clean();
 
                     // Reset/remove email logo
                     function resetEmailLogo() {
-                        if (!confirm('<?php _ex( 'Are you sure you want to remove the logo?', 'Settings page', 'bp-better-messages' ); ?>')) return;
+                        if (!confirm('<?php echo esc_js( _x( 'Are you sure you want to remove the logo?', 'Settings page', 'bp-better-messages' ) ); ?>')) return;
 
                         document.getElementById('emailLogoId').value = '0';
                         document.getElementById('emailLogoPreview').style.display = 'none';
@@ -2760,7 +3053,7 @@ $has_late_message = ob_get_clean();
 
                     // Reset email colors to defaults
                     function resetEmailTemplateColors() {
-                        if (!confirm('<?php _ex( 'Are you sure you want to reset colors to default?', 'Settings page', 'bp-better-messages' ); ?>')) return;
+                        if (!confirm('<?php echo esc_js( _x( 'Are you sure you want to reset colors to default?', 'Settings page', 'bp-better-messages' ) ); ?>')) return;
 
                         var defaults = {
                             'emailPrimaryColor': '#21759b',
@@ -2789,7 +3082,7 @@ $has_late_message = ob_get_clean();
                         var textColor = document.getElementById('emailTextColor').value || '#333333';
                         var headerText = document.querySelector('input[name="emailHeaderText"]').value || 'Hi John,';
                         var footerText = document.querySelector('input[name="emailFooterText"]').value || '<?php echo esc_js( get_bloginfo('name') ); ?>';
-                        var buttonText = document.querySelector('input[name="emailButtonText"]').value || '<?php _ex( 'View Conversation', 'Settings page', 'bp-better-messages' ); ?>';
+                        var buttonText = document.querySelector('input[name="emailButtonText"]').value || '<?php echo esc_js( _x( 'View Conversation', 'Settings page', 'bp-better-messages' ) ); ?>';
                         var logoUrl = '';
                         var logoPreview = document.querySelector('#emailLogoPreview img');
                         if (logoPreview && document.getElementById('emailLogoPreview').style.display !== 'none') {
@@ -2876,7 +3169,7 @@ $has_late_message = ob_get_clean();
 
                     // Load default email template into custom HTML textarea
                     function loadDefaultEmailTemplate() {
-                        if (!confirm('<?php _ex( 'This will replace your current custom template. Continue?', 'Settings page', 'bp-better-messages' ); ?>')) return;
+                        if (!confirm('<?php echo esc_js( _x( 'This will replace your current custom template. Continue?', 'Settings page', 'bp-better-messages' ) ); ?>')) return;
 
                         // Get current color values from form inputs
                         var primaryColor = document.querySelector('input[name="emailPrimaryColor"]').value || '#21759b';
@@ -2974,7 +3267,7 @@ $has_late_message = ob_get_clean();
                         var template = document.getElementById('emailCustomHtml').value;
 
                         if (!template.trim()) {
-                            alert('<?php _ex( 'Please enter a custom template first, or load the default template.', 'Settings page', 'bp-better-messages' ); ?>');
+                            alert('<?php echo esc_js( _x( 'Please enter a custom template first, or load the default template.', 'Settings page', 'bp-better-messages' ) ); ?>');
                             return;
                         }
 
@@ -3013,13 +3306,13 @@ $has_late_message = ob_get_clean();
                         var status = document.getElementById('bmTestEmailStatus');
 
                         if (!email || !email.includes('@')) {
-                            alert('<?php _ex( 'Please enter a valid email address.', 'Settings page', 'bp-better-messages' ); ?>');
+                            alert('<?php echo esc_js( _x( 'Please enter a valid email address.', 'Settings page', 'bp-better-messages' ) ); ?>');
                             return;
                         }
 
                         // Disable button and show loading
                         button.classList.add('disabled');
-                        button.textContent = '<?php _ex( 'Sending...', 'Settings page', 'bp-better-messages' ); ?>';
+                        button.textContent = '<?php echo esc_js( _x( 'Sending...', 'Settings page', 'bp-better-messages' ) ); ?>';
                         status.style.display = 'none';
 
                         jQuery.ajax({
@@ -3034,7 +3327,7 @@ $has_late_message = ob_get_clean();
                             }),
                             success: function(response) {
                                 button.classList.remove('disabled');
-                                button.textContent = '<?php _ex( 'Send Test Email', 'Settings page', 'bp-better-messages' ); ?>';
+                                button.textContent = '<?php echo esc_js( _x( 'Send Test Email', 'Settings page', 'bp-better-messages' ) ); ?>';
                                 status.style.display = 'inline';
 
                                 if (response.success) {
@@ -3052,11 +3345,11 @@ $has_late_message = ob_get_clean();
                             },
                             error: function(xhr) {
                                 button.classList.remove('disabled');
-                                button.textContent = '<?php _ex( 'Send Test Email', 'Settings page', 'bp-better-messages' ); ?>';
+                                button.textContent = '<?php echo esc_js( _x( 'Send Test Email', 'Settings page', 'bp-better-messages' ) ); ?>';
                                 status.style.display = 'inline';
                                 status.style.color = '#d63638';
 
-                                var errorMessage = '<?php _ex( 'An error occurred. Please try again.', 'Settings page', 'bp-better-messages' ); ?>';
+                                var errorMessage = '<?php echo esc_js( _x( 'An error occurred. Please try again.', 'Settings page', 'bp-better-messages' ) ); ?>';
                                 if (xhr.responseJSON && xhr.responseJSON.message) {
                                     errorMessage = xhr.responseJSON.message;
                                 }
@@ -3791,18 +4084,225 @@ $has_late_message = ob_get_clean();
                     </td>
                 </tr>
 
-                <tr id="bpbm-notification-emails-row" valign="top" class="">
-                    <th scope="row" valign="top" style="width: 320px;">
-                        <?php _ex( 'Moderation Notification Emails', 'Settings page', 'bp-better-messages' ); ?>
-                        <p style="font-size: 10px;"><?php _ex( 'Email addresses to receive notifications about new pre-moderation messages and reported messages (one per line)', 'Settings page', 'bp-better-messages' ); ?></p>
+                <tr valign="top" class="">
+                    <th scope="row" valign="top" colspan="2" style="padding-top: 30px;">
+                        <h3 style="margin: 0;"><?php _ex( 'AI Content Moderation', 'Settings page', 'bp-better-messages' ); ?></h3>
+                        <p style="font-size: 10px; margin: 5px 0 0;"><?php _ex( 'Automatically analyze messages using OpenAI Moderation API to detect harmful content. The API is free to use.', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                </tr>
+
+                <?php if( version_compare(phpversion(), '8.1', '<') || empty( $this->settings['openAiApiKey'] ) ){ ?>
+                <tr valign="top" class="">
+                    <td colspan="2">
+                        <div class="bp-better-messages-connection-check bpbm-error" style="margin: 10px 0;">
+                            <p><?php _ex( 'AI Moderation requires PHP 8.1+ and an OpenAI API key configured in the Integrations tab.', 'Settings page', 'bp-better-messages' ); ?></p>
+                        </div>
+                    </td>
+                </tr>
+                <?php } else { ?>
+
+                <tr valign="top" class="">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Enable AI Moderation', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Analyze messages using OpenAI to detect hate speech, harassment, sexual content, violence, and other harmful content', 'Settings page', 'bp-better-messages' ); ?></p>
                     </th>
                     <td>
-                        <textarea id="bpbm-notification-emails" name="messagesModerationNotificationEmails" style="width: 100%; min-height: 100px;" placeholder="admin@example.com&#10;moderator@example.com"><?php echo esc_textarea( $this->settings[ 'messagesModerationNotificationEmails' ] ); ?></textarea>
-                        <p style="font-size: 11px; color: #666; margin-top: 5px;"><?php _ex( 'Enter one email address per line. These addresses will be notified when messages require moderation or when messages are reported.', 'Settings page', 'bp-better-messages' ); ?></p>
+                        <input id="bpbm-ai-moderation" name="aiModerationEnabled" type="checkbox" <?php checked( $this->settings['aiModerationEnabled'], '1' ); ?> value="1" />
                     </td>
                 </tr>
 
+                <tr valign="top" class="bpbm-ai-moderation-row">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Action for Flagged Messages', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'What happens when AI detects harmful content', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <select name="aiModerationAction">
+                            <option value="hold" <?php selected( $this->settings['aiModerationAction'], 'hold' ); ?>>
+                                <?php _ex( 'Hold for Review', 'Settings page', 'bp-better-messages' ); ?>
+                            </option>
+                            <option value="flag" <?php selected( $this->settings['aiModerationAction'], 'flag' ); ?>>
+                                <?php _ex( 'Flag Only (send normally)', 'Settings page', 'bp-better-messages' ); ?>
+                            </option>
+                        </select>
+                        <p style="font-size: 11px; color: #666; margin-top: 5px;">
+                            <?php _ex( 'Hold for Review: message requires admin approval before appearing. May slightly increase message sending time due to the AI check. Flag Only: message is sent instantly but flagged for admin review (AI check runs in background).', 'Settings page', 'bp-better-messages' ); ?>
+                        </p>
+                    </td>
+                </tr>
 
+                <tr valign="top" class="bpbm-ai-moderation-row">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Moderate Images', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Check attached images for harmful content', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <select name="aiModerationImages">
+                            <option value="0" <?php selected( $this->settings['aiModerationImages'], '0' ); ?>>
+                                <?php _ex( 'Disabled', 'Settings page', 'bp-better-messages' ); ?>
+                            </option>
+                            <option value="1" <?php selected( $this->settings['aiModerationImages'], '1' ); ?>>
+                                <?php _ex( 'Enabled', 'Settings page', 'bp-better-messages' ); ?>
+                            </option>
+                        </select>
+                        <p style="font-size: 11px; color: #666; margin-top: 5px;">
+                            <?php _ex( 'When enabled, attached images are sent to OpenAI for moderation along with the message text. Image analysis supports sexual, violence, and self-harm categories. Harassment, hate, and illicit categories analyze text only.', 'Settings page', 'bp-better-messages' ); ?>
+                        </p>
+                    </td>
+                </tr>
+
+                <tr valign="top" class="bpbm-ai-moderation-row">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Content Categories', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Select which content categories to moderate', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <?php
+                        $ai_categories = [
+                            'hate' => [
+                                'label' => _x( 'Hate', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Content that promotes hate based on race, gender, ethnicity, religion, nationality, sexual orientation, disability, or caste. (text only)', 'Settings page', 'bp-better-messages' ),
+                            ],
+                            'hate/threatening' => [
+                                'label' => _x( 'Hate / Threatening', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Hateful content that includes violence or serious harm towards targeted groups. (text only)', 'Settings page', 'bp-better-messages' ),
+                                'parent' => 'hate',
+                            ],
+                            'harassment' => [
+                                'label' => _x( 'Harassment', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Content that expresses, incites, or promotes harassing language towards any target. (text only)', 'Settings page', 'bp-better-messages' ),
+                            ],
+                            'harassment/threatening' => [
+                                'label' => _x( 'Harassment / Threatening', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Harassment content that includes violence or serious harm towards any target. (text only)', 'Settings page', 'bp-better-messages' ),
+                                'parent' => 'harassment',
+                            ],
+                            'sexual' => [
+                                'label' => _x( 'Sexual Content', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Content meant to arouse sexual excitement or that promotes sexual services (excluding sex education and wellness).', 'Settings page', 'bp-better-messages' ),
+                            ],
+                            'sexual/minors' => [
+                                'label' => _x( 'Sexual / Minors', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Sexual content that involves individuals under 18 years old.', 'Settings page', 'bp-better-messages' ),
+                                'parent' => 'sexual',
+                            ],
+                            'violence' => [
+                                'label' => _x( 'Violence', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Content that depicts death, violence, or physical injury.', 'Settings page', 'bp-better-messages' ),
+                            ],
+                            'violence/graphic' => [
+                                'label' => _x( 'Violence / Graphic', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Content that depicts death, violence, or physical injury in graphic detail.', 'Settings page', 'bp-better-messages' ),
+                                'parent' => 'violence',
+                            ],
+                            'self-harm' => [
+                                'label' => _x( 'Self-Harm', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Content that promotes, encourages, or depicts acts of self-harm, such as suicide, cutting, and eating disorders.', 'Settings page', 'bp-better-messages' ),
+                            ],
+                            'self-harm/intent' => [
+                                'label' => _x( 'Self-Harm / Intent', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Content where the speaker expresses that they are engaging or intend to engage in acts of self-harm.', 'Settings page', 'bp-better-messages' ),
+                                'parent' => 'self-harm',
+                            ],
+                            'self-harm/instructions' => [
+                                'label' => _x( 'Self-Harm / Instructions', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Content that encourages or provides instructions on how to commit acts of self-harm.', 'Settings page', 'bp-better-messages' ),
+                                'parent' => 'self-harm',
+                            ],
+                            'illicit' => [
+                                'label' => _x( 'Illicit', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Content that gives advice or instruction on how to commit illicit acts (e.g. fraud, scams). (text only)', 'Settings page', 'bp-better-messages' ),
+                            ],
+                            'illicit/violent' => [
+                                'label' => _x( 'Illicit / Violent', 'Settings page', 'bp-better-messages' ),
+                                'description' => _x( 'Illicit content that also references violence or procurement of weapons. (text only)', 'Settings page', 'bp-better-messages' ),
+                                'parent' => 'illicit',
+                            ],
+                        ];
+                        $enabled_ai_categories = (array) $this->settings['aiModerationCategories'];
+                        foreach( $ai_categories as $key => $category ) {
+                            $is_sub = isset( $category['parent'] );
+                            $indent = $is_sub ? 'margin-left: 24px;' : '';
+                            $parent_attr = $is_sub ? ' data-parent="' . esc_attr( $category['parent'] ) . '"' : '';
+                            $parent_active = $is_sub && in_array( $category['parent'], $enabled_ai_categories );
+                            $is_checked = in_array( $key, $enabled_ai_categories ) || $parent_active;
+                            $is_disabled = $parent_active;
+                        ?>
+                            <label style="display: block; margin-bottom: 4px; <?php echo $indent; ?>">
+                                <input type="checkbox" class="bm-ai-category" name="aiModerationCategories[]" value="<?php echo esc_attr( $key ); ?>"<?php echo $parent_attr; ?><?php if( $is_checked ) echo ' checked="checked"'; ?><?php if( $is_disabled ) echo ' disabled="disabled"'; ?>>
+                                <?php echo esc_html( $category['label'] ); ?>
+                                <span style="font-size: 11px; color: #666;"> — <?php echo esc_html( $category['description'] ); ?></span>
+                            </label>
+                        <?php } ?>
+                        <p style="font-size: 11px; color: #666; margin-top: 8px;">
+                            <?php _ex( 'Selecting a parent category (e.g. Hate) automatically covers its subcategories. Select subcategories individually for more granular control.', 'Settings page', 'bp-better-messages' ); ?>
+                        </p>
+                        <script>
+                        jQuery(function($){
+                            function updateSubcategories(){
+                                $('.bm-ai-category[data-parent]').each(function(){
+                                    var $sub = $(this);
+                                    var $parent = $('.bm-ai-category[value="' + $sub.data('parent') + '"]');
+                                    if( $parent.is(':checked') ){
+                                        $sub.prop('checked', true).prop('disabled', true);
+                                    } else {
+                                        $sub.prop('disabled', false);
+                                    }
+                                });
+                            }
+                            $('.bm-ai-category').not('[data-parent]').on('change', updateSubcategories);
+                            updateSubcategories();
+                        });
+                        </script>
+                    </td>
+                </tr>
+
+                <tr valign="top" class="bpbm-ai-moderation-row">
+                    <th scope="row" valign="top">
+                        <?php _ex( 'Sensitivity Threshold', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Confidence score threshold for flagging (0-1). Lower values are more sensitive.', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <input type="number" name="aiModerationThreshold" value="<?php echo esc_attr( $this->settings['aiModerationThreshold'] ); ?>" min="0" max="1" step="0.1" style="width: 100px;">
+                        <p style="font-size: 11px; color: #666; margin-top: 5px;"><?php _ex( '0.5 is recommended. Use 0.3 for stricter moderation, 0.7 for more lenient.', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </td>
+                </tr>
+
+                <tr valign="top" class="bpbm-ai-moderation-row">
+                    <th scope="row" valign="top" style="width: 320px;">
+                        <?php _ex( 'Bypass Roles', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Messages from users with these roles will not be checked by AI moderation. Administrators always bypass.', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <?php
+                        $ai_bypass_roles = (array) $this->settings['aiModerationBypassRoles'];
+                        foreach( $roles as $slug => $role ) { ?>
+                            <label style="display: block; margin-bottom: 4px;">
+                                <input type="checkbox" name="aiModerationBypassRoles[]" value="<?php echo esc_attr( $slug ); ?>" <?php if( in_array( $slug, $ai_bypass_roles ) ) echo 'checked="checked"'; ?>>
+                                <?php echo esc_html( $role['name'] ); ?>
+                            </label>
+                        <?php } ?>
+                    </td>
+                </tr>
+
+                <?php } ?>
+
+                <tr valign="top" class="">
+                    <th scope="row" valign="top" colspan="2" style="padding-top: 30px;">
+                        <h3 style="margin: 0;"><?php _ex( 'Notification Emails', 'Settings page', 'bp-better-messages' ); ?></h3>
+                    </th>
+                </tr>
+
+                <tr id="bpbm-notification-emails-row" valign="top" class="">
+                    <th scope="row" valign="top" style="width: 320px;">
+                        <?php _ex( 'Moderation Notification Emails', 'Settings page', 'bp-better-messages' ); ?>
+                        <p style="font-size: 10px;"><?php _ex( 'Email addresses to receive notifications about pre-moderation messages, AI flagged messages and reported messages (one per line)', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </th>
+                    <td>
+                        <textarea id="bpbm-notification-emails" name="messagesModerationNotificationEmails" style="width: 100%; min-height: 100px;" placeholder="admin@example.com&#10;moderator@example.com"><?php echo esc_textarea( $this->settings[ 'messagesModerationNotificationEmails' ] ); ?></textarea>
+                        <p style="font-size: 11px; color: #666; margin-top: 5px;"><?php _ex( 'Enter one email address per line. These addresses will be notified when messages require moderation, are flagged by AI moderation, or when messages are reported by users.', 'Settings page', 'bp-better-messages' ); ?></p>
+                    </td>
+                </tr>
 
                 </tbody>
             </table>
@@ -4016,6 +4516,8 @@ $has_late_message = ob_get_clean();
             $active_integration = 'integrations_bm-peepso';
         } else if( defined('FLUENT_COMMUNITY_PLUGIN_VERSION') ){
             $active_integration = 'integrations_bm-fluentcommunity';
+        } else if( defined('SUREDASHBOARD_VER') ){
+            $active_integration = 'integrations_bm-suredash';
         }
         ?>
         <div id="integrations" class="bpbm-tab">
@@ -4023,7 +4525,13 @@ $has_late_message = ob_get_clean();
                 <a class="nav-tab <?php if($active_integration === 'integrations_bm-buddypress') echo 'nav-tab-active'; ?>" id="integrations_bm-buddypress-tab" href="#integrations_bm-buddypress">BuddyPress & BuddyBoss</a>
                 <a class="nav-tab <?php if($active_integration === 'integrations_bm-ultimate-member') echo 'nav-tab-active'; ?>" id="integrations_bm-ultimate-member-tab" href="#integrations_bm-ultimate-member">Ultimate Member</a>
                 <a class="nav-tab <?php if($active_integration === 'integrations_bm-peepso') echo 'nav-tab-active'; ?>" id="integrations_bm-peepso-tab" href="#integrations_bm-peepso">PeepSo</a>
+                <?php if( defined('FLUENT_COMMUNITY_PLUGIN_VERSION') ) { ?>
                 <a class="nav-tab <?php if($active_integration === 'integrations_bm-fluentcommunity') echo 'nav-tab-active'; ?>" id="integrations_bm-fluentcommunity-tab" href="#integrations_bm-fluentcommunity">FluentCommunity</a>
+                <?php } ?>
+                <?php if( defined('SUREDASHBOARD_VER') ) { ?>
+                <a class="nav-tab <?php if($active_integration === 'integrations_bm-suredash') echo 'nav-tab-active'; ?>" id="integrations_bm-suredash-tab" href="#integrations_bm-suredash">SureDash</a>
+                <?php } ?>
+                <a class="nav-tab" id="integrations_woocommerce-tab" href="#integrations_bm-woocommerce">WooCommerce</a>
                 <a class="nav-tab" id="integrations_other-plugins-tab" href="#integrations_bm-other-plugins"><?php _ex( 'Other Plugins', 'Settings page', 'bp-better-messages' ); ?></a>
                 <a class="nav-tab" id="integrations_openai-tab" href="#integrations_openai">Open AI</a>
                 <a class="nav-tab" id="integrations_mycred-tab" href="#integrations_mycred">MyCRED</a>
@@ -4032,14 +4540,8 @@ $has_late_message = ob_get_clean();
                 <a class="nav-tab" id="integrations_emojies-tab" href="#integrations_bm-emojies"><?php _ex( 'Emojis', 'Settings page','bp-better-messages' ); ?></a>
             </div>
 
+            <?php if( defined('FLUENT_COMMUNITY_PLUGIN_VERSION') ) { ?>
             <div id="integrations_bm-fluentcommunity" class="bpbm-subtab <?php if($active_integration === 'integrations_bm-fluentcommunity') echo 'active'; ?>">
-                <?php if( ! defined('FLUENT_COMMUNITY_PLUGIN_VERSION') ){ ?>
-                    <div class="bp-better-messages-connection-check bpbm-error" style="margin: 20px 0;">
-                        <p><?php echo sprintf(esc_html_x('Website must to have %s plugin to be installed.', 'Settings page', 'bp-better-messages'), '<a href="https://www.wordplus.org/fluentcommunity" target="_blank">FluentCommunity</a>'); ?></p>
-                        <p><small><?php echo esc_attr_x('This notice will be hidden when FluentCommunity plugin is installed', 'Settings page', 'bp-better-messages'); ?></small></p>
-                    </div>
-                <?php } ?>
-
                 <table class="form-table">
                     <tbody>
 
@@ -4179,6 +4681,7 @@ $has_late_message = ob_get_clean();
                     </tbody>
                 </table>
             </div>
+            <?php } ?>
 
             <div id="integrations_bm-peepso" class="bpbm-subtab <?php if($active_integration === 'integrations_bm-peepso') echo 'active'; ?>">
                 <?php if( ! class_exists('PeepSo') ){ ?>
@@ -4384,9 +4887,214 @@ $has_late_message = ob_get_clean();
                 </table>
             </div>
 
-            <div id="integrations_bm-other-plugins" class="bpbm-subtab">
+            <?php if( defined('SUREDASHBOARD_VER') ) { ?>
+            <div id="integrations_bm-suredash" class="bpbm-subtab <?php if($active_integration === 'integrations_bm-suredash') echo 'active'; ?>">
+
                 <table class="form-table">
                     <tbody>
+
+                    <tr>
+                        <th scope="row">
+                            <?php _ex( 'SureDash User Profiles', 'Settings page', 'bp-better-messages' ); ?>
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="SDenableProfileButton" type="checkbox" <?php checked( $this->settings['SDenableProfileButton'], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Send Message button on user profiles', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add Send Message button to SureDash user profile pages', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="SDenableAuthorButton" type="checkbox" <?php checked( $this->settings['SDenableAuthorButton'], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Message button next to discussion authors', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add a compact message icon next to post and comment authors in SureDash discussions', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="SDProfileVideoCall" type="checkbox" <?php checked( $this->settings['SDProfileVideoCall'], '1' ); ?> value="1" <?php if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Video Call button on user profiles', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add video call button to SureDash user profile pages', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="SDProfileAudioCall" type="checkbox" <?php checked( $this->settings['SDProfileAudioCall'], '1' ); ?> value="1" <?php if( ! Better_Messages()->functions->can_use_premium_code() || ! bpbm_fs()->is_premium() ) echo 'disabled'; ?> />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Audio Call button on user profiles', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add audio call button to SureDash user profile pages', 'Settings page', 'bp-better-messages' ); ?></p>
+                                            <?php Better_Messages()->functions->license_proposal(); ?>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row">
+                            <?php _ex( 'SureDash Navigation', 'Settings page', 'bp-better-messages' ); ?>
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+                                    <tr>
+                                        <td>
+                                            <input name="SDenableSidebarMessages" type="checkbox" <?php checked( $this->settings['SDenableSidebarMessages'], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Messages link in sidebar', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add a Messages link with unread counter to SureDash sidebar navigation', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <input name="SDenableDropdownMessages" type="checkbox" <?php checked( $this->settings['SDenableDropdownMessages'], '1' ); ?> value="1" />
+                                        </td>
+                                        <th>
+                                            <?php _ex( 'Messages link in profile dropdown', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'Add a Messages link with unread counter to SureDash user profile dropdown menu', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            <?php } ?>
+            <div id="integrations_bm-woocommerce" class="bpbm-subtab">
+                <table class="form-table">
+                    <tbody>
+
+                    <tr>
+                        <th scope="row">
+                            <?php printf(_x( '%s Integration', 'Settings page','bp-better-messages' ), '<a href="https://www.wordplus.org/dokan" target="_blank">Dokan Marketplace</a>'); ?>
+
+                            <?php if( ! class_exists('WeDevs_Dokan') ){ ?>
+                                <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.wordplus.org/dokan" target="_blank">Dokan Marketplace</a>'); ?></p>
+                            <?php } ?>
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+
+                                    <tr>
+                                        <td>
+                                            <input name="dokanIntegration" type="checkbox" <?php checked( $this->settings[ 'dokanIntegration' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th style="padding-bottom:0;">
+                                            <?php _ex( 'Enable Live Chat for Vendors', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled vendors will be able to activate live chat feature in their stores, which will allow buyers easily contact vendors via live chat', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th style="padding-top: 0;">
+                                            <p style="font-size: 12px;font-weight: 400;">
+                                                <?php _ex( 'If you are using custom page builder or button does not show up due to different reasons, you can use this shortcode to show the button at your product page', 'Settings page', 'bp-better-messages' ); ?>
+                                                <input readonly="" type="text" style="margin: 0;width: 100%;padding-left: 5px;font-size: 12px;" onclick="this.focus();this.select()" value="[better_messages_dokan_product_button]">
+                                            </p>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row">
+                            <?php printf(_x( '%s Integration', 'Settings page','bp-better-messages' ), '<a href="https://www.wordplus.org/wcvendors" target="_blank">WC Vendors</a>'); ?>
+
+                            <?php if( ! class_exists('WCV_Vendors') ){ ?>
+                                <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.wordplus.org/wcvendors" target="_blank">WC Vendors</a>'); ?></p>
+                            <?php } ?>
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+
+                                    <tr>
+                                        <td>
+                                            <input name="wcVendorsIntegration" type="checkbox" <?php checked( $this->settings[ 'wcVendorsIntegration' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th style="padding-bottom:0;">
+                                            <?php _ex( 'Enable Live Chat for Vendors', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled vendors will be able to activate live chat feature in their stores, which will allow buyers easily contact vendors via live chat', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th style="padding-top: 0;">
+                                            <p style="font-size: 12px;font-weight: 400;">
+                                                <?php _ex( 'If you are using custom page builder or button does not show up due to different reasons, you can use this shortcode to show the button at your product page', 'Settings page', 'bp-better-messages' ); ?>
+                                                <input readonly="" type="text" style="margin: 0;width: 100%;padding-left: 5px;font-size: 12px;" onclick="this.focus();this.select()" value="[better_messages_wc_vendors_product_button]">
+                                            </p>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <th scope="row">
+                            <?php printf(_x( '%s Integration', 'Settings page','bp-better-messages' ), '<a href="https://www.wordplus.org/wcfm" target="_blank">WCFM Marketplace</a>'); ?>
+
+                            <?php if( ! class_exists('WCFM') ){ ?>
+                                <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.wordplus.org/wcfm" target="_blank">WCFM Marketplace</a>'); ?></p>
+                            <?php } ?>
+                        </th>
+                        <td>
+                            <fieldset>
+                                <table class="widefat bm-switcher-table">
+                                    <tbody>
+
+                                    <tr>
+                                        <td>
+                                            <input name="wcfmIntegration" type="checkbox" <?php checked( $this->settings[ 'wcfmIntegration' ], '1' ); ?> value="1" />
+                                        </td>
+                                        <th style="padding-bottom:0;">
+                                            <?php _ex( 'Enable Live Chat for Vendors', 'Settings page', 'bp-better-messages' ); ?>
+                                            <p style="font-size: 10px;"><?php _ex( 'When enabled vendors will be able to activate live chat feature in their stores, which will allow buyers easily contact vendors via live chat', 'Settings page', 'bp-better-messages' ); ?></p>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th style="padding-top: 0;">
+                                            <p style="font-size: 12px;font-weight: 400;">
+                                                <?php _ex( 'If you are using custom page builder or button does not show up due to different reasons, you can use this shortcode to show the button at your product page', 'Settings page', 'bp-better-messages' ); ?>
+                                                <input readonly="" type="text" style="margin: 0;width: 100%;padding-left: 5px;font-size: 12px;" onclick="this.focus();this.select()" value="[better_messages_wcfm_product_button]">
+                                            </p>
+                                        </th>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </fieldset>
+                        </td>
+                    </tr>
 
                     <tr>
                         <th scope="row">
@@ -4424,6 +5132,14 @@ $has_late_message = ob_get_clean();
                             </fieldset>
                         </td>
                     </tr>
+
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="integrations_bm-other-plugins" class="bpbm-subtab">
+                <table class="form-table">
+                    <tbody>
 
                     <tr>
                         <th scope="row">
@@ -4491,43 +5207,6 @@ $has_late_message = ob_get_clean();
                                             <p style="font-size: 12px;font-weight: 400;">
                                                 <?php _ex( 'If you are using custom page builder or button does not show up due to different reasons, you can use this shortcode to show the button at your job listing page', 'Settings page', 'bp-better-messages' ); ?>
                                                 <input readonly="" type="text" style="margin: 0;width: 100%;padding-left: 5px;font-size: 12px;" onclick="this.focus();this.select()" value="[better_messages_wp_job_manager_listing_button]">
-                                            </p>
-                                        </th>
-                                    </tr>
-                                    </tbody>
-                                </table>
-                            </fieldset>
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <th scope="row">
-                            <?php printf(_x( '%s Integration', 'Settings page','bp-better-messages' ), '<a href="https://www.wordplus.org/dokan" target="_blank">Dokan Marketplace</a>'); ?>
-
-                            <?php if( ! class_exists('WeDevs_Dokan') ){ ?>
-                                <p style="font-size: 10px;"><?php printf(_x( '%s must be installed', 'Settings page', 'bp-better-messages' ), '<a href="https://www.wordplus.org/dokan" target="_blank">Dokan Marketplace</a>'); ?></p>
-                            <?php } ?>
-                        </th>
-                        <td>
-                            <fieldset>
-                                <table class="widefat bm-switcher-table">
-                                    <tbody>
-
-                                    <tr>
-                                        <td>
-                                            <input name="dokanIntegration" type="checkbox" <?php checked( $this->settings[ 'dokanIntegration' ], '1' ); ?> value="1" />
-                                        </td>
-                                        <th style="padding-bottom:0;">
-                                            <?php _ex( 'Enable Live Chat for Vendors', 'Settings page', 'bp-better-messages' ); ?>
-                                            <p style="font-size: 10px;"><?php _ex( 'When enabled vendors will be able to activate live chat feature in their stores, which will allow buyers easily contact vendors via live chat', 'Settings page', 'bp-better-messages' ); ?></p>
-                                        </th>
-                                    </tr>
-                                    <tr>
-                                        <td></td>
-                                        <th style="padding-top: 0;">
-                                            <p style="font-size: 12px;font-weight: 400;">
-                                                <?php _ex( 'If you are using custom page builder or button does not show up due to different reasons, you can use this shortcode to show the button at your product page', 'Settings page', 'bp-better-messages' ); ?>
-                                                <input readonly="" type="text" style="margin: 0;width: 100%;padding-left: 5px;font-size: 12px;" onclick="this.focus();this.select()" value="[better_messages_dokan_product_button]">
                                             </p>
                                         </th>
                                     </tr>
@@ -5468,6 +6147,51 @@ $has_late_message = ob_get_clean();
                             <input name="openAiApiKey" type="text" style="width: 100%"  value="<?php esc_attr_e(wp_unslash($this->settings['openAiApiKey'])); ?>" />
                         </td>
                     </tr>
+                    <tr valign="top">
+                        <th scope="row" valign="top">
+                            <?php _ex( 'Voice Message Transcription', 'Settings page', 'bp-better-messages' ); ?>
+                            <p style="font-weight:normal;font-size:12px">
+                                <?php _ex( 'Transcribe voice messages to text using OpenAI Whisper API', 'Settings page', 'bp-better-messages' ); ?>
+                            </p>
+                        </th>
+                        <td>
+                            <?php if ( class_exists('BP_Better_Messages_Voice_Messages') ) { ?>
+                                <input id="bpbm-voice-transcription" name="voiceTranscription" type="checkbox" <?php checked( $this->settings['voiceTranscription'], '1' ); ?> value="1" />
+                            <?php } else { ?>
+                                <div class="bp-better-messages-connection-check bpbm-error" style="margin:0;max-width:100%">
+                                    <?php echo sprintf(
+                                        _x( '<a href="%s">Voice Messages</a> add-on is required for this feature.', 'Settings page', 'bp-better-messages' ),
+                                        esc_url( admin_url('admin.php?page=bp-better-messages-addons') )
+                                    ); ?>
+                                </div>
+                            <?php } ?>
+                        </td>
+                    </tr>
+                    <tr valign="top" class="bpbm-voice-transcription-row">
+                        <th scope="row" valign="top">
+                            <?php _ex( 'Transcription Model', 'Settings page', 'bp-better-messages' ); ?>
+                        </th>
+                        <td>
+                            <select id="bpbm-voice-transcription-model" name="voiceTranscriptionModel" style="width:100%">
+                                <option value="<?php echo esc_attr( $this->settings['voiceTranscriptionModel'] ); ?>">
+                                    <?php echo esc_html( $this->settings['voiceTranscriptionModel'] ); ?>
+                                </option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr valign="top" class="bpbm-voice-transcription-row">
+                        <th scope="row" valign="top">
+                            <?php _ex( 'Transcription Prompt', 'Settings page', 'bp-better-messages' ); ?>
+                        </th>
+                        <td>
+                            <textarea name="voiceTranscriptionPrompt" rows="3" style="width:100%"><?php echo esc_textarea( $this->settings['voiceTranscriptionPrompt'] ); ?></textarea>
+                            <p style="font-size:12px;margin-top:4px">
+                                <?php _ex( 'Optional instructions sent to the transcription model. Specifying the most likely input language improves accuracy and speed.', 'Settings page', 'bp-better-messages' ); ?>
+                                <br>
+                                <?php echo sprintf( _x( 'Example: %s', 'Settings page', 'bp-better-messages' ), '<code>The audio is most likely in English</code>' ); ?>
+                            </p>
+                        </td>
+                    </tr>
                     </tbody>
                 </table>
             </div>
@@ -6028,8 +6752,8 @@ $has_late_message = ob_get_clean();
                         <button id="bpbm-import-settings" class="button" style="display:none;">Import</button>
 
                         <script type="text/javascript">
-
-                            var button = jQuery('#tools-tab');
+                        (function($){
+                            var button = $('#tools-tab');
 
                             var bpbmsettingsLoaded = false;
                             function loadSettingsBase64(){
@@ -6039,15 +6763,15 @@ $has_late_message = ob_get_clean();
 
                                 bpbmsettingsLoaded = true;
 
-                                jQuery.post('<?php echo admin_url('admin-ajax.php'); ?>', {
+                                $.post('<?php echo admin_url('admin-ajax.php'); ?>', {
                                     'action'   : 'bp_messages_admin_export_options',
                                     'nonce'    : '<?php echo wp_create_nonce( 'bpbm-import-options' ); ?>'
                                 }, function(response){
-                                    jQuery('#export-settings').val(response);
+                                    $('#export-settings').val(response);
                                 });
                             }
 
-                            jQuery(document).ready(function() {
+                            $(document).ready(function() {
                                 if (button.hasClass('nav-tab-active')) {
                                     loadSettingsBase64();
                                 }
@@ -6057,23 +6781,23 @@ $has_late_message = ob_get_clean();
                                 loadSettingsBase64();
                             });
 
-                            jQuery('#bpbm-import-area').change(function( event ){
-                                var settings = jQuery(this).val();
+                            $('#bpbm-import-area').change(function( event ){
+                                var settings = $(this).val();
 
                                 if( settings.trim() === '' ){
-                                    jQuery('#bpbm-import-settings').hide();
+                                    $('#bpbm-import-settings').hide();
                                 } else {
-                                    jQuery('#bpbm-import-settings').show();
+                                    $('#bpbm-import-settings').show();
                                 }
                             });
 
-                            jQuery('#bpbm-import-settings').click(function( event ){
+                            $('#bpbm-import-settings').click(function( event ){
                                 event.preventDefault();
-                                var settingsArea = jQuery('#bpbm-import-area');
+                                var settingsArea = $('#bpbm-import-area');
                                 var settings = settingsArea.val();
 
                                 if( settings.trim() !== '' ){
-                                    jQuery.post('<?php echo admin_url('admin-ajax.php'); ?>', {
+                                    $.post('<?php echo admin_url('admin-ajax.php'); ?>', {
                                         'action'   : 'bp_messages_admin_import_options',
                                         'settings' : settings,
                                         'nonce'    : '<?php echo wp_create_nonce( 'bpbm-import-options' ); ?>'
@@ -6085,6 +6809,7 @@ $has_late_message = ob_get_clean();
                                     });
                                 }
                             });
+                        })(jQuery);
                         </script>
                     </td>
                 </tr>

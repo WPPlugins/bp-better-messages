@@ -31,8 +31,13 @@ class Better_Messages_Options
             'attachmentsRetention'        => 365,
             'attachmentsEnable'           => '0',
             'attachmentsHide'             => '1',
+            'attachmentsProxy'            => '0',
+            'attachmentsProxyMethod'      => 'php',
+            'attachmentsXAccelPrefix'     => '/bm-files/',
             'attachmentsMaxSize'          => wp_max_upload_size() / 1024 / 1024,
             'attachmentsMaxNumber'        => 0,
+            'attachmentsUploadMethod'     => 'post',
+            'attachmentsBrowserEnable'    => '1',
             'miniChatsEnable'             => '0',
             'combinedChatsEnable'         => '0',
             'searchAllUsers'              => '1',
@@ -94,6 +99,7 @@ class Better_Messages_Options
             'restrictThreadsDeleting'     => '0',
             'disableFavoriteMessages'     => '0',
             'disableSearch'               => '0',
+            'enableUnreadFilter'          => '0',
             'disableUserSettings'         => '0',
             'disableNewThread'            => '0',
             'profileVideoCall'            => '0',
@@ -252,6 +258,13 @@ class Better_Messages_Options
             'FCenableGroupsEmails'          => '0',
             'FCenableGroupsPushs'           => '0',
 
+            'SDenableProfileButton'         => '1',
+            'SDenableAuthorButton'          => '1',
+            'SDenableSidebarMessages'       => '1',
+            'SDenableDropdownMessages'      => '1',
+            'SDProfileVideoCall'            => '0',
+            'SDProfileAudioCall'            => '0',
+
             'privateThreadInvite'           => '0',
             'reactionsEmojies'              => Better_Messages_Reactions::get_default_reactions(),
             'bpForceMiniChat'               => '0',
@@ -263,11 +276,14 @@ class Better_Messages_Options
             'bpFallback'                    => '0',
             'miniChatDisableSync'           => '0',
             'pinnedThreads'                 => '1',
+            'enableDrafts'                  => '1',
             'bpAppPush'                     => '0',
             'guestChat'                     => '0',
             'deleteMessagesOnUserDelete'    => '0',
             'dokanIntegration'              => '0',
             'MultiVendorXIntegration'       => '0',
+            'wcVendorsIntegration'          => '0',
+            'wcfmIntegration'               => '0',
             'jetEngineAvatars'              => '0',
             'hivepressIntegration'          => '0',
             'hivepressMenuItem'             => '0',
@@ -275,7 +291,12 @@ class Better_Messages_Options
             'wpJobManagerIntegration'       => '0',
             'pinnedMessages'                => '0',
             'privateReplies'                => '0',
+            'enableForwardMessages'         => '0',
+            'forwardMessagesAttribution'    => '0',
             'openAiApiKey'                  => '',
+            'voiceTranscription'            => '0',
+            'voiceTranscriptionModel'       => 'gpt-4o-mini-transcribe',
+            'voiceTranscriptionPrompt'      => '',
 
             'deleteOldMessages'             => 0,
             'suggestedConversations'        => [],
@@ -284,7 +305,14 @@ class Better_Messages_Options
             'messagesPremoderationRolesNewConv'    => [],
             'messagesPremoderationRolesReplies'    => [],
             'messagesModerateFirstTimeSenders'     => '0',
-            'messagesModerationNotificationEmails' => ''
+            'messagesModerationNotificationEmails' => '',
+
+            'aiModerationEnabled'           => '0',
+            'aiModerationAction'            => 'hold',
+            'aiModerationImages'            => '0',
+            'aiModerationCategories'        => ['hate', 'harassment', 'sexual', 'violence', 'self-harm', 'illicit'],
+            'aiModerationThreshold'         => '0.5',
+            'aiModerationBypassRoles'       => []
         );
 
         $args = get_option( 'bp-better-chat-settings', array() );
@@ -424,6 +452,16 @@ class Better_Messages_Options
             array($this, 'viewer_page_html'),
             10
         );
+
+        add_submenu_page(
+            'bp-better-messages',
+            _x('Bulk Messaging', 'WP Admin', 'bp-better-messages'),
+            _x('Bulk Messaging', 'WP Admin', 'bp-better-messages'),
+            'manage_options',
+            'better-messages-bulk',
+            array($this, 'bulk_messaging_page_html'),
+            15
+        );
         //}
 
         /* add_submenu_page(
@@ -497,6 +535,10 @@ class Better_Messages_Options
 
     public function moderation_page_html(){
         include $this->path . 'layout-moderation.php';
+    }
+
+    public function bulk_messaging_page_html(){
+        include $this->path . 'layout-bulk-messaging.php';
     }
 
     public function update_settings( $settings )
@@ -581,40 +623,63 @@ class Better_Messages_Options
             $settings['UMmobileFriendsEnable'] = '0';
         }
 
-        if ( ! isset( $settings['FCenableMessageButton'] ) ) {
-            $settings['FCenableMessageButton'] = '0';
+        if ( defined('FLUENT_COMMUNITY_PLUGIN_VERSION') ) {
+            if ( ! isset( $settings['FCenableMessageButton'] ) ) {
+                $settings['FCenableMessageButton'] = '0';
+            }
+
+            if ( ! isset( $settings['FcFullScreen'] ) ) {
+                $settings['FcFullScreen'] = '0';
+            }
+
+            if ( ! isset( $settings['FcPageTitle'] ) ) {
+                $settings['FcPageTitle'] = '0';
+            }
+
+            if ( ! isset( $settings['FCProfileVideoCall'] ) ) {
+                $settings['FCProfileVideoCall'] = '0';
+            }
+
+            if ( ! isset( $settings['FCProfileAudioCall'] ) ) {
+                $settings['FCProfileAudioCall'] = '0';
+            }
+
+            if ( ! isset( $settings['FCenableGroups'] ) ) {
+                $settings['FCenableGroups'] = '0';
+            }
+
+            if ( ! isset( $settings['FCenableGroupsFiles'] ) ) {
+                $settings['FCenableGroupsFiles'] = '0';
+            }
+
+            if ( ! isset( $settings['FCenableGroupsEmails'] ) ) {
+                $settings['FCenableGroupsEmails'] = '0';
+            }
+
+            if ( ! isset( $settings['FCenableGroupsPushs'] ) ) {
+                $settings['FCenableGroupsPushs'] = '0';
+            }
         }
 
-        if ( ! isset( $settings['FcFullScreen'] ) ) {
-            $settings['FcFullScreen'] = '0';
-        }
-
-        if ( ! isset( $settings['FcPageTitle'] ) ) {
-            $settings['FcPageTitle'] = '0';
-        }
-
-        if ( ! isset( $settings['FCProfileVideoCall'] ) ) {
-            $settings['FCProfileVideoCall'] = '0';
-        }
-
-        if ( ! isset( $settings['FCProfileAudioCall'] ) ) {
-            $settings['FCProfileAudioCall'] = '0';
-        }
-
-        if ( ! isset( $settings['FCenableGroups'] ) ) {
-            $settings['FCenableGroups'] = '0';
-        }
-
-        if ( ! isset( $settings['FCenableGroupsFiles'] ) ) {
-            $settings['FCenableGroupsFiles'] = '0';
-        }
-
-        if ( ! isset( $settings['FCenableGroupsEmails'] ) ) {
-            $settings['FCenableGroupsEmails'] = '0';
-        }
-
-        if ( ! isset( $settings['FCenableGroupsPushs'] ) ) {
-            $settings['FCenableGroupsPushs'] = '0';
+        if ( defined('SUREDASHBOARD_VER') ) {
+            if ( ! isset( $settings['SDenableProfileButton'] ) ) {
+                $settings['SDenableProfileButton'] = '0';
+            }
+            if ( ! isset( $settings['SDenableAuthorButton'] ) ) {
+                $settings['SDenableAuthorButton'] = '0';
+            }
+            if ( ! isset( $settings['SDenableSidebarMessages'] ) ) {
+                $settings['SDenableSidebarMessages'] = '0';
+            }
+            if ( ! isset( $settings['SDenableDropdownMessages'] ) ) {
+                $settings['SDenableDropdownMessages'] = '0';
+            }
+            if ( ! isset( $settings['SDProfileVideoCall'] ) ) {
+                $settings['SDProfileVideoCall'] = '0';
+            }
+            if ( ! isset( $settings['SDProfileAudioCall'] ) ) {
+                $settings['SDProfileAudioCall'] = '0';
+            }
         }
 
         if ( !isset( $settings['attachmentsEnable'] ) ) {
@@ -622,6 +687,21 @@ class Better_Messages_Options
         }
         if ( !isset( $settings['attachmentsHide'] ) ) {
             $settings['attachmentsHide'] = '0';
+        }
+        if ( !isset( $settings['attachmentsProxy'] ) ) {
+            $settings['attachmentsProxy'] = '0';
+        }
+        if ( !isset( $settings['attachmentsProxyMethod'] ) || !in_array( $settings['attachmentsProxyMethod'], array( 'php', 'xsendfile', 'xaccel', 'litespeed' ), true ) ) {
+            $settings['attachmentsProxyMethod'] = 'php';
+        }
+        if ( !isset( $settings['attachmentsXAccelPrefix'] ) ) {
+            $settings['attachmentsXAccelPrefix'] = '/bm-files/';
+        }
+        if ( !isset( $settings['attachmentsUploadMethod'] ) || !in_array( $settings['attachmentsUploadMethod'], array( 'tus', 'post' ), true ) ) {
+            $settings['attachmentsUploadMethod'] = 'tus';
+        }
+        if ( !isset( $settings['attachmentsBrowserEnable'] ) ) {
+            $settings['attachmentsBrowserEnable'] = '0';
         }
         if ( !isset( $settings['miniChatsEnable'] ) ) {
             $settings['miniChatsEnable'] = '0';
@@ -712,6 +792,53 @@ class Better_Messages_Options
             $settings['messagesModerationNotificationEmails'] = '';
         }
 
+        if( ! isset( $settings['aiModerationEnabled'] ) ){
+            $settings['aiModerationEnabled'] = '0';
+        }
+
+        // When AI moderation is disabled, sub-setting inputs are disabled and not submitted.
+        // Preserve existing sub-settings from database to prevent silent reset to defaults.
+        if( $settings['aiModerationEnabled'] !== '1' ) {
+            $existing = $this->settings;
+            if( ! isset( $settings['aiModerationAction'] ) ){
+                $settings['aiModerationAction'] = isset( $existing['aiModerationAction'] ) ? $existing['aiModerationAction'] : 'hold';
+            }
+            if( ! isset( $settings['aiModerationImages'] ) ){
+                $settings['aiModerationImages'] = isset( $existing['aiModerationImages'] ) ? $existing['aiModerationImages'] : '0';
+            }
+            if( ! isset( $settings['aiModerationCategories'] ) ){
+                $settings['aiModerationCategories'] = isset( $existing['aiModerationCategories'] ) ? $existing['aiModerationCategories'] : [];
+            }
+            if( ! isset( $settings['aiModerationThreshold'] ) ){
+                $settings['aiModerationThreshold'] = isset( $existing['aiModerationThreshold'] ) ? $existing['aiModerationThreshold'] : '0.5';
+            }
+            if( ! isset( $settings['aiModerationBypassRoles'] ) ){
+                $settings['aiModerationBypassRoles'] = isset( $existing['aiModerationBypassRoles'] ) ? $existing['aiModerationBypassRoles'] : [];
+            }
+        } else {
+            if( ! isset( $settings['aiModerationAction'] ) ){
+                $settings['aiModerationAction'] = 'hold';
+            }
+            if( ! isset( $settings['aiModerationImages'] ) ){
+                $settings['aiModerationImages'] = '0';
+            }
+            if( ! isset( $settings['aiModerationCategories'] ) ){
+                $settings['aiModerationCategories'] = [];
+            }
+            if( ! isset( $settings['aiModerationThreshold'] ) ){
+                $settings['aiModerationThreshold'] = '0.5';
+            }
+            if( ! isset( $settings['aiModerationBypassRoles'] ) ){
+                $settings['aiModerationBypassRoles'] = [];
+            }
+        }
+
+        // Validate threshold is within 0-1 range
+        if( isset( $settings['aiModerationThreshold'] ) ){
+            $settings['aiModerationThreshold'] = max( 0, min( 1, (float) $settings['aiModerationThreshold'] ) );
+            $settings['aiModerationThreshold'] = (string) $settings['aiModerationThreshold'];
+        }
+
         if ( !isset( $settings['restrictBlockUsers'] ) ) {
             $settings['restrictBlockUsers'] = [];
         }
@@ -786,6 +913,9 @@ class Better_Messages_Options
         }
         if ( !isset( $settings['disableFavoriteMessages'] ) ) {
             $settings['disableFavoriteMessages'] = '0';
+        }
+        if ( !isset( $settings['enableUnreadFilter'] ) ) {
+            $settings['enableUnreadFilter'] = '0';
         }
         if ( !isset( $settings['disableSearch'] ) ) {
             $settings['disableSearch'] = '0';
@@ -1020,6 +1150,10 @@ class Better_Messages_Options
             $settings['pinnedThreads'] = '0';
         }
 
+        if( ! isset( $settings['enableDrafts'] ) ) {
+            $settings['enableDrafts'] = '0';
+        }
+
         if( ! isset( $settings['bpAppPush'] ) ) {
             $settings['bpAppPush'] = '0';
         }
@@ -1034,6 +1168,14 @@ class Better_Messages_Options
 
         if( ! isset( $settings['MultiVendorXIntegration'] ) ) {
             $settings['MultiVendorXIntegration'] = '0';
+        }
+
+        if( ! isset( $settings['wcVendorsIntegration'] ) ) {
+            $settings['wcVendorsIntegration'] = '0';
+        }
+
+        if( ! isset( $settings['wcfmIntegration'] ) ) {
+            $settings['wcfmIntegration'] = '0';
         }
 
         if( ! isset( $settings['jetEngineAvatars'] ) ) {
@@ -1074,6 +1216,14 @@ class Better_Messages_Options
 
         if( ! isset( $settings['privateReplies'] ) ) {
             $settings['privateReplies'] = '0';
+        }
+
+        if( ! isset( $settings['enableForwardMessages'] ) ) {
+            $settings['enableForwardMessages'] = '0';
+        }
+
+        if( ! isset( $settings['forwardMessagesAttribution'] ) ) {
+            $settings['forwardMessagesAttribution'] = '0';
         }
 
         if( ! isset( $settings['messagesPremoderation'] ) ) {
@@ -1144,6 +1294,7 @@ class Better_Messages_Options
             'dialingSound'              => 0,
             'dialingSoundId'            => 0,
             'modernBorderRadius'        => 0,
+            'attachmentsMaxSize'        => 1,
             'attachmentsMaxNumber'      => 0,
             'deleteOldMessages'         => 0,
             'emailLogoId'               => 0

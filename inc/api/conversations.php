@@ -319,6 +319,14 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Conversations' ) ):
                 }
             }
 
+            if( ! $added ){
+                return new WP_Error(
+                    'rest_forbidden',
+                    _x( 'All selected users are already participating in this conversation', 'Rest API Error', 'bp-better-messages' ),
+                    array( 'status' => rest_authorization_required_code() )
+                );
+            }
+
             return $added;
         }
 
@@ -439,14 +447,14 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Conversations' ) ):
             $query = $wpdb->prepare("
                 SELECT `users`.`ID`
                 FROM `{$wpdb->users}` as users
-                RIGHT JOIN " . bm_get_table('recipients') . " recipients 
+                INNER JOIN " . bm_get_table('recipients') . " recipients
                 ON ( `users`.`ID` = `recipients`.`user_id`
                     AND `recipients`.`thread_id` = %d
                     AND `recipients`.`user_id` != %d
                     AND `recipients`.`is_deleted` = 0)
-                WHERE `user_login` LIKE %s 
-                   OR `user_nicename` LIKE %s 
-                   OR `display_name` LIKE %s 
+                WHERE `user_login` LIKE %s
+                   OR `user_nicename` LIKE %s
+                   OR `display_name` LIKE %s
                 ORDER BY `display_name` ASC
                 LIMIT 0, 50
             ", $thread_id, Better_Messages()->functions->get_current_user_id(), $search, $search, $search );
@@ -511,6 +519,9 @@ if ( !class_exists( 'Better_Messages_Rest_Api_Conversations' ) ):
                     Better_Messages()->functions->update_thread_meta( $thread_id, 'allow_invite', $value );
                     do_action( 'better_messages_thread_updated', $thread_id );
                     do_action( 'better_messages_info_changed', $thread_id );
+                    break;
+                default:
+                    do_action( 'better_messages_change_thread_meta', $thread_id, $key, $value );
                     break;
             }
 
