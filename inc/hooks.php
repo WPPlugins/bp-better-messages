@@ -26,13 +26,15 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
             add_action('pre_get_posts', array($this, 'exclude_attachments_global'));
 
+            add_filter('rest_attachment_query', array($this, 'exclude_attachments_rest'));
+
             if( Better_Messages()->settings['attachmentsHide'] === '1' ) {
                 add_action('ajax_query_attachments_args', array($this, 'exclude_attachments'));
             }
 
             add_action( 'wp_head', array( $this, 'themes_adaptation' ) );
 
-            if( Better_Messages()->settings['chatPage'] !== '0' ){
+            if( Better_Messages()->settings['chatPage'] !== '0' || (int) Better_Messages()->settings['guestChatPage'] > 0 ){
                 add_filter( 'the_content', array( $this, 'chat_page' ), 12 );
             }
 
@@ -273,6 +275,16 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 Better_Messages_wpForo::instance();
             }
 
+            if( defined('WEGLOT_VERSION') ){
+                require_once Better_Messages()->path . 'addons/weglot.php';
+                Better_Messages_Weglot::instance();
+            }
+
+            if( defined('GTRANSLATE_VERSION') ){
+                require_once Better_Messages()->path . 'addons/gtranslate.php';
+                Better_Messages_GTranslate::instance();
+            }
+
             if( class_exists( 'WooCommerce' ) ){
                 require_once Better_Messages()->path . 'addons/woocommerce.php';
                 Better_Messages_WooCommerce::instance();
@@ -283,7 +295,10 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 Better_Messages_Dokan::instance();
             }
 
-            if( defined('MVX_PLUGIN_VERSION') ){
+            if( defined('MULTIVENDORX_PLUGIN_VERSION') && version_compare( MULTIVENDORX_PLUGIN_VERSION, '5.0.0', '>=' ) ){
+                require_once Better_Messages()->path . 'addons/multi-vendor-x-v5/multi-vendor-x-v5.php';
+                Better_Messages_MultiVendorX_V5::instance();
+            } elseif( defined('MVX_PLUGIN_VERSION') ){
                 require_once Better_Messages()->path . 'addons/multi-vendor-x.php';
                 Better_Messages_MultiVendorX::instance();
             }
@@ -303,6 +318,49 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 Better_Messages_HivePress::instance();
             }
 
+            if( defined('ATBDP_VERSION') ){
+                require_once Better_Messages()->path . 'addons/directorist.php';
+                Better_Messages_Directorist::instance();
+            }
+
+            if( defined('RTCL_VERSION') || function_exists('rtcl') ){
+                require_once Better_Messages()->path . 'addons/classified-listing.php';
+                Better_Messages_Classified_Listing::instance();
+            }
+
+            if( defined('GEODIRECTORY_VERSION') ){
+                require_once Better_Messages()->path . 'addons/geodirectory.php';
+                Better_Messages_GeoDirectory::instance();
+            }
+
+            if( defined('STM_LISTINGS_V') ){
+                require_once Better_Messages()->path . 'addons/motors/motors.php';
+                Better_Messages_Motors::instance();
+            }
+
+            add_action( 'after_setup_theme', array( $this, 'load_houzez_addon' ), 20 );
+            add_action( 'after_setup_theme', array( $this, 'load_realhomes_addon' ), 20 );
+
+            if( class_exists('LearnPress') ){
+                require_once Better_Messages()->path . 'addons/learnpress.php';
+                Better_Messages_LearnPress::instance();
+            }
+
+            if( defined('TUTOR_VERSION') ){
+                require_once Better_Messages()->path . 'addons/tutorlms.php';
+                Better_Messages_TutorLMS::instance();
+            }
+
+            if( defined('LEARNDASH_VERSION') ){
+                require_once Better_Messages()->path . 'addons/learndash.php';
+                Better_Messages_LearnDash::instance();
+            }
+
+            if( defined('STM_LMS_VERSION') ){
+                require_once Better_Messages()->path . 'addons/masterstudy.php';
+                Better_Messages_MasterStudy::instance();
+            }
+
             add_action('init', array( $this, 'flush_rewrite_rules' ), PHP_INT_MAX );
 
             add_action( 'better_messages_thread_updated', array( $this, 'thread_updated' ), 10, 1 );
@@ -317,9 +375,14 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 Better_Messages_BuddyBoss::instance();
             }
 
-            if( defined('ONESIGNAL_PLUGIN_URL') ) {
+            if( defined('ONESIGNAL_PLUGIN_URL') && apply_filters( 'better_messages_onesignal_integration', true ) ) {
                 require_once Better_Messages()->path . 'addons/onesignal.php';
                 Better_Messages_OneSignal::instance();
+            }
+
+            if( defined('FLUENT_NOTIFY_PLUGIN_VERSION') && apply_filters( 'better_messages_fluent_notify_integration', true ) ) {
+                require_once Better_Messages()->path . 'addons/fluent-notify.php';
+                Better_Messages_Fluent_Notify::instance();
             }
 
             if( defined('FLUENT_COMMUNITY_PLUGIN_VERSION') ){
@@ -367,6 +430,24 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             add_filter('better_messages_rest_message_meta', array($this, 'system_message_meta'), 10, 4);
         }
 
+        public function load_houzez_addon()
+        {
+            if( ! defined('HOUZEZ_THEME_VERSION') ) return;
+            require_once Better_Messages()->path . 'addons/houzez.php';
+            if( class_exists('Better_Messages_Houzez') ){
+                Better_Messages_Houzez::instance();
+            }
+        }
+
+        public function load_realhomes_addon()
+        {
+            if( ! defined('RH_TEXT_DOMAIN') ) return;
+            require_once Better_Messages()->path . 'addons/realhomes.php';
+            if( class_exists('Better_Messages_RealHomes') ){
+                Better_Messages_RealHomes::instance();
+            }
+        }
+
         public function system_message_formatting( $message, $message_id, $context, $user_id )
         {
             if ( ! is_string($message) || strpos($message, '<!-- BM-SYSTEM-MESSAGE:') !== 0 ) return $message;
@@ -389,6 +470,13 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                     $data = Better_Messages()->functions->get_message_meta($message_id, 'system_data', true);
                     $name = is_array($data) && isset($data['user_name']) ? $data['user_name'] : __('A user', 'bp-better-messages');
                     return sprintf(__('%s left the conversation', 'bp-better-messages'), $name);
+                case 'subject_changed':
+                    $data = Better_Messages()->functions->get_message_meta($message_id, 'system_data', true);
+                    $name = is_array($data) && isset($data['user_name']) && $data['user_name'] !== '' ? $data['user_name'] : __('A user', 'bp-better-messages');
+                    $subject = is_array($data) && isset($data['new_subject']) ? $data['new_subject'] : '';
+                    return sprintf(__('%1$s changed the subject to "%2$s"', 'bp-better-messages'), $name, $subject);
+                case 'image_changed':
+                    return __('Conversation image was changed', 'bp-better-messages');
                 default:
                     return '';
             }
@@ -397,6 +485,10 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
         public function system_message_meta( $meta, $message_id, $thread_id, $message_content )
         {
             if ( ! is_string($message_content) || strpos($message_content, '<!-- BM-SYSTEM-MESSAGE:') !== 0 ) return $meta;
+
+            if ( preg_match( '/<!-- BM-SYSTEM-MESSAGE:(\w+)/', $message_content, $matches ) ) {
+                $meta['systemType'] = $matches[1];
+            }
 
             $system_data = Better_Messages()->functions->get_message_meta( $message_id, 'system_data', true );
             if ( $system_data && is_array($system_data) ) {
@@ -442,11 +534,17 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             }
         }
 
+        public function get_mobile_popup_bottom(){
+            $bottom = (int) Better_Messages()->settings['mobilePopupLocationBottom'];
+
+            return $bottom > 0 ? $bottom : 20;
+        }
+
         public function css_customizations(){
             $rules = [];
 
-            if( ! empty( BP_Better_Messages()->settings['mobilePopupLocationBottom'] ) && BP_Better_Messages()->settings['mobilePopupLocationBottom'] !== 20 ){
-                $bottom  = (int) BP_Better_Messages()->settings['mobilePopupLocationBottom'];
+            $bottom = $this->get_mobile_popup_bottom();
+            if( $bottom !== 20 ){
                 $rules[] = '#bp-better-messages-mini-mobile-open{bottom:' . $bottom . 'px!important}';
             }
 
@@ -465,54 +563,196 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             $user_id = Better_Messages()->functions->get_current_user_id();
             $roles = Better_Messages()->functions->get_user_roles( $user_id );
 
-            if( isset($script_variables['miniMessages']) && $script_variables['miniMessages'] === '1' ){
-                $restricted_roles = Better_Messages()->settings['restrictViewMiniThreads'];
-                $is_restricted = false;
+            $restrict_map = array(
+                array( 'miniMessages',      'restrictViewMiniThreads' ),
+                array( 'miniFriends',       'restrictViewMiniFriends' ),
+                array( 'miniGroups',        'restrictViewMiniGroups' ),
+                array( 'miniAIBots',        'restrictViewMiniAIBots' ),
+                array( 'miniChatRooms',     'restrictViewMiniChatRooms' ),
+                array( 'miniUsers',         'restrictViewMiniUsers' ),
+                array( 'combinedFriends',   'restrictViewSideFriends' ),
+                array( 'combinedGroups',    'restrictViewSideGroups' ),
+                array( 'combinedAIBots',    'restrictViewSideAIBots' ),
+                array( 'combinedChatRooms', 'restrictViewSideChatRooms' ),
+                array( 'combinedUsers',     'restrictViewSideUsers' ),
+                array( 'mobileFriends',     'restrictViewMobileFriends' ),
+                array( 'mobileGroups',      'restrictViewMobileGroups' ),
+                array( 'mobileAIBots',      'restrictViewMobileAIBots' ),
+                array( 'mobileChatRooms',   'restrictViewMobileChatRooms' ),
+                array( 'mobileUsers',       'restrictViewMobileUsers' ),
+                array( 'miniCourses',       'restrictViewMiniCourses' ),
+                array( 'combinedCourses',   'restrictViewSideCourses' ),
+                array( 'mobileCourses',     'restrictViewMobileCourses' ),
+            );
 
-                if( count( $restricted_roles ) > 0 ) {
-                    foreach( $restricted_roles as $restricted_role ){
-                        if( in_array( $restricted_role, $roles ) ){
-                            $is_restricted = true;
-                        }
-                    }
+            foreach ( $restrict_map as $pair ) {
+                list( $var_key, $setting_key ) = $pair;
+
+                if ( ! isset( $script_variables[ $var_key ] ) || $script_variables[ $var_key ] !== '1' ) {
+                    continue;
                 }
 
-                if( $is_restricted ) {
-                    $script_variables['miniMessages'] = '0';
+                $restricted_roles = isset( Better_Messages()->settings[ $setting_key ] ) ? Better_Messages()->settings[ $setting_key ] : array();
+                if ( ! is_array( $restricted_roles ) || count( $restricted_roles ) === 0 ) {
+                    continue;
+                }
+
+                foreach ( $restricted_roles as $restricted_role ) {
+                    if ( in_array( $restricted_role, $roles, true ) ) {
+                        $script_variables[ $var_key ] = '0';
+                        break;
+                    }
                 }
             }
 
-            if( isset($script_variables['miniFriends']) && $script_variables['miniFriends'] === '1' ){
-                $restricted_roles = Better_Messages()->settings['restrictViewMiniFriends'];
-                $is_restricted = false;
+            $empty_hide_map = array(
+                array(
+                    'widgetFriendsHideWhenEmpty',
+                    array( Better_Messages()->functions, 'user_has_friends' ),
+                    array( 'miniFriends', 'combinedFriends', 'mobileFriends' ),
+                ),
+                array(
+                    'widgetGroupsHideWhenEmpty',
+                    array( Better_Messages()->functions, 'user_has_groups' ),
+                    array( 'miniGroups', 'combinedGroups', 'mobileGroups' ),
+                ),
+                array(
+                    'widgetAIBotsHideWhenEmpty',
+                    array( Better_Messages()->functions, 'user_has_ai_bots' ),
+                    array( 'miniAIBots', 'combinedAIBots', 'mobileAIBots' ),
+                ),
+                array(
+                    'widgetChatRoomsHideWhenEmpty',
+                    array( Better_Messages()->functions, 'user_has_chat_rooms' ),
+                    array( 'miniChatRooms', 'combinedChatRooms', 'mobileChatRooms' ),
+                ),
+                array(
+                    'widgetUsersHideWhenEmpty',
+                    array( Better_Messages()->functions, 'user_has_users' ),
+                    array( 'miniUsers', 'combinedUsers', 'mobileUsers' ),
+                ),
+                array(
+                    'widgetCoursesHideWhenEmpty',
+                    array( Better_Messages()->functions, 'user_has_courses' ),
+                    array( 'miniCourses', 'combinedCourses', 'mobileCourses' ),
+                ),
+            );
 
-                if( count( $restricted_roles ) > 0 ) {
-                    foreach( $restricted_roles as $restricted_role ){
-                        if( in_array( $restricted_role, $roles ) ){
-                            $is_restricted = true;
-                        }
-                    }
+            foreach ( $empty_hide_map as $entry ) {
+                list( $hide_setting_key, $has_any_fn, $affected_vars ) = $entry;
+
+                if ( ! isset( Better_Messages()->settings[ $hide_setting_key ] )
+                  || Better_Messages()->settings[ $hide_setting_key ] !== '1' ) {
+                    continue;
                 }
 
-                if( $is_restricted ) {
-                    $script_variables['miniFriends'] = '0';
+                $any_var_on = false;
+                foreach ( $affected_vars as $v ) {
+                    if ( isset( $script_variables[ $v ] ) && $script_variables[ $v ] === '1' ) {
+                        $any_var_on = true;
+                        break;
+                    }
+                }
+                if ( ! $any_var_on ) continue;
+
+                if ( ! call_user_func( $has_any_fn, $user_id ) ) {
+                    foreach ( $affected_vars as $v ) {
+                        if ( isset( $script_variables[ $v ] ) ) {
+                            $script_variables[ $v ] = '0';
+                        }
+                    }
                 }
             }
 
-            if( isset($script_variables['miniGroups']) && $script_variables['miniGroups'] === '1' ){
-                $restricted_roles = Better_Messages()->settings['restrictViewMiniGroups'];
-                $is_restricted = false;
+            $specific_empty_map = array(
+                array(
+                    'widgetAIBotsDisplayMode',
+                    array( 'specific' => 'widgetAIBotsIds' ),
+                    array( 'miniAIBots', 'combinedAIBots', 'mobileAIBots' ),
+                ),
+                array(
+                    'widgetChatRoomsDisplayMode',
+                    array( 'specific' => 'widgetChatRoomsIds' ),
+                    array( 'miniChatRooms', 'combinedChatRooms', 'mobileChatRooms' ),
+                ),
+                array(
+                    'widgetUsersDisplayMode',
+                    array(
+                        'roles'    => 'widgetUsersRoles',
+                        'specific' => 'widgetUsersIds',
+                    ),
+                    array( 'miniUsers', 'combinedUsers', 'mobileUsers' ),
+                ),
+            );
 
-                if( count( $restricted_roles ) > 0 ) {
-                    foreach( $restricted_roles as $restricted_role ){
-                        if( in_array( $restricted_role, $roles ) ){
-                            $is_restricted = true;
-                        }
+            foreach ( $specific_empty_map as $entry ) {
+                list( $mode_key, $mode_to_list_key, $affected_vars ) = $entry;
+
+                $mode = isset( Better_Messages()->settings[ $mode_key ] )
+                    ? Better_Messages()->settings[ $mode_key ]
+                    : 'all';
+                if ( ! isset( $mode_to_list_key[ $mode ] ) ) continue;
+
+                $list_key = $mode_to_list_key[ $mode ];
+                $list = isset( Better_Messages()->settings[ $list_key ] ) && is_array( Better_Messages()->settings[ $list_key ] )
+                    ? Better_Messages()->settings[ $list_key ]
+                    : array();
+                if ( ! empty( $list ) ) continue;
+
+                foreach ( $affected_vars as $v ) {
+                    if ( isset( $script_variables[ $v ] ) ) {
+                        $script_variables[ $v ] = '0';
                     }
                 }
+            }
 
-                if( $is_restricted ) {
-                    $script_variables['miniGroups'] = '0';
+            $post_count_map = array(
+                array(
+                    'bm-ai-chat-bot',
+                    array( 'miniAIBots', 'combinedAIBots', 'mobileAIBots' ),
+                ),
+                array(
+                    'bpbm-chat',
+                    array( 'miniChatRooms', 'combinedChatRooms', 'mobileChatRooms' ),
+                ),
+            );
+
+            foreach ( $post_count_map as $entry ) {
+                list( $post_type, $affected_vars ) = $entry;
+
+                $any_var_on = false;
+                foreach ( $affected_vars as $v ) {
+                    if ( isset( $script_variables[ $v ] ) && $script_variables[ $v ] === '1' ) {
+                        $any_var_on = true;
+                        break;
+                    }
+                }
+                if ( ! $any_var_on ) continue;
+
+                if ( ! post_type_exists( $post_type ) ) {
+                    foreach ( $affected_vars as $v ) {
+                        if ( isset( $script_variables[ $v ] ) ) {
+                            $script_variables[ $v ] = '0';
+                        }
+                    }
+                    continue;
+                }
+
+                $any_post = get_posts( array(
+                    'post_type'        => $post_type,
+                    'post_status'      => 'publish',
+                    'posts_per_page'   => 1,
+                    'fields'           => 'ids',
+                    'no_found_rows'    => true,
+                    'suppress_filters' => true,
+                ) );
+
+                if ( empty( $any_post ) ) {
+                    foreach ( $affected_vars as $v ) {
+                        if ( isset( $script_variables[ $v ] ) ) {
+                            $script_variables[ $v ] = '0';
+                        }
+                    }
                 }
             }
 
@@ -833,7 +1073,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             $slug = Better_Messages()->settings['wooCommerceMessagesSlug'];
 
             if( !! $page ) {
-                add_rewrite_endpoint($slug, EP_ROOT | EP_PAGES);
+                add_rewrite_endpoint($slug, EP_PAGES);
             }
         }
 
@@ -1250,15 +1490,10 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
         public function max_height_css(){
             if( ! is_user_logged_in() ) return false;
-            $max_height = (int) apply_filters('bp_better_messages_max_height', Better_Messages()->settings['messagesHeight']);
-            $fixed_header_height = (int) Better_Messages()->settings['fixedHeaderHeight'];
-
-            if( $fixed_header_height > 0 ){
-                $max_height = $max_height - $fixed_header_height;
-            }
+            $max_height = Better_Messages()->functions->initial_container_height();
 
             #echo '<style type="text/css">body:not(.bp-messages-mobile) .bp-messages-wrap.bp-messages-wrap-main > .scroller,body:not(.bp-messages-mobile) .bp-messages-wrap.bp-messages-wrap-main > .bp-messages-side-threads-wrapper > .bp-messages-column > .scroller,body:not(.bp-messages-mobile) .bp-messages-wrap.bp-messages-wrap-main > .bp-messages-side-threads-wrapper > .bp-messages-column > .scroller > .scroller,body:not(.bp-messages-mobile) .bp-messages-wrap.bp-messages-wrap-main > .scroller > .scroller{max-height:'. $max_height .'px;}body:not(.bp-messages-mobile) .bp-messages-threads-wrapper{max-height:' . ($max_height) .'px!important;}</style>';
-            echo '<style type="text/css">.bp-messages-threads-wrapper{height:' . $max_height . 'px}</style>';
+            echo '<style type="text/css">.bp-messages-threads-wrapper{height:' . $max_height . '}</style>';
         }
 
         public function beehive_theme_integration(){
@@ -1868,8 +2103,10 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
             $notFriends = array();
 
+            $current_user_id = Better_Messages()->functions->get_current_user_id();
+
             foreach( $recipients as $recipient ){
-                if( $recipient > 0 && ! friends_check_friendship( Better_Messages()->functions->get_current_user_id(), $recipient ) ) {
+                if( $recipient > 0 && intval( $recipient ) !== $current_user_id && ! friends_check_friendship( $current_user_id, $recipient ) ) {
                     $notFriends[] = Better_Messages()->functions->get_name($recipient);
                 }
             }
@@ -1970,16 +2207,27 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
         }
 
         public function chat_page($content){
-            $page_id = get_the_ID();
+            $page_id = (int) get_the_ID();
             $chat_page_id = Better_Messages()->settings['chatPage'];
+            $guest_chat_page_id = Better_Messages()->guests->guest_chat_page_id();
 
-            if( ! is_numeric( $chat_page_id ) ) return $content;
-
-            if( defined('ICL_LANGUAGE_CODE') ){
-                $chat_page_id = apply_filters( 'wpml_object_id', $chat_page_id, 'page', true, ICL_LANGUAGE_CODE );
+            $candidate_ids = array();
+            if( is_numeric( $chat_page_id ) && (int) $chat_page_id > 0 ){
+                $candidate_ids[] = (int) $chat_page_id;
+            }
+            if( $guest_chat_page_id ){
+                $candidate_ids[] = $guest_chat_page_id;
             }
 
-            if( $chat_page_id != $page_id ) return $content;
+            if( empty( $candidate_ids ) ) return $content;
+
+            if( defined('ICL_LANGUAGE_CODE') ){
+                foreach( $candidate_ids as $i => $cid ){
+                    $candidate_ids[ $i ] = (int) apply_filters( 'wpml_object_id', $cid, 'page', true, ICL_LANGUAGE_CODE );
+                }
+            }
+
+            if( ! in_array( $page_id, $candidate_ids, true ) ) return $content;
 
             if( ! is_user_logged_in() && ! Better_Messages()->guests->guest_access_enabled() ){
                 $messages_content = Better_Messages()->functions->render_login_form();
@@ -2041,6 +2289,24 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
         }
 
+        public function exclude_attachments_rest( $args ){
+            if( current_user_can( 'manage_options' ) ) return $args;
+
+            $meta_query = isset( $args['meta_query'] ) ? $args['meta_query'] : array();
+
+            if( ! is_array( $meta_query ) ) $meta_query = array();
+
+            $meta_query[] = array(
+                'key'     => 'bp-better-messages-attachment',
+                'value'   => '1',
+                'compare' => 'NOT EXISTS'
+            );
+
+            $args['meta_query'] = $meta_query;
+
+            return $args;
+        }
+
         function exclude_attachments($query){
             if( isset( $query['meta_query'] ) ) {
                 $meta_query = $query['meta_query'];
@@ -2074,6 +2340,11 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             $schedules[ 'one_minute' ] = array(
                 'interval' => 60,
                 'display'  => 'Every Minute' ,
+            );
+
+            $schedules[ 'ba_every_five_minutes' ] = array(
+                'interval' => 60 * 5,
+                'display'  => 'Every Five Minutes',
             );
 
             $notifications_interval = (int) Better_Messages()->settings['notificationsInterval'];

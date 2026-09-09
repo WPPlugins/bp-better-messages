@@ -91,9 +91,24 @@ if ( !class_exists( 'Better_Messages_Urls' ) ):
             if ( $context !== 'stack' ) return $message;
             global $processedUrls;
 
-            $links = array();
+            static $formatted_cache = array();
 
-            $message = preg_replace_callback('~(<a .*?>.*?</a>|<.*?>)~i', function ($match) use (&$links) { return '<' . array_push($links, $match[1]) . '>'; }, $message);
+            $cache_key = $message_id . ':' . md5( $message );
+
+            if ( isset( $formatted_cache[ $cache_key ] ) ) {
+                return $formatted_cache[ $cache_key ];
+            }
+
+            $links = array();
+            $wrap_token = function( $url ) use ( &$links ) {
+                return '<' . array_push( $links, '<a target="_blank" href="' . $url . '">' . $url . '</a>' ) . '>';
+            };
+
+            $message = preg_replace_callback('~(<a\s.*?>.*?</a>|<.*?>)~is', function ($match) use (&$links) { return '<' . array_push($links, $match[1]) . '>'; }, $message);
+
+            $message = preg_replace_callback('~```[\s\S]*?```~', function ($match) use (&$links) { return '<' . array_push($links, $match[0]) . '>'; }, $message);
+
+            $message = preg_replace_callback('~`[^`\n]+`~', function ($match) use (&$links) { return '<' . array_push($links, $match[0]) . '>'; }, $message);
 
             $message = preg_replace_callback('~!?\[.*?\]\(.*?\)~sU', function ($match) use (&$links) { return '<' . array_push($links, $match[0]) . '>'; }, $message);
 
@@ -102,10 +117,11 @@ if ( !class_exists( 'Better_Messages_Urls' ) ):
 
             if( ! empty( $urls[0] ) ){
                 $urls[0] = array_unique($urls[0]);
+                usort( $urls[0], function( $a, $b ) { return strlen( $b ) - strlen( $a ); } );
             }
 
-            foreach ( $urls[ 0 ] as $_url ) {
-                $url = strip_tags(html_entity_decode(esc_url( $_url )));
+            foreach ( $urls[ 0 ] as $matched_url ) {
+                $url = strip_tags(html_entity_decode(esc_url( $matched_url )));
                 $_url = esc_url_raw($url);
 
                 if( ! $this->is_url_allowed( $_url ) ){
@@ -183,11 +199,13 @@ if ( !class_exists( 'Better_Messages_Urls' ) ):
                             $embed = false;
                         } else {
                             $cache = Better_Messages()->functions->get_message_meta( $message_id, 'media_info_' . $url_md5, true );
-                            if ( ! empty( $cache ) ) {
+                            if ( $cache === 'none' ) {
+                                $embed  = false;
+                            } else if ( ! empty( $cache ) ) {
                                 $embed  = $cache;
                             } else {
                                 $embed  = $oembed->get_data( $url, ['height' => '200', 'discover' => false] );
-                                Better_Messages()->functions->update_message_meta( $message_id, 'media_info_' . $url_md5, $embed );
+                                Better_Messages()->functions->update_message_meta( $message_id, 'media_info_' . $url_md5, ( $embed === false ) ? 'none' : $embed );
                             }
                         }
 
@@ -199,7 +217,8 @@ if ( !class_exists( 'Better_Messages_Urls' ) ):
                                 if ( $privacy_embeds ) {
                                     $html = $this->render_privacy_embed( $url, $embed );
                                 } else {
-                                    $html = '<span class="bp-messages-iframe-container">' . $embed->html . '</span>';
+                                    $embed_html = $this->apply_embed_playback_params( $embed->html, strtolower( $embed->provider_name ), $embed );
+                                    $html = '<span class="bp-messages-iframe-container">' . $embed_html . '</span>';
                                 }
                             } else if( isset($embed->html) ) {
                                 // Non-video embeds (SoundCloud, Flickr, etc.) can contain
@@ -219,16 +238,15 @@ if ( !class_exists( 'Better_Messages_Urls' ) ):
                             }
 
                             if( $html ) {
-                                $message = str_replace($_url, '', $message);
+                                $message = str_replace( $matched_url, '', $message );
                             } else {
-                                $message = str_replace($_url, '<a target="_blank" href="' . $_url . '">' . $_url . '</a>', $message);
+                                $message = str_replace( $matched_url, $wrap_token( $_url ), $message );
                             }
                         } else {
-                            $message = str_replace( $_url, '<a target="_blank" href="' . $_url . '">' . $_url . '</a>', $message );
+                            $message = str_replace( $matched_url, $wrap_token( $_url ), $message );
                         }
                     } else {
-
-                        $message = str_replace( $_url, '<a target="_blank" href="' . $_url . '">' . $_url . '</a>', $message );
+                        $message = str_replace( $matched_url, $wrap_token( $_url ), $message );
                     }
 
                     if( isset( $link ) ) {
@@ -240,7 +258,15 @@ if ( !class_exists( 'Better_Messages_Urls' ) ):
                 }
             }
 
-            return preg_replace_callback('/<(\d+)>/', function ($match) use (&$links) { return $links[$match[1] - 1]; }, $message);
+            $message = preg_replace_callback('/<(\d+)>/', function ($match) use (&$links) { return $links[$match[1] - 1]; }, $message);
+
+            if ( count( $formatted_cache ) > 200 ) {
+                $formatted_cache = array();
+            }
+
+            $formatted_cache[ $cache_key ] = $message;
+
+            return $message;
         }
 
 
@@ -318,31 +344,106 @@ if ( !class_exists( 'Better_Messages_Urls' ) ):
 
         public function getMetaTags( $str )
         {
-            $pattern = '
-            ~<\s*meta\s
-        
-            # using lookahead to capture type to $1
-            (?=[^>]*?
-            \b(?:name|property|http-equiv)\s*=\s*
-            (?|"\s*([^"]*?)\s*"|\'\s*([^\']*?)\s*\'|
-            ([^"\'>]*?)(?=\s*/?\s*>|\s\w+\s*=))
-            )
-        
-            # capture content to $2
-            [^>]*?\bcontent\s*=\s*
-              (?|"\s*([^"]*?)\s*"|\'\s*([^\']*?)\s*\'|
-              ([^"\'>]*?)(?=\s*/?\s*>|\s\w+\s*=))
-            [^>]*>
-        
-            ~ix';
-            preg_match_all( $pattern, $str, $out );
+            $out  = array();
+            $keys = array( 'name', 'property', 'http-equiv' );
+            $tags = better_messages_html_tag_processor( $str );
 
-            preg_match( '/<title>(.*?)<\/title>/', $str, $titles );
+            while ( $tags->next_tag( 'meta' ) ) {
+                $content = $tags->get_attribute( 'content' );
 
-            $out = array_combine( $out[ 1 ], $out[ 2 ] );
-            if ( isset( $titles[ 1 ] ) ) $out[ 'title' ] = $titles[ 1 ];
+                if ( ! is_string( $content ) ) {
+                    continue;
+                }
+
+                $names = $tags->get_attribute_names_with_prefix( '' );
+
+                if ( empty( $names ) ) {
+                    continue;
+                }
+
+                foreach ( $names as $name ) {
+                    if ( ! in_array( $name, $keys, true ) ) {
+                        continue;
+                    }
+
+                    $key = $tags->get_attribute( $name );
+
+                    if ( is_string( $key ) && trim( $key ) !== '' ) {
+                        $out[ trim( $key ) ] = trim( $content );
+                    }
+
+                    break;
+                }
+            }
+
+            if ( preg_match( '~<title[^>]*>(.*?)</title>~is', $str, $titles ) ) {
+                $out['title'] = trim( html_entity_decode( $titles[1], ENT_QUOTES, 'UTF-8' ) );
+            }
 
             return $out;
+        }
+
+        public function apply_embed_playback_params( $html, $provider, $embed = null ) {
+            if ( empty( $html ) ) {
+                return $html;
+            }
+
+            $sandbox = $this->get_embed_sandbox( $provider );
+            $poster  = is_object( $embed ) ? $this->get_embed_poster( $embed ) : '';
+            $title   = is_object( $embed ) && isset( $embed->title ) ? trim( (string) $embed->title ) : '';
+            $tags    = better_messages_html_tag_processor( $html );
+
+            while ( $tags->next_tag( 'iframe' ) ) {
+                if ( $provider === 'youtube' ) {
+                    $src = $tags->get_attribute( 'src' );
+
+                    if ( $src ) {
+                        $tags->set_attribute( 'src', $this->add_youtube_playsinline( $src ) );
+                    }
+                }
+
+                if ( $sandbox !== '' ) {
+                    $tags->set_attribute( 'sandbox', $sandbox );
+                }
+
+                if ( $poster !== '' ) {
+                    $tags->set_attribute( 'data-poster', $poster );
+                }
+
+                if ( $title !== '' ) {
+                    $tags->set_attribute( 'data-title', $title );
+                }
+            }
+
+            return $tags->get_updated_html();
+        }
+
+        public function get_embed_sandbox( $provider ) {
+            $sandbox = apply_filters(
+                'better_messages_embed_sandbox',
+                'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox',
+                $provider
+            );
+
+            return is_string( $sandbox ) ? trim( $sandbox ) : '';
+        }
+
+        public function add_youtube_playsinline( $src ) {
+            if ( ! apply_filters( 'better_messages_youtube_playsinline_fullscreen', true, $src ) ) {
+                return $src;
+            }
+
+            if ( strpos( $src, 'playsinline=' ) !== false ) {
+                return $src;
+            }
+
+            return add_query_arg( 'playsinline', '0', $src );
+        }
+
+        public function get_embed_poster( $embed ) {
+            $poster = isset( $embed->thumbnail_url ) ? esc_url_raw( (string) $embed->thumbnail_url ) : '';
+
+            return strpos( $poster, 'https://' ) === 0 ? $poster : '';
         }
 
         /**
@@ -355,12 +456,17 @@ if ( !class_exists( 'Better_Messages_Urls' ) ):
 
             // Extract the iframe src from the embed HTML
             $iframe_src = '';
-            if ( isset( $embed->html ) && preg_match( '/src=["\']([^"\']+)["\']/', $embed->html, $matches ) ) {
-                $iframe_src = $matches[1];
+            if ( isset( $embed->html ) ) {
+                $tags = better_messages_html_tag_processor( $embed->html );
+
+                if ( $tags->next_tag( 'iframe' ) ) {
+                    $iframe_src = (string) $tags->get_attribute( 'src' );
+                }
 
                 // YouTube: switch to privacy-enhanced mode
-                if ( $provider === 'youtube' ) {
+                if ( $iframe_src !== '' && $provider === 'youtube' ) {
                     $iframe_src = str_replace( 'youtube.com', 'youtube-nocookie.com', $iframe_src );
+                    $iframe_src = $this->add_youtube_playsinline( $iframe_src );
                 }
             }
 
@@ -369,7 +475,7 @@ if ( !class_exists( 'Better_Messages_Urls' ) ):
             }
 
             return '<span class="bp-messages-iframe-container">'
-                . '<span class="bm-embed-consent" data-src="' . esc_attr( $iframe_src ) . '">'
+                . '<span class="bm-embed-consent" data-title="' . $title . '" data-sandbox="' . esc_attr( $this->get_embed_sandbox( $provider ) ) . '" data-src="' . esc_attr( $iframe_src ) . '">'
                 . '<span class="bm-embed-consent-play"></span>'
                 . ( $title ? '<span class="bm-embed-consent-title">' . esc_html( $title ) . '</span>' : '' )
                 . '</span>'

@@ -350,7 +350,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                      ON p.ID = pm_msg.post_id
                      AND pm_msg.meta_key = 'bp-better-messages-message-id'
                  WHERE p.post_type = 'attachment'
-                 AND p.post_status = 'inherit'
+                 AND p.post_status IN ('inherit','private')
                  {$type_clause}
                  AND NOT EXISTS (
                      SELECT 1 FROM {$wpdb->bm_messagemeta} bm_meta
@@ -444,7 +444,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
                      ON p.ID = pm_msg.post_id
                      AND pm_msg.meta_key = 'bp-better-messages-message-id'
                  WHERE p.post_type = 'attachment'
-                 AND p.post_status = 'inherit'
+                 AND p.post_status IN ('inherit','private')
                  AND NOT EXISTS (
                      SELECT 1 FROM {$wpdb->bm_messagemeta} bm_meta
                      WHERE bm_meta.bm_message_id = pm_msg.meta_value
@@ -509,7 +509,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             AND mt1.meta_value < %d ) )
             AND ( mt_fwd.meta_value IS NULL OR mt_fwd.meta_value < %d )
             AND {$wpdb->posts}.post_type = 'attachment'
-            AND (({$wpdb->posts}.post_status = 'inherit'))
+            AND (({$wpdb->posts}.post_status IN ('inherit','private')))
             GROUP BY {$wpdb->posts}.ID
             ORDER BY {$wpdb->posts}.post_date DESC
             LIMIT 0, 50", $delete_after_time, $delete_after_time);
@@ -983,7 +983,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
                 add_filter('intermediate_image_sizes', '__return_empty_array');
                 add_filter('big_image_size_threshold', '__return_false');
-                $attachment_id = media_handle_sideload($file, 0);
+                $attachment_id = media_handle_sideload( $file, 0, null, array( 'post_status' => 'private' ) );
                 remove_filter('big_image_size_threshold', '__return_false');
                 remove_filter('intermediate_image_sizes', '__return_empty_array');
 
@@ -1110,7 +1110,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
                 add_filter( 'intermediate_image_sizes', '__return_empty_array' );
                 add_filter( 'big_image_size_threshold', '__return_false' );
-                $attachment_id = media_handle_upload( 'file', 0, array(), $upload_overrides );
+                $attachment_id = media_handle_upload( 'file', 0, array( 'post_status' => 'private' ), $upload_overrides );
                 remove_filter( 'big_image_size_threshold', '__return_false' );
                 remove_filter( 'intermediate_image_sizes', '__return_empty_array' );
 
@@ -1196,8 +1196,9 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
         public function user_can_upload_callback(WP_REST_Request $request) {
             if ( Better_Messages()->settings['attachmentsEnable'] !== '1' && ! class_exists( 'BP_Better_Messages_Voice_Messages' ) ) return false;
 
-            if( ! Better_Messages_Rest_Api()->is_user_authorized( $request ) ){
-                return false;
+            $authorized = Better_Messages_Rest_Api()->is_user_authorized( $request );
+            if ( $authorized !== true ) {
+                return $authorized;
             }
 
             $user_id    = Better_Messages()->functions->get_current_user_id();
@@ -1217,6 +1218,17 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             }
 
             return $can_upload;
+        }
+
+        /** Decode the base64-wrapped UTF-8 filename sent from the client (wrapped to slip past WAFs). */
+        public function decode_original_name( $encoded ) {
+            if ( ! is_string( $encoded ) ) {
+                return '';
+            }
+
+            $decoded = base64_decode( $encoded, true );
+
+            return $decoded !== false ? wp_basename( $decoded ) : '';
         }
 
         /**
@@ -1448,8 +1460,8 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             $etag          = '"' . md5( $file_path . $last_modified . $file_size ) . '"';
 
             // Handle 304 Not Modified
-            $if_none_match     = isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) ? trim( $_SERVER['HTTP_IF_NONE_MATCH'] ) : '';
-            $if_modified_since = isset( $_SERVER['HTTP_IF_MODIFIED_SINCE'] ) ? strtotime( $_SERVER['HTTP_IF_MODIFIED_SINCE'] ) : 0;
+            $if_none_match     = isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) ? trim( wp_unslash( $_SERVER['HTTP_IF_NONE_MATCH'] ) ) : '';
+            $if_modified_since = isset( $_SERVER['HTTP_IF_MODIFIED_SINCE'] ) ? strtotime( wp_unslash( $_SERVER['HTTP_IF_MODIFIED_SINCE'] ) ) : 0;
 
             if ( ( $if_none_match && $if_none_match === $etag ) ||
                  ( $if_modified_since && $if_modified_since >= $last_modified ) ) {
@@ -1475,7 +1487,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
             header( 'Last-Modified: ' . gmdate( 'D, d M Y H:i:s', $last_modified ) . ' GMT' );
             header( 'ETag: ' . $etag );
             header( 'Cache-Control: private, max-age=86400' );
-            header( 'Accept-Ranges: none' );
+            header( 'Accept-Ranges: bytes' );
             header( 'X-Content-Type-Options: nosniff' );
             header( 'Referrer-Policy: no-referrer' );
 
@@ -1519,9 +1531,103 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
                 case 'php':
                 default:
-                    readfile( $file_path );
+                    $range = $this->get_requested_range( $file_size, $etag, $last_modified );
+
+                    if ( $range === false ) {
+                        status_header( 416 );
+                        header( 'Content-Range: bytes */' . $file_size );
+                        header( 'Content-Length: 0' );
+                        exit;
+                    }
+
+                    if ( $range === null ) {
+                        readfile( $file_path );
+                        exit;
+                    }
+
+                    list( $start, $end ) = $range;
+                    $length = $end - $start + 1;
+
+                    status_header( 206 );
+                    header( 'Content-Range: bytes ' . $start . '-' . $end . '/' . $file_size );
+                    header( 'Content-Length: ' . $length );
+
+                    $handle = fopen( $file_path, 'rb' );
+
+                    if ( ! $handle ) {
+                        status_header( 500 );
+                        header( 'Content-Length: 0' );
+                        exit;
+                    }
+
+                    fseek( $handle, $start );
+
+                    $remaining = $length;
+
+                    while ( $remaining > 0 && ! feof( $handle ) && ! connection_aborted() ) {
+                        $chunk = fread( $handle, min( 1048576, $remaining ) );
+
+                        if ( $chunk === false ) {
+                            break;
+                        }
+
+                        echo $chunk;
+                        flush();
+
+                        $remaining -= strlen( $chunk );
+                    }
+
+                    fclose( $handle );
                     exit;
             }
+        }
+
+        private function get_requested_range( int $file_size, string $etag, int $last_modified ) {
+            if ( empty( $_SERVER['HTTP_RANGE'] ) ) {
+                return null;
+            }
+
+            $range_header = trim( wp_unslash( $_SERVER['HTTP_RANGE'] ) );
+
+            if ( ! preg_match( '/^bytes=(\d*)-(\d*)$/', $range_header, $matches ) ) {
+                return null;
+            }
+
+            if ( $matches[1] === '' && $matches[2] === '' ) {
+                return null;
+            }
+
+            if ( isset( $_SERVER['HTTP_IF_RANGE'] ) ) {
+                $if_range = trim( wp_unslash( $_SERVER['HTTP_IF_RANGE'] ) );
+
+                if ( $if_range !== $etag ) {
+                    $if_range_time = strtotime( $if_range );
+
+                    if ( ! $if_range_time || $if_range_time < $last_modified ) {
+                        return null;
+                    }
+                }
+            }
+
+            if ( $matches[1] === '' ) {
+                $suffix = (int) $matches[2];
+
+                if ( $suffix === 0 ) {
+                    return false;
+                }
+
+                $start = max( 0, $file_size - $suffix );
+                $end   = $file_size - 1;
+            } else {
+                $start = (int) $matches[1];
+                $end   = ( $matches[2] === '' ) ? $file_size - 1 : min( (int) $matches[2], $file_size - 1 );
+            }
+
+            if ( $start >= $file_size || $start > $end ) {
+                return false;
+            }
+
+            return array( $start, $end );
         }
 
         /**
@@ -1704,8 +1810,9 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
          * Permission callback for TUS upload endpoints.
          */
         public function check_tus_upload_permission( WP_REST_Request $request ) {
-            if ( ! Better_Messages_Rest_Api()->is_user_authorized( $request ) ) {
-                return false;
+            $authorized = Better_Messages_Rest_Api()->is_user_authorized( $request );
+            if ( $authorized !== true ) {
+                return $authorized;
             }
 
             $user_id   = Better_Messages()->functions->get_current_user_id();
@@ -2089,7 +2196,7 @@ if ( !class_exists( 'Better_Messages_Files' ) ):
 
                 add_filter( 'intermediate_image_sizes', '__return_empty_array' );
                 add_filter( 'big_image_size_threshold', '__return_false' );
-                $attachment_id = media_handle_sideload( $file_array, 0 );
+                $attachment_id = media_handle_sideload( $file_array, 0, null, array( 'post_status' => 'private' ) );
                 remove_filter( 'big_image_size_threshold', '__return_false' );
                 remove_filter( 'intermediate_image_sizes', '__return_empty_array' );
 

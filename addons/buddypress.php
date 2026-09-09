@@ -24,6 +24,7 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
             if( function_exists('friends_check_friendship') ) {
                 add_filter( 'better_messages_friends_active', array($this, 'enabled') );
                 add_filter( 'better_messages_get_friends', array($this, 'get_friends'), 10, 2 );
+                add_filter( 'better_messages_user_has_friends', array($this, 'user_has_friends'), 10, 2 );
 
                 if( Better_Messages()->settings['friendsMode'] === '1' ){
                     add_filter( 'better_messages_only_friends_mode', array($this, 'enabled') );
@@ -33,6 +34,7 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
             if( bm_bp_is_active( 'groups' ) && Better_Messages()->settings['enableGroups'] === '1' ){
                 add_filter( 'better_messages_groups_active', array($this, 'enabled') );
                 add_filter( 'better_messages_get_groups', array($this, 'get_groups'), 10, 2 );
+                add_filter( 'better_messages_user_has_groups', array($this, 'user_has_groups'), 10, 2 );
             }
 
             if( bm_bp_is_active( 'groups' ) ){
@@ -154,10 +156,12 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
             if( BP_Better_Messages()->settings['bpForceMiniChat'] === '1' && function_exists('bp_displayed_user_id') ) {
                 $args['link_class'] .= ' bpbm-pm-button open-mini-chat bm-no-loader bm-no-style';
 
-                $user_id = bp_displayed_user_id();
+                $user_id = isset( $args['id'] ) ? (int) preg_replace( "/[^0-9]/", "", $args['id'] ) : 0;
+
                 if( ! $user_id ){
-                    $user_id = preg_replace("/[^0-9]/", "", $args['id'] );
+                    $user_id = Better_Messages()->functions->get_member_id();
                 }
+
                 $args['button_attr']['data-user-id'] = $user_id;
             }
 
@@ -217,7 +221,9 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
                 && function_exists('bp_displayed_user_id')
                 && isset( $buttons['private_message'] )
             ) {
-                $buttons['private_message']['button_attr']['data-user-id'] = bp_displayed_user_id();
+                $target_id = ! empty( $user_id ) ? (int) $user_id : Better_Messages()->functions->get_member_id();
+
+                $buttons['private_message']['button_attr']['data-user-id'] = $target_id;
             }
 
             return $buttons;
@@ -232,7 +238,7 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
 
             if( BP_Better_Messages()->settings['bpForceMiniChat'] === '1' && function_exists('bp_displayed_user_id') ) {
                 $args['link_class'] .= ' bpbm-pm-button open-mini-chat bm-no-loader';
-                $args['button_attr']['data-user-id'] = bp_displayed_user_id();
+                $args['button_attr']['data-user-id'] = Better_Messages()->functions->get_member_id();
             }
 
             return $args;
@@ -430,6 +436,23 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
             return $users;
         }
 
+        public function user_has_friends( $has, $user_id ) {
+            if ( $has ) return true;
+            if ( ! function_exists( 'bp_friends_total_friend_count' ) ) {
+                $args = array( 'is_confirmed' => 1, 'per_page' => 1 );
+                $list = BP_Friends_Friendship::get_friendships( $user_id, $args );
+                return is_array( $list ) && count( $list ) > 0;
+            }
+            return (int) bp_friends_total_friend_count( $user_id ) > 0;
+        }
+
+        public function user_has_groups( $has, $user_id ) {
+            if ( $has ) return true;
+            if ( ! function_exists( 'groups_get_user_groups' ) ) return false;
+            $result = groups_get_user_groups( $user_id );
+            return isset( $result['groups'] ) && count( $result['groups'] ) > 0;
+        }
+
         public function get_groups( $groups, $user_id ){
             $_groups = groups_get_user_groups( $user_id );
 
@@ -449,6 +472,8 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
                         'type'       => 'thumb',
                         'html'       => false
                     ));
+
+                    $avatar = Better_Messages()->functions->avatar_url( $avatar );
 
                     $group_item = [
                         'group_id'  => $group_id,

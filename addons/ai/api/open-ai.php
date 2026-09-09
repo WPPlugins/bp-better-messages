@@ -453,12 +453,42 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
                 return $all;
             }
 
+            $excluded = [
+                'chat-latest',
+                'chatgpt',
+                'deep-research',
+                'search-preview',
+                'search-api',
+                'instruct',
+                'realtime',
+                'transcribe',
+                'whisper',
+                'image',
+                'tts',
+                'moderation',
+                'embedding',
+            ];
+
+            $supports_audio = class_exists( 'BP_Better_Messages_Voice_Messages' );
+
             $models = [];
 
             foreach ( $all as $model_id ) {
-                if ( ( str_contains( $model_id, 'gpt' ) || preg_match( '/^o[0-9]/', $model_id ) ) && ! str_contains( $model_id, '-realtime-' ) ) {
-                    $models[] = $model_id;
+                if ( ! str_contains( $model_id, 'gpt' ) && ! preg_match( '/^o[0-9]/', $model_id ) ) {
+                    continue;
                 }
+
+                if ( str_contains( $model_id, 'audio' ) && ( ! $supports_audio || ! str_contains( $model_id, '-audio-' ) ) ) {
+                    continue;
+                }
+
+                foreach ( $excluded as $excluded_part ) {
+                    if ( str_contains( $model_id, $excluded_part ) ) {
+                        continue 2;
+                    }
+                }
+
+                $models[] = $model_id;
             }
 
             sort( $models );
@@ -491,8 +521,6 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
         }
 
         public function audioProvider( $bot_id, $bot_user, $message ) {
-            global $wpdb;
-
             $bot_settings = Better_Messages()->ai->get_bot_settings( $bot_id );
 
             $bot_user_id = absint( $bot_user->id ) * -1;
@@ -511,19 +539,19 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
 
             $voice = $bot_settings['voice'];
 
-            $messages = $wpdb->get_results( $wpdb->prepare(
-            "SELECT id, sender_id, message 
-            FROM `" . bm_get_table('messages') . "` 
-            WHERE thread_id = %d 
-            AND created_at <= %d
-            ORDER BY `created_at` ASC", $message->thread_id, $message->created_at ) );
+            $context_limit = 0;
+            if ( ! empty( $bot_settings['contextMessages'] ) && ! $this->is_group_thread( $message->thread_id ) ) {
+                $context_limit = intval( $bot_settings['contextMessages'] );
+            }
+
+            $messages = $this->get_thread_messages( $message->thread_id, $message->created_at, $context_limit );
 
             $request_messages = [];
 
             if( ! empty( $bot_settings['instruction'] ) ) {
                 $request_messages[] = [
                     'role' => 'system',
-                    'content' => apply_filters( 'better_messages_open_ai_bot_instruction', $bot_settings['instruction'], $bot_id, $message->sender_id )
+                    'content' => $this->get_bot_instruction( $bot_settings['instruction'], $bot_id, $message->sender_id, $message->thread_id, $message->id )
                 ];
             }
 
@@ -535,14 +563,14 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
 
                 $content[] = [
                     'type' => 'text',
-                    'text' => preg_replace('/<!--(.|\s)*?-->/', '', $_message->message)
+                    'text' => $this->clean_stored_message( $_message->message )
                 ];
 
                 $role = (int) $_message->sender_id === (int) $bot_user_id ? 'assistant' : 'user';
 
                 if( $role === 'assistant' ) {
                     $audio_id = Better_Messages()->functions->get_message_meta( $_message->id, 'openai_audio_id' );
-                    $message_content = preg_replace('/<!--(.|\s)*?-->/', '', $_message->message);
+                    $message_content = $this->clean_stored_message( $_message->message );
 
                     if( $audio_id ){
                         $audio_expires_at = Better_Messages()->functions->get_message_meta( $_message->id, 'openai_audio_expires_at' );
@@ -557,7 +585,7 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
                         } else {
                             $request_messages[] = [
                                 'role' => 'system',
-                                'content' => apply_filters( 'better_messages_open_ai_bot_instruction', $bot_settings['instruction'], $bot_id, $message->sender_id )
+                                'content' => $this->get_bot_instruction( $bot_settings['instruction'], $bot_id, $message->sender_id, $message->thread_id, $message->id )
                             ];
                         }
                     } else if( $transcript = Better_Messages()->functions->get_message_meta( $_message->id, 'openai_audio_transcript') ){
@@ -591,7 +619,7 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
                     } else {
                         $content[] = [
                             'type' => 'text',
-                            'text' => preg_replace('/<!--(.|\s)*?-->/', '', $_message->message)
+                            'text' => $this->clean_stored_message( $_message->message )
                         ];
                     }
                 }
@@ -937,8 +965,16 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
 
             $is_group = $this->is_group_thread( $thread_id );
 
+            if ( $is_group ) {
+                $context_limit = ! empty( $bot_settings['groupContextMessages'] ) ? intval( $bot_settings['groupContextMessages'] ) : 20;
+            } else {
+                $context_limit = ! empty( $bot_settings['contextMessages'] ) ? intval( $bot_settings['contextMessages'] ) : 0;
+            }
+
+            $use_history_input = $is_group || $context_limit > 0;
+
             $open_ai_conversation = null;
-            if ( ! $is_group ) {
+            if ( ! $use_history_input ) {
                 $open_ai_conversation = $this->get_open_ai_conversation( $thread_id );
 
                 if( is_wp_error( $open_ai_conversation ) ){
@@ -954,25 +990,28 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
             $sender_names = array();
             $group_instruction = '';
 
-            if ( $is_group ) {
-                $context_limit = ! empty( $bot_settings['groupContextMessages'] ) ? intval( $bot_settings['groupContextMessages'] ) : 20;
+            if ( $use_history_input ) {
                 $summary_result  = $this->get_thread_messages_with_summary( $thread_id, $message->created_at, $context_limit, $bot_user_id, $bot_settings );
                 $thread_messages = $summary_result['messages'];
                 $summary_context = $summary_result['summary'];
-                $sender_names = $this->resolve_sender_names( $thread_messages, $bot_user_id );
+                if ( $is_group ) {
+                    $sender_names = $this->resolve_sender_names( $thread_messages, $bot_user_id );
+                }
                 $this->enrich_with_reply_context( $thread_messages, $message, $sender_names );
-                $bot_name = get_the_title( $bot_id );
-                $group_instruction = $this->get_group_context_instruction( $sender_names, $bot_user_id, $bot_name );
+                if ( $is_group ) {
+                    $bot_name = get_the_title( $bot_id );
+                    $group_instruction = $this->get_group_context_instruction( $sender_names, $bot_user_id, $bot_name );
+                }
                 if ( $summary_context ) {
                     $group_instruction .= "\n\nPrevious conversation summary:\n" . $summary_context;
                 }
 
-                // Build full conversation history as input (no server-side conversation for groups)
+                // Build conversation history as input (no server-side conversation)
                 foreach ( $thread_messages as $_message ) {
                     $is_error = Better_Messages()->functions->get_message_meta( $_message->id, 'ai_response_error' );
                     if ( $is_error ) continue;
 
-                    $msg_text = preg_replace( '/<!--(.|\s)*?-->/', '', $_message->message );
+                    $msg_text = $this->clean_stored_message( $_message->message );
                     if ( empty( trim( $msg_text ) ) ) {
                         $has_processable_attachments = false;
                         if ( $bot_settings['images'] || $bot_settings['files'] ) {
@@ -987,10 +1026,12 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
                     $content = [];
 
                     if ( $role === 'user' ) {
-                        $msg_text = $this->strip_mention_html( $msg_text, $sender_names );
-                        $sid = (int) $_message->sender_id;
-                        $sender_label = isset( $sender_names[ $sid ] ) ? $sender_names[ $sid ] : 'User #' . abs( $sid );
-                        $msg_text = '[' . $sender_label . ']: ' . $msg_text;
+                        if ( $is_group ) {
+                            $msg_text = $this->strip_mention_html( $msg_text, $sender_names );
+                            $sid = (int) $_message->sender_id;
+                            $sender_label = isset( $sender_names[ $sid ] ) ? $sender_names[ $sid ] : 'User #' . abs( $sid );
+                            $msg_text = '[' . $sender_label . ']: ' . $msg_text;
+                        }
 
                         $attachments = Better_Messages()->functions->get_message_meta( $_message->id, 'attachments', true );
 
@@ -1030,7 +1071,7 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
                     ];
                 }
             } else {
-                $message_content = preg_replace( '/<!--(.|\s)*?-->/', '', $message->message );
+                $message_content = $this->clean_stored_message( $message->message );
 
                 $content = [];
 
@@ -1131,7 +1172,7 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
             }
 
             $params += [
-                'instructions' => apply_filters( 'better_messages_open_ai_bot_instruction', $bot_settings['instruction'], $bot_id, $message->sender_id )
+                'instructions' => $this->get_bot_instruction( $bot_settings['instruction'], $bot_id, $message->sender_id, $message->thread_id, $message->id )
                     . $group_instruction
                     . '. This is very important you to use correct markdown format for providing response, especially for code blocks and snippets.'
                     . ( ! empty( $bot_settings['maxImagesPerResponse'] ) && intval( $bot_settings['maxImagesPerResponse'] ) > 0
@@ -1626,7 +1667,7 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
             if( ! empty( $bot_settings['instruction'] ) ) {
                 $request_messages[] = [
                     'role' => 'system',
-                    'content' => apply_filters( 'better_messages_open_ai_bot_instruction', $bot_settings['instruction'], $bot_id, $message->sender_id )
+                    'content' => $this->get_bot_instruction( $bot_settings['instruction'], $bot_id, $message->sender_id, $message->thread_id, $message->id )
                 ];
             }
 
@@ -1638,7 +1679,7 @@ if ( ! class_exists( 'Better_Messages_OpenAI_API' ) ) {
 
                 $content[] = [
                     'type' => 'text',
-                    'text' => preg_replace('/<!--(.|\s)*?-->/', '', $_message->message)
+                    'text' => $this->clean_stored_message( $_message->message )
                 ];
 
                 $attachments = Better_Messages()->functions->get_message_meta($_message->id, 'attachments', true);

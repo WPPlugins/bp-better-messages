@@ -27,6 +27,7 @@ class Better_Messages_Options
             'template'                    => 'modern',
             'thread_interval'             => 3,
             'site_interval'               => 10,
+            'continuousFallback'          => '0',
             'attachmentsFormats'          => array('jpg','jpeg','jpe','png','gif','webp','avif','heic','mp3','m4a','ogg','wav','flac','mp4','mov','webm','pdf','doc','docx','xls','xlsx','ppt','pptx','odt','txt','rtf','csv','zip'),
             'attachmentsRetention'        => 365,
             'attachmentsEnable'           => '0',
@@ -68,14 +69,52 @@ class Better_Messages_Options
             'allowDeleteMessages'         => '0',
             'deleteMethod'                => 'delete',
             'fastStart'                   => '1',
+            'enableSystemMessages'        => '0',
+            'enableSystemMessagesOverride' => '1',
+            'enableSystemMessagesUserJoined'      => '1',
+            'enableSystemMessagesUserLeft'        => '1',
+            'enableSystemMessagesSubjectChanged'  => '1',
+            'enableSystemMessagesImageChanged'    => '1',
+            'enableSystemMessagesUserPromoted'    => '1',
+            'enableSystemMessagesUserDemoted'     => '1',
+            'enableSystemMessagesUserKicked'      => '1',
+            'enableSystemMessagesUserMuted'       => '1',
+            'enableSystemMessagesUserBanned'      => '1',
+            'enableSystemMessagesCallStarted'     => '1',
+            'systemMessagesUserCooldownSeconds'   => 0,
+            'systemMessagesIgnoreInSort'          => '0',
             'miniThreadsEnable'           => '0',
             'miniFriendsEnable'           => '0',
+            'miniAIBotsEnable'            => '0',
+            'miniChatRoomsEnable'         => '0',
+            'miniUsersEnable'             => '0',
+            'combinedAIBotsEnable'        => '0',
+            'combinedChatRoomsEnable'     => '0',
+            'combinedUsersEnable'         => '0',
+            'mobileAIBotsEnable'          => '0',
+            'mobileChatRoomsEnable'       => '0',
+            'mobileUsersEnable'           => '0',
+            'miniWidgetsIconsOnly'        => '0',
+            'sidePanelIconsOnly'          => '0',
+            'mobileTabsIconsOnly'         => '0',
+            'widgetIconMessages'          => '',
+            'widgetMessagesShowUnreadCount' => '1',
+            'widgetIconFriends'           => '',
+            'widgetIconGroups'            => '',
+            'widgetIconAIBots'            => '',
+            'widgetIconChatRooms'         => '',
+            'widgetIconUsers'             => '',
+            'widgetIconCourses'           => '',
+            'chatRoomsShowOnline'         => '0',
+            'participantsSortBy'          => 'join',
+            'participantsOnlineFirst'     => '1',
             'friendsMode'                 => '0',
             'singleThreadMode'            => '0',
             'newThreadMode'               => '0',
             'disableGroupThreads'         => '0',
             'oEmbedEnable'                => '1',
             'disableEnterForDesktop'      => '0',
+            'allowEnterToSendControl'     => '0',
             'rateLimitReply'              => [],
             'rateLimitReplyMessage'       => 'Your limit for replies is exceeded',
             'restrictNewThreads'          => [],
@@ -86,11 +125,54 @@ class Better_Messages_Options
             'restrictNewRepliesMessage'   => 'You are not allowed to continue conversation',
             'restrictCalls'               => [],
             'restrictCallsMessage'        => 'You are not allowed to make a call',
+            'restrictGroupCallsStart'     => [],
+            'restrictGroupCallsJoin'      => [],
             'restrictViewMessages'        => [],
             'restrictViewMessagesMessage' => 'Message hidden',
             'restrictViewMiniThreads'     => [],
             'restrictViewMiniFriends'     => [],
             'restrictViewMiniGroups'      => [],
+            'restrictViewMiniAIBots'      => [],
+            'restrictViewMiniChatRooms'   => [],
+            'restrictViewMiniUsers'       => [],
+            'restrictViewMiniCourses'     => [],
+            'restrictViewSideThreads'     => [],
+            'restrictViewSideFriends'     => [],
+            'restrictViewSideGroups'      => [],
+            'restrictViewSideAIBots'      => [],
+            'restrictViewSideChatRooms'   => [],
+            'restrictViewSideUsers'       => [],
+            'restrictViewSideCourses'     => [],
+            'restrictViewMobileThreads'   => [],
+            'restrictViewMobileFriends'   => [],
+            'restrictViewMobileGroups'    => [],
+            'restrictViewMobileAIBots'    => [],
+            'restrictViewMobileChatRooms' => [],
+            'restrictViewMobileUsers'     => [],
+            'restrictViewMobileCourses'   => [],
+            'widgetAIBotsDisplayMode'     => 'all',
+            'widgetAIBotsIds'             => [],
+            'widgetChatRoomsDisplayMode'  => 'all',
+            'widgetChatRoomsIds'          => [],
+            'widgetUsersDisplayMode'      => 'all',
+            'widgetUsersRoles'            => [],
+            'widgetUsersIds'              => [],
+            'widgetUsersSortBy'           => 'last_active',
+            'widgetUsersOnlineOnly'       => '0',
+            'widgetUsersOnlineFirst'      => '0',
+            'widgetUsersShowOnlineCount'  => '0',
+            'widgetFriendsHideWhenEmpty'  => '0',
+            'widgetGroupsHideWhenEmpty'   => '0',
+            'widgetCoursesHideWhenEmpty'  => '0',
+            'widgetAIBotsHideWhenEmpty'   => '0',
+            'widgetChatRoomsHideWhenEmpty' => '0',
+            'widgetUsersHideWhenEmpty'    => '0',
+            'widgetFriendsShowSearch'     => '1',
+            'widgetGroupsShowSearch'      => '1',
+            'widgetCoursesShowSearch'     => '1',
+            'widgetAIBotsShowSearch'      => '1',
+            'widgetChatRoomsShowSearch'   => '1',
+            'widgetUsersShowSearch'       => '1',
             'restrictMobilePopup'         => [],
             'videoCalls'                  => '0',
             'audioCalls'                  => '0',
@@ -125,14 +207,19 @@ class Better_Messages_Options
             'disableNewThread'            => '0',
             'profileVideoCall'            => '0',
             'profileAudioCall'            => '0',
+            'directoryAudioCall'          => '0',
+            'directoryVideoCall'          => '0',
             'miniChatAudioCall'           => '0',
             'miniChatVideoCall'           => '0',
+            'miniChatGroupAudioCall'      => '0',
+            'miniChatGroupVideoCall'      => '0',
             'disableUsersSearch'          => '0',
             'fixedHeaderHeight'           => '0',
             'mobilePopupLocationBottom'   => 20,
             'rateLimitNewThread'          => 0,
             'notificationsInterval'       => 15,
             'disableOnSiteNotification'   => '0',
+            'allowOnSiteNotificationControl' => '0',
             'allowSoundDisable'           => '1',
             'enableGroups'                => '0',
             'enableMiniGroups'            => '0',
@@ -173,6 +260,8 @@ class Better_Messages_Options
             'deletedBehaviour'            => 'ignore',
             'unreadCounter'               => 'messages',
             'allowEditMessages'           => '0',
+            'editMessageTimeLimit'        => 0,
+            'maximumMessageLength'        => 0,
             'enableNiceLinks'             => '1',
             'userStatuses'                => '0',
             'myProfileButton'             => '1',
@@ -181,6 +270,7 @@ class Better_Messages_Options
             'bpProfileSlug'               => 'bp-messages',
             'bpGroupSlug'                 => 'bp-messages',
             'mobilePopupLocation'         => 'right',
+            'mobileButtonIcon'            => '',
             'mobileOnsiteLocation'        => 'auto',
             'badWordsList'                => '',
             'badWordsSkipAdmins'          => '0',
@@ -268,6 +358,8 @@ class Better_Messages_Options
             'restrictBlockUsers'            => [],
             'restrictBlockUsersImmun'       => [],
             'messagesViewer'                => '1',
+            'bulkMessagingRoles'            => [],
+            'administrationRoles'           => [],
             'enableReactions'               => '1',
             'enableReactionsPopup'          => '1',
 
@@ -283,8 +375,17 @@ class Better_Messages_Options
             'UMmobileGroupsEnable'          => '0',
 
             'peepsoHeader'                  => '1',
+            'peepsoHovercard'                => '1',
             'peepsoProfileVideoCall'        => '0',
             'peepsoProfileAudioCall'        => '0',
+
+            'bbRLStandaloneMessages'        => '0',
+            'bbRLFullScreen'                => '0',
+            'bbRLPageTitle'                 => '0',
+            'bbRLHideMiniWidget'            => '0',
+            'bbClassicStandaloneMessages'   => '0',
+            'bbClassicPageTitle'            => '0',
+            'bbClassicHideMiniWidget'       => '0',
             'PSonlyFriendsMode'             => '0',
             'PSminiFriendsEnable'           => '0',
             'PScombinedFriendsEnable'       => '0',
@@ -309,6 +410,29 @@ class Better_Messages_Options
             'FCminiGroupsEnable'            => '0',
             'FCcombinedGroupsEnable'        => '0',
             'FCmobileGroupsEnable'          => '0',
+            'FCenableCourses'               => '1',
+            'FCminiCoursesEnable'           => '0',
+            'FCcombinedCoursesEnable'       => '0',
+            'FCmobileCoursesEnable'         => '0',
+            'FCcourseChatButton'            => '1',
+            'FCcourseInstructorButton'      => '1',
+
+            'coursesShowInfoCard'           => '1',
+            'enableCoursesEmails'           => '1',
+            'enableCoursesPushs'            => '0',
+
+            'TLminiCoursesEnable'           => '0',
+            'TLcombinedCoursesEnable'       => '0',
+            'TLmobileCoursesEnable'         => '0',
+            'LPminiCoursesEnable'           => '0',
+            'LPcombinedCoursesEnable'       => '0',
+            'LPmobileCoursesEnable'         => '0',
+            'LDminiCoursesEnable'           => '0',
+            'LDcombinedCoursesEnable'       => '0',
+            'LDmobileCoursesEnable'         => '0',
+            'MSminiCoursesEnable'           => '0',
+            'MScombinedCoursesEnable'       => '0',
+            'MSmobileCoursesEnable'         => '0',
 
             'SDenableProfileButton'         => '1',
             'SDenableAuthorButton'          => '1',
@@ -336,9 +460,12 @@ class Better_Messages_Options
             'enableDrafts'                  => '1',
             'bpAppPush'                     => '0',
             'guestChat'                     => '0',
+            'guestChatPage'                 => '0',
+            'guestUniqueNames'              => '1',
             'deleteMessagesOnUserDelete'    => '0',
             'dokanIntegration'              => '0',
             'MultiVendorXIntegration'       => '0',
+            'MultiVendorXHideTabWhenDisabled' => '0',
             'wcVendorsIntegration'          => '0',
             'wcfmIntegration'               => '0',
             'wooCommerceIntegration'                  => '0',
@@ -356,6 +483,59 @@ class Better_Messages_Options
             'jetEngineAvatars'              => '0',
             'hivepressIntegration'          => '0',
             'hivepressMenuItem'             => '0',
+            'directoristIntegration'         => '0',
+            'directoristListingPageButton'   => '1',
+            'directoristListingCardButton'   => '0',
+            'directoristAuthorProfileButton' => '1',
+            'directoristDashboardTab'        => '1',
+            'classifiedListingIntegration'         => '0',
+            'classifiedListingListingPageButton'   => '1',
+            'classifiedListingListingCardButton'   => '0',
+            'classifiedListingAuthorProfileButton' => '1',
+            'classifiedListingDashboardTab'        => '1',
+            'classifiedListingHeaderButton'        => '0',
+            'geodirIntegration'              => '0',
+            'geodirSingleListingButton'      => '1',
+            'motorsIntegration'              => '0',
+            'motorsSingleListingButton'      => '1',
+            'motorsListingCardButton'        => '1',
+            'motorsDealerProfileButton'      => '1',
+            'motorsDashboardTab'             => '1',
+            'houzezIntegration'              => '0',
+            'houzezPropertyButton'           => '1',
+            'houzezAgentButton'              => '1',
+            'houzezCardButton'               => '0',
+            'houzezDashboardTab'             => '1',
+            'houzezDisableNativeMessages'    => '1',
+            'realhomesIntegration'           => '0',
+            'realhomesPropertyButton'        => '1',
+            'realhomesAgentButton'           => '1',
+            'realhomesAgentCardButton'       => '1',
+            'realhomesCardButton'            => '1',
+            'realhomesDashboardTab'          => '1',
+            'realhomesDisableNativeMessages' => '1',
+            'learnPressIntegration'         => '0',
+            'learnPressGroupChat'           => '0',
+            'learnPressProfileTab'          => '0',
+            'learnPressInstructorPMButton'  => '0',
+            'tutorLmsIntegration'           => '0',
+            'tutorLmsMessageButton'         => '0',
+            'tutorLmsInstructorPMButton'    => '0',
+            'tutorLmsStudentPMButton'       => '0',
+            'tutorLmsGroupChat'             => '0',
+            'tutorLmsDashboardTab'          => '0',
+            'learnDashIntegration'          => '0',
+            'learnDashMessageButton'        => '1',
+            'learnDashCourseGroupChat'      => '0',
+            'learnDashGroupChat'            => '0',
+            'learnDashInstructorRoleProfileButton' => '0',
+            'masterStudyIntegration'         => '0',
+            'masterStudyMessageButton'       => '0',
+            'masterStudyInstructorPMButton'  => '0',
+            'masterStudyStudentPMButton'     => '0',
+            'masterStudyGroupChat'           => '0',
+            'masterStudyAccountTab'          => '0',
+            'masterStudyDisableNativeMessages' => '0',
             'redirectUnlogged'              => '0',
             'wpJobManagerIntegration'       => '0',
             'pinnedMessages'                => '0',
@@ -390,6 +570,7 @@ class Better_Messages_Options
             'aiModerationAction'            => 'flag',
             'aiModerationImages'            => '0',
             'aiModerationCategories'        => ['hate', 'harassment', 'sexual', 'violence', 'self-harm', 'illicit'],
+            'aiModerationSiteContext'       => '',
             'aiModerationCustomRules'       => '',
             'aiModerationContextMessages'   => '0',
             'aiModerationThreshold'         => '0.5',
@@ -399,6 +580,7 @@ class Better_Messages_Options
             'aiTranslationLanguages'        => [],
 
             'miniWidgetsOrder'              => [],
+            'rememberLastTab'               => '0',
             'sidePanelTabsOrder'            => [],
             'mobileTabsOrder'               => []
         );
@@ -444,6 +626,10 @@ class Better_Messages_Options
 
         $this->settings = wp_parse_args( $args, $this->defaults );
 
+        foreach ( array( 'miniWidgetsOrder', 'sidePanelTabsOrder', 'mobileTabsOrder' ) as $tabs_order_key ) {
+            $this->settings[ $tabs_order_key ] = $this->with_conversations_tab( $this->settings[ $tabs_order_key ] );
+        }
+
         // Migrate emailCustomHtml from main settings to separate option if needed
         if( ! empty( $this->settings['emailCustomHtml'] ) ){
             $existing = get_option( 'better-messages-email-custom-html', '' );
@@ -452,6 +638,27 @@ class Better_Messages_Options
             }
             $this->settings['emailCustomHtml'] = ''; // Clear from main settings
         }
+    }
+
+    public function with_conversations_tab( $order )
+    {
+        if ( ! is_array( $order ) || empty( $order ) ) {
+            return $order;
+        }
+
+        foreach ( $order as $tab_id ) {
+            if ( ! is_string( $tab_id ) ) {
+                continue;
+            }
+
+            if ( $tab_id === 'conversations' || str_ends_with( $tab_id, '-conversations' ) ) {
+                return $order;
+            }
+        }
+
+        array_unshift( $order, 'conversations' );
+
+        return $order;
     }
 
     /**
@@ -522,13 +729,19 @@ class Better_Messages_Options
             0
         );
 
+        $administration_cap = 'bm_can_administrate';
+
+        if( ! current_user_can('bm_can_administrate') && current_user_can('bm_can_bulk_message') ){
+            $administration_cap = 'bm_can_bulk_message';
+        }
+
         add_submenu_page(
             'bp-better-messages',
-            _x( 'AI Chat Bots', 'WP Admin', 'bp-better-messages' ),
-            _x( 'AI Chat Bots', 'WP Admin', 'bp-better-messages' ),
-            'manage_options',
-            'bp-better-messages-ai',
-            array( $this, 'ai_bots_page_new_html' ),
+            _x( 'Administration', 'WP Admin', 'bp-better-messages' ),
+            $administration_menu_title,
+            $administration_cap,
+            'better-messages-viewer',
+            array($this, 'viewer_page_new_html'),
             2
         );
 
@@ -544,12 +757,12 @@ class Better_Messages_Options
 
         add_submenu_page(
             'bp-better-messages',
-            _x( 'Administration', 'WP Admin', 'bp-better-messages' ),
-            $administration_menu_title,
-            'bm_can_administrate',
-            'better-messages-viewer',
-            array($this, 'viewer_page_new_html'),
-            10
+            _x( 'AI Chat Bots', 'WP Admin', 'bp-better-messages' ),
+            _x( 'AI Chat Bots', 'WP Admin', 'bp-better-messages' ),
+            'manage_options',
+            'bp-better-messages-ai',
+            array( $this, 'ai_bots_page_new_html' ),
+            4
         );
         //}
 
@@ -610,6 +823,7 @@ class Better_Messages_Options
                 $pages[] = array(
                     'id'    => $page->ID,
                     'title' => $page->post_title,
+                    'url'   => get_permalink( $page->ID ),
                 );
             }
         }
@@ -663,6 +877,10 @@ class Better_Messages_Options
         $customize_url = Better_Messages()->customize->customization_link(array( 'panel' => 'better_messages' ));
 
         $has_buddypress  = class_exists('BuddyPress');
+        $has_buddyboss   = defined('BP_PLATFORM_VERSION');
+        $has_buddyboss_theme = $has_buddyboss && function_exists( 'get_template' ) && get_template() === 'buddyboss-theme';
+        $bb_rl_enabled_opt = $has_buddyboss ? get_option( 'bb_rl_enabled' ) : null;
+        $has_readylaunch   = $has_buddyboss && ( $bb_rl_enabled_opt === '1' || $bb_rl_enabled_opt === 1 || $bb_rl_enabled_opt === true );
         $has_um          = defined('ultimatemember_version');
         $has_asgaros     = class_exists('AsgarosForum');
         $has_woocommerce = class_exists('WooCommerce');
@@ -674,11 +892,23 @@ class Better_Messages_Options
         $has_dokan       = class_exists('WeDevs_Dokan');
         $has_wc_vendors  = class_exists('WCV_Vendors');
         $has_wcfm        = class_exists('WCFM');
-        $has_multivendorx = defined('MVX_PLUGIN_VERSION');
+        $has_multivendorx = defined('MVX_PLUGIN_VERSION')
+            || ( defined('MULTIVENDORX_PLUGIN_VERSION') && version_compare( MULTIVENDORX_PLUGIN_VERSION, '5.0.0', '>=' ) );
         $has_hivepress   = function_exists('hivepress');
+        $has_directorist = defined('ATBDP_VERSION');
+        $has_classified_listing = defined('RTCL_VERSION') || function_exists('rtcl');
+        $has_geodirectory = defined('GEODIRECTORY_VERSION');
         $has_wp_job_manager = class_exists('WP_Job_Manager');
+        $has_motors = defined('STM_LISTINGS_V');
+        $has_houzez = defined('HOUZEZ_THEME_VERSION');
+        $has_realhomes = defined('RH_TEXT_DOMAIN');
         $has_bbpress     = class_exists('bbPress');
         $has_jetengine   = function_exists('jet_engine');
+        $has_learnpress  = class_exists('LearnPress');
+        $has_tutorlms    = defined('TUTOR_VERSION');
+        $has_learndash   = defined('LEARNDASH_VERSION');
+        $has_learndash_instructor_role = defined('INSTRUCTOR_ROLE_PLUGIN_VERSION');
+        $has_masterstudy = defined('STM_LMS_VERSION');
         $has_friends     = Better_Messages()->functions->is_friends_active();
         $has_peepso      = class_exists('PeepSo');
 
@@ -780,21 +1010,6 @@ class Better_Messages_Options
             $emoji_sets = Better_Messages_Emojis()->emoji_sets;
         }
 
-        // Suggested conversations users (resolve IDs to labels)
-        $suggested_conversations_users = array();
-        if ( is_array( $this->settings['suggestedConversations'] ) ) {
-            foreach ( $this->settings['suggestedConversations'] as $user_id ) {
-                if ( Better_Messages()->functions->is_user_exists( $user_id ) ) {
-                    $user = Better_Messages()->functions->rest_user_item( $user_id );
-                    $suggested_conversations_users[] = array(
-                        'value'  => $user['user_id'],
-                        'label'  => $user['name'],
-                        'avatar' => $user['avatar'],
-                    );
-                }
-            }
-        }
-
         $resolve_support_user = function( $user_id ){
             $user_id = (int) $user_id;
             if ( $user_id <= 0 || ! Better_Messages()->functions->is_user_exists( $user_id ) ) {
@@ -811,6 +1026,18 @@ class Better_Messages_Options
         $woocommerce_product_support_user      = $resolve_support_user( $this->settings['wooCommerceProductSupportUser'] );
         $woocommerce_order_support_user        = $resolve_support_user( $this->settings['wooCommerceOrderSupportUser'] );
         $woocommerce_pre_purchase_support_user = $resolve_support_user( $this->settings['wooCommercePrePurchaseSupportUser'] );
+
+        $ai_bots_count = 0;
+        if ( post_type_exists( 'bm-ai-chat-bot' ) ) {
+            $counts = (array) wp_count_posts( 'bm-ai-chat-bot' );
+            $ai_bots_count = isset( $counts['publish'] ) ? (int) $counts['publish'] : 0;
+        }
+
+        $chat_rooms_count = 0;
+        if ( post_type_exists( 'bpbm-chat' ) ) {
+            $counts = (array) wp_count_posts( 'bpbm-chat' );
+            $chat_rooms_count = isset( $counts['publish'] ) ? (int) $counts['publish'] : 0;
+        }
 
         // Load emailCustomHtml from separate option for frontend display
         $settings_for_frontend = $this->settings;
@@ -838,6 +1065,9 @@ class Better_Messages_Options
             'customizeUrl'       => $customize_url,
             'isSsl'              => is_ssl() || defined('BM_DEV'),
             'hasBuddyPress'      => $has_buddypress,
+            'hasBuddyBoss'       => $has_buddyboss,
+            'hasBuddyBossTheme'  => $has_buddyboss_theme,
+            'hasReadyLaunch'     => $has_readylaunch,
             'hasUltimateMember'  => $has_um,
             'hasAsgarosForum'    => $has_asgaros,
             'hasWooCommerce'     => $has_woocommerce,
@@ -852,9 +1082,20 @@ class Better_Messages_Options
             'hasWcfm'            => $has_wcfm,
             'hasMultiVendorX'    => $has_multivendorx,
             'hasHivePress'       => $has_hivepress,
+            'hasDirectorist'     => $has_directorist,
+            'hasClassifiedListing' => $has_classified_listing,
+            'hasGeoDirectory'    => $has_geodirectory,
             'hasWpJobManager'    => $has_wp_job_manager,
+            'hasMotors'          => $has_motors,
+            'hasHouzez'          => $has_houzez,
+            'hasRealHomes'       => $has_realhomes,
             'hasBbPress'         => $has_bbpress,
             'hasJetEngine'       => $has_jetengine,
+            'hasLearnPress'      => $has_learnpress,
+            'hasTutorLMS'        => $has_tutorlms,
+            'hasLearnDash'       => $has_learndash,
+            'hasLearnDashInstructorRole' => $has_learndash_instructor_role,
+            'hasMasterStudy'     => $has_masterstudy,
             'hasFriends'         => $has_friends,
             'hasVoiceMessages'   => class_exists('BP_Better_Messages_Voice_Messages'),
             'translationLanguages' => class_exists('Better_Messages_AI') ? Better_Messages_AI::instance()->get_all_translation_languages() : array(),
@@ -881,15 +1122,21 @@ class Better_Messages_Options
             'hasUmGroups'        => $has_um_groups,
             'hasUmFollowers'     => $has_um_followers,
             'hasFcSpaces'        => $has_fluent_community,
+            'hasFcCourses'       => $has_fluent_community && class_exists( 'FluentCommunity\\Modules\\Course\\Model\\Course' ),
             'hasBuddyBossApp'    => $has_buddyboss_app,
             'hasOneSignal'       => defined('ONESIGNAL_PLUGIN_URL') || defined('ONESIGNAL_VERSION_V3') || class_exists('OneSignal'),
             'hasProgressify'     => class_exists('DaftPlug\Progressify\Plugin') || defined('PROGRESSIFY_VERSION'),
+            'hasFluentNotify'    => class_exists( 'Better_Messages_Fluent_Notify' ) && Better_Messages_Fluent_Notify::is_configured(),
+            'hasBuddyBossPush'   => function_exists('bb_onesignal_app_is_connected') && bb_onesignal_app_is_connected(),
+            'hasThirdPartyPush'  => apply_filters('better_messages_3rd_party_push_active', false),
             'myMessagesUrl'      => do_shortcode('[better_messages_my_messages_url]'),
             'docsUrl'            => 'https://www.wordplus.org',
             'openaiError'        => get_option( 'better_messages_openai_error', false ),
             'cronStatus'         => $cron_status,
             'dbInfo'             => $db_info,
             'utf8mb4Supported'   => $wpdb->has_cap( 'utf8mb4' ),
+            'dbVersion'          => Better_Messages_Rest_Api_DB_Migrate()->get_target_db_version(),
+            'installedDbVersion' => Better_Messages_Rest_Api_DB_Migrate()->get_installed_db_version(),
             'lastSync'           => $last_sync,
             'nextSync'           => $next_sync,
             'hasMyCred'          => class_exists( 'myCRED_Core' ),
@@ -902,7 +1149,8 @@ class Better_Messages_Options
                 array( 'name' => 'ffmpeg', 'url' => class_exists('Better_Messages_Files') && Better_Messages_Files::get_ffmpeg_wasm_url() ? Better_Messages_Files::get_ffmpeg_wasm_url() . 'ffmpeg-core.wasm' : false ),
             ),
             'ffmpegSize'         => class_exists('Better_Messages_Files') ? Better_Messages_Files::get_ffmpeg_info()['size'] : '',
-            'suggestedConversationsUsers' => $suggested_conversations_users,
+            'aiBotsCount'                => $ai_bots_count,
+            'chatRoomsCount'             => $chat_rooms_count,
             'wooCommerceProductSupportUserData'     => $woocommerce_product_support_user,
             'wooCommerceOrderSupportUserData'       => $woocommerce_order_support_user,
             'wooCommercePrePurchaseSupportUserData' => $woocommerce_pre_purchase_support_user,
@@ -915,6 +1163,7 @@ class Better_Messages_Options
             ),
             'emojiDatasetBaseUrl' => Better_Messages()->url . 'assets/emojies/',
             'emojiSpriteStatus'  => Better_Messages_Emojis()->getLocalStatus(),
+            'currentLocale'         => determine_locale(),
             'contactUrl'         => method_exists( bpbm_fs(), 'contact_url' ) ? bpbm_fs()->contact_url() : '',
             'emailPreviewStrings' => array(
                 'testConversation' => __( 'Test Conversation', 'bp-better-messages' ),
@@ -971,9 +1220,6 @@ class Better_Messages_Options
             'pluginUrl'        => Better_Messages()->url,
             'pluginVersion'    => Better_Messages()->version,
             'phpVersion'       => phpversion(),
-            'hasAnyApiKey'     => ! empty( Better_Messages()->settings['openAiApiKey'] )
-                || ! empty( Better_Messages()->settings['anthropicApiKey'] )
-                || ! empty( Better_Messages()->settings['geminiApiKey'] ),
             'settingsUrl'      => add_query_arg( 'page', 'bp-better-messages', admin_url('admin.php') ) . '#/integrations/openai',
             'pointsSystemActive' => class_exists( 'Better_Messages_Points' ) && Better_Messages_Points()->get_provider() !== null,
             'pointsSystemName'   => ( class_exists( 'Better_Messages_Points' ) && Better_Messages_Points()->get_provider() )
@@ -1010,11 +1256,14 @@ class Better_Messages_Options
         $default_settings = Better_Messages()->chats->get_chat_settings( 0 );
 
         $data = array(
-            'pluginUrl'       => Better_Messages()->url,
-            'pluginVersion'   => Better_Messages()->version,
-            'roles'           => $roles,
-            'isWebSocket'     => Better_Messages()->settings['mechanism'] === 'websocket',
-            'defaultSettings' => $default_settings,
+            'pluginUrl'            => Better_Messages()->url,
+            'pluginVersion'        => Better_Messages()->version,
+            'roles'                => $roles,
+            'isWebSocket'          => Better_Messages()->settings['mechanism'] === 'websocket',
+            'defaultSettings'      => $default_settings,
+            'groupVideoCallsChats' => ( Better_Messages()->settings['groupCallsChats'] ?? '0' ) === '1',
+            'groupAudioCallsChats' => ( Better_Messages()->settings['groupAudioCallsChats'] ?? '0' ) === '1',
+            'callsSettingsUrl'     => admin_url( 'admin.php?page=bp-better-messages#/group-calls' ),
         );
 
         ?>
@@ -1027,14 +1276,17 @@ class Better_Messages_Options
     }
 
     public function viewer_page_new_html(){
-        $messages_enabled = ! defined('BM_DISABLE_MESSAGES_VIEWER') && Better_Messages()->settings['messagesViewer'] !== '0';
-        $reports_enabled = class_exists('Better_Messages_User_Reports');
-        $bulk_messaging_enabled = current_user_can('manage_options');
+        $can_administrate = current_user_can('bm_can_administrate');
+        $messages_enabled = $can_administrate && ! defined('BM_DISABLE_MESSAGES_VIEWER') && Better_Messages()->settings['messagesViewer'] !== '0';
+        $reports_enabled = $can_administrate && class_exists('Better_Messages_User_Reports');
+        $bulk_messaging_enabled = current_user_can('bm_can_bulk_message');
 
         $data = array(
             'messagesEnabled'      => $messages_enabled,
             'reportsEnabled'       => $reports_enabled,
+            'guestsEnabled'        => $can_administrate,
             'bulkMessagingEnabled'  => $bulk_messaging_enabled,
+            'exportEnabled'        => current_user_can('manage_options'),
             'pluginUrl'            => Better_Messages()->url,
             'pluginVersion'        => Better_Messages()->version,
         );
@@ -1276,6 +1528,55 @@ class Better_Messages_Options
             if ( ! isset( $settings['FCmobileGroupsEnable'] ) ) {
                 $settings['FCmobileGroupsEnable'] = '0';
             }
+
+            if ( ! isset( $settings['FCenableCourses'] ) ) {
+                $settings['FCenableCourses'] = '0';
+            }
+
+            if ( ! isset( $settings['FCcourseChatButton'] ) ) {
+                $settings['FCcourseChatButton'] = '0';
+            }
+
+            if ( ! isset( $settings['FCcourseInstructorButton'] ) ) {
+                $settings['FCcourseInstructorButton'] = '0';
+            }
+        }
+
+        if ( ! isset( $settings['coursesShowInfoCard'] ) ) {
+            $settings['coursesShowInfoCard'] = '1';
+        }
+
+        if ( ! isset( $settings['enableCoursesEmails'] ) ) {
+            $settings['enableCoursesEmails'] = '1';
+        }
+
+        if ( ! isset( $settings['enableCoursesPushs'] ) ) {
+            $settings['enableCoursesPushs'] = '0';
+        }
+
+        foreach ( array(
+            'TLminiCoursesEnable', 'TLcombinedCoursesEnable', 'TLmobileCoursesEnable',
+            'LPminiCoursesEnable', 'LPcombinedCoursesEnable', 'LPmobileCoursesEnable',
+            'LDminiCoursesEnable', 'LDcombinedCoursesEnable', 'LDmobileCoursesEnable',
+            'MSminiCoursesEnable', 'MScombinedCoursesEnable', 'MSmobileCoursesEnable',
+            'FCminiCoursesEnable', 'FCcombinedCoursesEnable', 'FCmobileCoursesEnable',
+            'widgetIconCourses', 'widgetCoursesHideWhenEmpty', 'widgetCoursesShowSearch',
+            'restrictViewMiniCourses', 'restrictViewSideCourses', 'restrictViewMobileCourses',
+        ) as $key ) {
+            if ( ! isset( $settings[ $key ] ) ) {
+                $settings[ $key ] = ( in_array( $key, array(
+                    'restrictViewMiniCourses', 'restrictViewSideCourses', 'restrictViewMobileCourses',
+                ), true ) ) ? array() : ( $key === 'widgetCoursesShowSearch' ? '1' : '' );
+                if ( in_array( $key, array(
+                    'TLminiCoursesEnable', 'TLcombinedCoursesEnable', 'TLmobileCoursesEnable',
+                    'LPminiCoursesEnable', 'LPcombinedCoursesEnable', 'LPmobileCoursesEnable',
+                    'LDminiCoursesEnable', 'LDcombinedCoursesEnable', 'LDmobileCoursesEnable',
+                    'MSminiCoursesEnable', 'MScombinedCoursesEnable', 'MSmobileCoursesEnable',
+                    'widgetCoursesHideWhenEmpty',
+                ), true ) ) {
+                    $settings[ $key ] = '0';
+                }
+            }
         }
 
         if ( defined('SUREDASHBOARD_VER') ) {
@@ -1381,6 +1682,94 @@ class Better_Messages_Options
         if ( !isset( $settings['miniThreadsEnable'] ) ) {
             $settings['miniThreadsEnable'] = '0';
         }
+        if ( !isset( $settings['miniAIBotsEnable'] ) ) {
+            $settings['miniAIBotsEnable'] = '0';
+        }
+        if ( !isset( $settings['miniChatRoomsEnable'] ) ) {
+            $settings['miniChatRoomsEnable'] = '0';
+        }
+        if ( !isset( $settings['miniUsersEnable'] ) ) {
+            $settings['miniUsersEnable'] = '0';
+        }
+        if ( !isset( $settings['chatRoomsShowOnline'] ) ) {
+            $settings['chatRoomsShowOnline'] = '0';
+        }
+        foreach ( array(
+            'combinedAIBotsEnable', 'combinedChatRoomsEnable', 'combinedUsersEnable',
+            'mobileAIBotsEnable', 'mobileChatRoomsEnable', 'mobileUsersEnable',
+            'miniWidgetsIconsOnly', 'sidePanelIconsOnly', 'mobileTabsIconsOnly',
+            'widgetUsersOnlineOnly', 'widgetUsersOnlineFirst',
+            'widgetUsersShowOnlineCount'
+        ) as $bm_flag ) {
+            if ( ! isset( $settings[ $bm_flag ] ) ) $settings[ $bm_flag ] = '0';
+        }
+        foreach ( array(
+            'widgetIconMessages', 'widgetIconFriends', 'widgetIconGroups',
+            'widgetIconAIBots', 'widgetIconChatRooms', 'widgetIconUsers'
+        ) as $bm_icon_key ) {
+            if ( ! isset( $settings[ $bm_icon_key ] ) ) $settings[ $bm_icon_key ] = '';
+        }
+        if ( !isset( $settings['restrictViewMiniAIBots'] ) ) {
+            $settings['restrictViewMiniAIBots'] = [];
+        }
+        if ( !isset( $settings['restrictViewMiniChatRooms'] ) ) {
+            $settings['restrictViewMiniChatRooms'] = [];
+        }
+        if ( !isset( $settings['restrictViewMiniUsers'] ) ) {
+            $settings['restrictViewMiniUsers'] = [];
+        }
+        foreach ( array(
+            'restrictViewSideThreads', 'restrictViewSideFriends', 'restrictViewSideGroups',
+            'restrictViewSideAIBots', 'restrictViewSideChatRooms', 'restrictViewSideUsers',
+            'restrictViewMobileThreads', 'restrictViewMobileFriends', 'restrictViewMobileGroups',
+            'restrictViewMobileAIBots', 'restrictViewMobileChatRooms', 'restrictViewMobileUsers',
+        ) as $bm_restrict_key ) {
+            if ( ! isset( $settings[ $bm_restrict_key ] ) || ! is_array( $settings[ $bm_restrict_key ] ) ) {
+                $settings[ $bm_restrict_key ] = [];
+            }
+        }
+        if ( ! isset( $settings['widgetAIBotsDisplayMode'] ) || ! in_array( $settings['widgetAIBotsDisplayMode'], array( 'all', 'specific' ), true ) ) {
+            $settings['widgetAIBotsDisplayMode'] = 'all';
+        }
+        if ( ! isset( $settings['widgetAIBotsIds'] ) || ! is_array( $settings['widgetAIBotsIds'] ) ) {
+            $settings['widgetAIBotsIds'] = array();
+        }
+        if ( ! isset( $settings['widgetChatRoomsDisplayMode'] ) || ! in_array( $settings['widgetChatRoomsDisplayMode'], array( 'all', 'specific' ), true ) ) {
+            $settings['widgetChatRoomsDisplayMode'] = 'all';
+        }
+        if ( ! isset( $settings['widgetChatRoomsIds'] ) || ! is_array( $settings['widgetChatRoomsIds'] ) ) {
+            $settings['widgetChatRoomsIds'] = array();
+        }
+        if ( ! isset( $settings['widgetUsersDisplayMode'] ) || ! in_array( $settings['widgetUsersDisplayMode'], array( 'all', 'roles', 'specific' ), true ) ) {
+            $settings['widgetUsersDisplayMode'] = 'all';
+        }
+        if ( ! isset( $settings['widgetUsersRoles'] ) || ! is_array( $settings['widgetUsersRoles'] ) ) {
+            $settings['widgetUsersRoles'] = array();
+        }
+        if ( ! isset( $settings['widgetUsersIds'] ) || ! is_array( $settings['widgetUsersIds'] ) ) {
+            $settings['widgetUsersIds'] = array();
+        }
+        if ( ! isset( $settings['widgetUsersSortBy'] ) || ! in_array( $settings['widgetUsersSortBy'], array( 'last_active', 'display_name', 'newest' ), true ) ) {
+            $settings['widgetUsersSortBy'] = 'last_active';
+        }
+        foreach ( array(
+            'widgetFriendsHideWhenEmpty', 'widgetGroupsHideWhenEmpty',
+            'widgetAIBotsHideWhenEmpty', 'widgetChatRoomsHideWhenEmpty',
+            'widgetUsersHideWhenEmpty',
+        ) as $bm_hide_key ) {
+            if ( ! isset( $settings[ $bm_hide_key ] ) ) {
+                $settings[ $bm_hide_key ] = '0';
+            }
+        }
+        foreach ( array(
+            'widgetFriendsShowSearch', 'widgetGroupsShowSearch',
+            'widgetAIBotsShowSearch', 'widgetChatRoomsShowSearch',
+            'widgetUsersShowSearch',
+        ) as $bm_show_search_key ) {
+            if ( ! isset( $settings[ $bm_show_search_key ] ) ) {
+                $settings[ $bm_show_search_key ] = '1';
+            }
+        }
         if ( !isset( $settings['friendsMode'] ) ) {
             $settings['friendsMode'] = '0';
         }
@@ -1410,6 +1799,9 @@ class Better_Messages_Options
         }
         if ( !isset( $settings['disableEnterForDesktop'] ) ) {
             $settings['disableEnterForDesktop'] = '0';
+        }
+        if ( !isset( $settings['allowEnterToSendControl'] ) ) {
+            $settings['allowEnterToSendControl'] = '0';
         }
         if ( !isset( $settings['restrictNewThreads'] ) ) {
             $settings['restrictNewThreads'] = [];
@@ -1493,6 +1885,12 @@ class Better_Messages_Options
         if ( !isset( $settings['restrictBlockUsersImmun'] ) ) {
             $settings['restrictBlockUsersImmun'] = [];
         }
+        if ( !isset( $settings['bulkMessagingRoles'] ) ) {
+            $settings['bulkMessagingRoles'] = [];
+        }
+        if ( !isset( $settings['administrationRoles'] ) ) {
+            $settings['administrationRoles'] = [];
+        }
         if ( !isset( $settings['restrictNewReplies'] ) ) {
             $settings['restrictNewReplies'] = [];
         }
@@ -1541,8 +1939,14 @@ class Better_Messages_Options
         if ( !isset( $settings['bubbleCloseOnOutside'] ) ) {
             $settings['bubbleCloseOnOutside'] = '0';
         }
+        if ( !isset( $settings['rememberLastTab'] ) ) {
+            $settings['rememberLastTab'] = '0';
+        }
         if ( !isset( $settings['sidePanelTabsOrder'] ) ) {
             $settings['sidePanelTabsOrder'] = [];
+        }
+        if ( !isset( $settings['widgetMessagesShowUnreadCount'] ) ) {
+            $settings['widgetMessagesShowUnreadCount'] = '1';
         }
         if ( !isset( $settings['mobileTabsOrder'] ) ) {
             $settings['mobileTabsOrder'] = [];
@@ -1610,6 +2014,12 @@ class Better_Messages_Options
         if ( !isset( $settings['profileAudioCall'] ) ) {
             $settings['profileAudioCall'] = '0';
         }
+        if ( !isset( $settings['directoryAudioCall'] ) ) {
+            $settings['directoryAudioCall'] = '0';
+        }
+        if ( !isset( $settings['directoryVideoCall'] ) ) {
+            $settings['directoryVideoCall'] = '0';
+        }
         if ( !isset( $settings['peepsoProfileVideoCall'] ) ) {
             $settings['peepsoProfileVideoCall'] = '0';
         }
@@ -1627,6 +2037,9 @@ class Better_Messages_Options
         }
         if ( !isset( $settings['disableOnSiteNotification'] ) ) {
             $settings['disableOnSiteNotification'] = '0';
+        }
+        if ( !isset( $settings['allowOnSiteNotificationControl'] ) ) {
+            $settings['allowOnSiteNotificationControl'] = '0';
         }
         if ( !isset( $settings['allowSoundDisable'] ) ) {
             $settings['allowSoundDisable'] = '0';
@@ -1654,6 +2067,14 @@ class Better_Messages_Options
 
         if ( !isset( $settings['allowEditMessages'] ) ) {
             $settings['allowEditMessages'] = '0';
+        }
+
+        if ( !isset( $settings['editMessageTimeLimit'] ) ) {
+            $settings['editMessageTimeLimit'] = 0;
+        }
+
+        if ( !isset( $settings['maximumMessageLength'] ) ) {
+            $settings['maximumMessageLength'] = 0;
         }
 
         if ( !isset( $settings['enableNiceLinks'] ) ) {
@@ -1800,6 +2221,10 @@ class Better_Messages_Options
             $settings['peepsoHeader'] = '0';
         }
 
+        if ( ! isset( $settings['peepsoHovercard'] ) ) {
+            $settings['peepsoHovercard'] = '1';
+        }
+
         if( ! isset( $settings['bpForceMiniChat'] ) ) {
             $settings['bpForceMiniChat'] = '0';
         }
@@ -1860,12 +2285,20 @@ class Better_Messages_Options
             $settings['guestChat'] = '0';
         }
 
+        if( ! isset( $settings['guestUniqueNames'] ) ) {
+            $settings['guestUniqueNames'] = '1';
+        }
+
         if( ! isset( $settings['dokanIntegration'] ) ) {
             $settings['dokanIntegration'] = '0';
         }
 
         if( ! isset( $settings['MultiVendorXIntegration'] ) ) {
             $settings['MultiVendorXIntegration'] = '0';
+        }
+
+        if( ! isset( $settings['MultiVendorXHideTabWhenDisabled'] ) ) {
+            $settings['MultiVendorXHideTabWhenDisabled'] = '0';
         }
 
         if( ! isset( $settings['wcVendorsIntegration'] ) ) {
@@ -1906,6 +2339,166 @@ class Better_Messages_Options
 
         if( ! isset( $settings['hivepressMenuItem'] ) ) {
             $settings['hivepressMenuItem'] = '0';
+        }
+
+        if( ! isset( $settings['directoristIntegration'] ) ) {
+            $settings['directoristIntegration'] = '0';
+        }
+
+        if( ! isset( $settings['directoristListingPageButton'] ) ) {
+            $settings['directoristListingPageButton'] = '1';
+        }
+
+        if( ! isset( $settings['directoristListingCardButton'] ) ) {
+            $settings['directoristListingCardButton'] = '0';
+        }
+
+        if( ! isset( $settings['directoristAuthorProfileButton'] ) ) {
+            $settings['directoristAuthorProfileButton'] = '1';
+        }
+
+        if( ! isset( $settings['classifiedListingIntegration'] ) ) {
+            $settings['classifiedListingIntegration'] = '0';
+        }
+
+        if( ! isset( $settings['classifiedListingListingPageButton'] ) ) {
+            $settings['classifiedListingListingPageButton'] = '1';
+        }
+
+        if( ! isset( $settings['classifiedListingListingCardButton'] ) ) {
+            $settings['classifiedListingListingCardButton'] = '0';
+        }
+
+        if( ! isset( $settings['classifiedListingAuthorProfileButton'] ) ) {
+            $settings['classifiedListingAuthorProfileButton'] = '1';
+        }
+
+        if( ! isset( $settings['classifiedListingDashboardTab'] ) ) {
+            $settings['classifiedListingDashboardTab'] = '1';
+        }
+
+        if( ! isset( $settings['classifiedListingHeaderButton'] ) ) {
+            $settings['classifiedListingHeaderButton'] = '0';
+        }
+
+        if( ! isset( $settings['directoristDashboardTab'] ) ) {
+            $settings['directoristDashboardTab'] = '1';
+        }
+
+        if( ! isset( $settings['geodirIntegration'] ) ) {
+            $settings['geodirIntegration'] = '0';
+        }
+
+        if( ! isset( $settings['geodirSingleListingButton'] ) ) {
+            $settings['geodirSingleListingButton'] = '1';
+        }
+
+        if( ! isset( $settings['motorsIntegration'] ) ) {
+            $settings['motorsIntegration'] = '0';
+        }
+
+        if( ! isset( $settings['motorsSingleListingButton'] ) ) {
+            $settings['motorsSingleListingButton'] = '1';
+        }
+
+        if( ! isset( $settings['motorsListingCardButton'] ) ) {
+            $settings['motorsListingCardButton'] = '1';
+        }
+
+        if( ! isset( $settings['motorsDealerProfileButton'] ) ) {
+            $settings['motorsDealerProfileButton'] = '1';
+        }
+
+        if( ! isset( $settings['motorsDashboardTab'] ) ) {
+            $settings['motorsDashboardTab'] = '1';
+        }
+
+        if( ! isset( $settings['learnPressIntegration'] ) ) {
+            $settings['learnPressIntegration'] = '0';
+        }
+
+        if( ! isset( $settings['learnPressGroupChat'] ) ) {
+            $settings['learnPressGroupChat'] = '0';
+        }
+
+        if( ! isset( $settings['learnPressProfileTab'] ) ) {
+            $settings['learnPressProfileTab'] = '0';
+        }
+
+        if( ! isset( $settings['learnPressInstructorPMButton'] ) ) {
+            $settings['learnPressInstructorPMButton'] = '0';
+        }
+
+        if( ! isset( $settings['tutorLmsIntegration'] ) ) {
+            $settings['tutorLmsIntegration'] = '0';
+        }
+
+        if( ! isset( $settings['tutorLmsMessageButton'] ) ) {
+            $settings['tutorLmsMessageButton'] = '0';
+        }
+
+        if( ! isset( $settings['tutorLmsInstructorPMButton'] ) ) {
+            $settings['tutorLmsInstructorPMButton'] = '0';
+        }
+
+        if( ! isset( $settings['tutorLmsStudentPMButton'] ) ) {
+            $settings['tutorLmsStudentPMButton'] = '0';
+        }
+
+        if( ! isset( $settings['tutorLmsGroupChat'] ) ) {
+            $settings['tutorLmsGroupChat'] = '0';
+        }
+
+        if( ! isset( $settings['tutorLmsDashboardTab'] ) ) {
+            $settings['tutorLmsDashboardTab'] = '0';
+        }
+
+        if( ! isset( $settings['learnDashIntegration'] ) ) {
+            $settings['learnDashIntegration'] = '0';
+        }
+
+        if( ! isset( $settings['learnDashMessageButton'] ) ) {
+            $settings['learnDashMessageButton'] = '1';
+        }
+
+        if( ! isset( $settings['learnDashCourseGroupChat'] ) ) {
+            $settings['learnDashCourseGroupChat'] = '0';
+        }
+
+        if( ! isset( $settings['learnDashGroupChat'] ) ) {
+            $settings['learnDashGroupChat'] = '0';
+        }
+
+        if( ! isset( $settings['learnDashInstructorRoleProfileButton'] ) ) {
+            $settings['learnDashInstructorRoleProfileButton'] = '0';
+        }
+
+        if( ! isset( $settings['masterStudyIntegration'] ) ) {
+            $settings['masterStudyIntegration'] = '0';
+        }
+
+        if( ! isset( $settings['masterStudyMessageButton'] ) ) {
+            $settings['masterStudyMessageButton'] = '0';
+        }
+
+        if( ! isset( $settings['masterStudyInstructorPMButton'] ) ) {
+            $settings['masterStudyInstructorPMButton'] = '0';
+        }
+
+        if( ! isset( $settings['masterStudyGroupChat'] ) ) {
+            $settings['masterStudyGroupChat'] = '0';
+        }
+
+        if( ! isset( $settings['masterStudyStudentPMButton'] ) ) {
+            $settings['masterStudyStudentPMButton'] = '0';
+        }
+
+        if( ! isset( $settings['masterStudyAccountTab'] ) ) {
+            $settings['masterStudyAccountTab'] = '0';
+        }
+
+        if( ! isset( $settings['masterStudyDisableNativeMessages'] ) ) {
+            $settings['masterStudyDisableNativeMessages'] = isset( $settings['masterStudyHideNativeMessages'] ) ? $settings['masterStudyHideNativeMessages'] : '0';
         }
 
         if( ! isset( $settings['redirectUnlogged'] ) ) {
@@ -2106,10 +2699,22 @@ class Better_Messages_Options
             'GamiPressCallPricingEndMessage'
         ];
 
-        $textareas = [ 'badWordsList', 'messagesModerationNotificationEmails', 'voiceTranscriptionPrompt', 'aiModerationCustomRules' ];
+        $textareas = [ 'badWordsList', 'messagesModerationNotificationEmails', 'voiceTranscriptionPrompt', 'aiModerationCustomRules', 'aiModerationSiteContext' ];
 
         // Fields that need special HTML handling (processed separately with wp_kses)
         $html_fields = [ 'emailCustomHtml' ];
+
+        $svg_icon_fields = [
+            'bubbleIcon',
+            'widgetIconMessages',
+            'widgetIconFriends',
+            'widgetIconGroups',
+            'widgetIconAIBots',
+            'widgetIconChatRooms',
+            'widgetIconUsers',
+            'widgetIconCourses',
+            'mobileButtonIcon'
+        ];
 
         $int_only = [
             'thread_interval'           => 1,
@@ -2140,7 +2745,9 @@ class Better_Messages_Options
             'voiceMessagesMaxDuration'  => 0,
             'voiceMessagesAutoDelete'   => 0,
             'deleteOldMessages'         => 0,
-            'emailLogoId'               => 0
+            'emailLogoId'               => 0,
+            'editMessageTimeLimit'      => 0,
+            'maximumMessageLength'      => 0,
         ];
 
         $arrays = [
@@ -2176,7 +2783,7 @@ class Better_Messages_Options
             } else if ( in_array( $key, $html_fields ) ) {
                 // HTML fields are processed separately with wp_kses later
                 $this->settings[$key] = $value;
-            } else if ( $key === 'bubbleIcon' && is_string( $value ) && stripos( ltrim( $value ), '<svg' ) === 0 ) {
+            } else if ( in_array( $key, $svg_icon_fields, true ) && is_string( $value ) && stripos( ltrim( $value ), '<svg' ) === 0 ) {
                 // Custom SVG icon — sanitize with SVG-safe tag/attribute whitelist
                 $this->settings[$key] = $this->sanitize_svg( wp_unslash( $value ) );
             } else {

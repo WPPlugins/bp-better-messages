@@ -22,6 +22,7 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
             add_action('better_messages_cleaner_job', array( $this, 'clean_expired_bans') );
             add_filter('better_messages_can_send_message', array( $this, 'can_send_reply' ), 20, 3 );
             add_filter('better_messages_chat_user_can_join', array( $this, 'restrict_join' ), 10, 4 );
+            add_filter('better_messages_group_call_join_custom_error', array( $this, 'restrict_group_call_join' ), 10, 3 );
             add_action('rest_api_init',  array( $this, 'rest_api_init' ) );
             add_action('better_messages_clean_expired_ban', array( $this, 'clean_expired_ban'), 10, 2 );
             add_action('better_messages_message_sent', array( $this, 'mark_user_as_approved_sender' ), 10, 1 );
@@ -700,6 +701,48 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
             return $has_access;
         }
 
+        public function is_ephemeral_thread( $thread_id ){
+            if( ! isset( Better_Messages()->chats ) ){
+                return false;
+            }
+
+            if( Better_Messages()->functions->get_thread_type( $thread_id ) !== 'chat-room' ){
+                return false;
+            }
+
+            $chat_id = (int) Better_Messages()->functions->get_thread_meta( $thread_id, 'chat_id' );
+
+            if( ! $chat_id ){
+                return false;
+            }
+
+            return Better_Messages()->chats->is_ephemeral_chat( $chat_id );
+        }
+
+        public function can_moderate_user( $thread_id, $user_id ){
+            if( Better_Messages()->functions->is_thread_participant( $user_id, $thread_id, true ) ){
+                return true;
+            }
+
+            if( ! $this->is_ephemeral_thread( $thread_id ) ){
+                return false;
+            }
+
+            return Better_Messages()->functions->is_user_exists( $user_id );
+        }
+
+        public function restrict_group_call_join( $error, $thread_id, $user_id ){
+            if( ! empty( $error ) ) return $error;
+
+            $restrictions = $this->is_user_restricted( (int) $thread_id, (int) $user_id );
+
+            if( isset( $restrictions['ban'] ) ){
+                $error = _x( 'You are not allowed to join group calls', 'Rest API Error', 'bp-better-messages' );
+            }
+
+            return $error;
+        }
+
         public function rest_api_init(){
             register_rest_route( 'better-messages/v1', '/thread/(?P<id>\d+)/muteUser', array(
                 'methods' => 'POST',
@@ -762,7 +805,7 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
             $current_user_id = Better_Messages()->functions->get_current_user_id();
 
             $can_mute = Better_Messages()->functions->can_moderate_thread( $thread_id, $current_user_id );
-            $is_participant = Better_Messages()->functions->is_thread_participant( $user_id, $thread_id, true );
+            $is_participant = $this->can_moderate_user( $thread_id, $user_id );
 
             if( ! $can_mute || ! $is_participant ){
                 return new WP_Error(
@@ -775,6 +818,9 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
             $result = $this->restrict_user( 'ban', $user_id, $thread_id, $duration );
 
             if( $result ){
+                if ( isset( Better_Messages()->system_messages ) ) {
+                    Better_Messages()->system_messages->suppress_user_left( $thread_id, $user_id );
+                }
                 Better_Messages()->functions->remove_participant_from_thread( $thread_id, $user_id );
                 return Better_Messages()->api->get_threads( [ $thread_id ], false, false );
             }
@@ -813,7 +859,7 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
             $current_user_id = Better_Messages()->functions->get_current_user_id();
 
             $can_mute = Better_Messages()->functions->can_moderate_thread( $thread_id, $current_user_id );
-            $is_participant = Better_Messages()->functions->is_thread_participant( $user_id, $thread_id, true );
+            $is_participant = $this->can_moderate_user( $thread_id, $user_id );
 
             if( ! $can_mute || ! $is_participant ){
                 return new WP_Error(
@@ -838,7 +884,7 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
             $user_id    = intval( $request->get_param('user_id') );
 
             $can_mute = Better_Messages()->functions->can_moderate_thread( $thread_id, $current_user_id );
-            $is_participant = Better_Messages()->functions->is_thread_participant( $user_id, $thread_id, true );
+            $is_participant = $this->can_moderate_user( $thread_id, $user_id );
 
             if( ! $can_mute || ! $is_participant ){
                 return new WP_Error(
@@ -863,7 +909,14 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
             if( $thread_type === 'chat-room' ){
                 $restrictions = $this->is_user_restricted( $thread_id, $user_id );
 
-                if( isset( $restrictions['mute'] ) ){
+                if( isset( $restrictions['ban'] ) && $this->is_ephemeral_thread( $thread_id ) ){
+                    $allowed = false;
+
+                    $time = $this->format_time( $restrictions['ban'] );
+
+                    global $bp_better_messages_restrict_send_message;
+                    $bp_better_messages_restrict_send_message['bm_user_banned'] = sprintf(_x('You were banned in this conversation until %s', 'Message when user was banned in conversation', 'bp-better-messages'), $time);
+                } elseif( isset( $restrictions['mute'] ) ){
                     $allowed = false;
 
                     $expiration = $restrictions['mute'];
@@ -958,12 +1011,17 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
 
             $table = bm_get_table('moderation');
 
+            $ephemeral = $this->is_ephemeral_thread( $thread_id ) ? 1 : 0;
+
             $query = $wpdb->prepare("
-            SELECT user_id, type, CONVERT_TZ(expiration, @@session.time_zone, '+0:00') as expiration 
-            FROM  {$table} 
+            SELECT user_id, type, CONVERT_TZ(expiration, @@session.time_zone, '+0:00') as expiration
+            FROM  {$table}
             WHERE `thread_id` = %d
-            AND `type` = 'ban' OR ( `type` = 'mute' AND `user_id` IN ( SELECT user_id FROM " . bm_get_table('recipients') . " WHERE thread_id = %d AND is_deleted = 0 ) )
-            AND `expiration` > NOW()", $thread_id, $thread_id);
+            AND `expiration` > NOW()
+            AND (
+                `type` = 'ban'
+                OR ( `type` = 'mute' AND ( %d = 1 OR `user_id` IN ( SELECT user_id FROM " . bm_get_table('recipients') . " WHERE thread_id = %d AND is_deleted = 0 ) ) )
+            )", $thread_id, $ephemeral, $thread_id);
 
             $results = $wpdb->get_results( $query );
 
@@ -997,7 +1055,7 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
 
             $restrictions = wp_cache_get( $key, 'bm_messages' );
 
-            if( $restrictions ){
+            if( is_array( $restrictions ) ){
                 return $restrictions;
             }
 
@@ -1020,20 +1078,64 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
             return $array;
         }
 
+        public function prime_user_restrictions( array $thread_ids, int $user_id ){
+            $pending = array();
+
+            foreach ( array_unique( array_map( 'intval', $thread_ids ) ) as $thread_id ) {
+                if ( $thread_id < 1 ) continue;
+
+                $cached = wp_cache_get( $this->user_thread_cache_key( $thread_id, $user_id ), 'bm_messages' );
+                if ( ! is_array( $cached ) ) {
+                    $pending[] = $thread_id;
+                }
+            }
+
+            if ( empty( $pending ) ) return;
+
+            global $wpdb;
+
+            $placeholders = implode( ',', array_fill( 0, count( $pending ), '%d' ) );
+
+            $params   = $pending;
+            $params[] = $user_id;
+
+            $results = $wpdb->get_results( $wpdb->prepare(
+                "SELECT `thread_id`, `type`, `expiration`
+                 FROM `" . bm_get_table( 'moderation' ) . "`
+                 WHERE `thread_id` IN ({$placeholders})
+                 AND `user_id` = %d
+                 AND `expiration` > NOW()",
+                $params
+            ) );
+
+            $grouped = array();
+            foreach ( $results as $result ) {
+                $grouped[ (int) $result->thread_id ][ $result->type ] = $result->expiration;
+            }
+
+            foreach ( $pending as $thread_id ) {
+                wp_cache_set(
+                    $this->user_thread_cache_key( $thread_id, $user_id ),
+                    isset( $grouped[ $thread_id ] ) ? $grouped[ $thread_id ] : array(),
+                    'bm_messages'
+                );
+            }
+        }
+
         public function restrict_user( string $type, int $user_id, int $thread_id, int $time = 1 ){
             global $wpdb;
 
-            $admin_id = Better_Messages()->functions->get_current_user_id();
+            $admin_id = (int) Better_Messages()->functions->get_current_user_id();
             if( $time < 1 ) $time = 1;
 
             $seconds = $time * 60;
 
             $table = bm_get_table('moderation');
 
-            $query = $wpdb->prepare("INSERT INTO {$table} 
+            $query = $wpdb->prepare("INSERT INTO {$table}
             (user_id, thread_id, type, expiration, admin_id)
             VALUES (%d, %d, %s, DATE_ADD(NOW(), INTERVAL %d SECOND), %d)
-            ON DUPLICATE KEY 
+            ON DUPLICATE KEY
             UPDATE expiration = DATE_ADD(NOW(), INTERVAL %d SECOND), admin_id = %d", $user_id, $thread_id, $type, $seconds, $admin_id, $seconds, $admin_id);
 
             $result = $wpdb->query( $query );
@@ -1045,6 +1147,12 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
 
                 if( ! wp_get_scheduled_event( 'better_messages_clean_expired_ban', [ $thread_id, $user_id ] ) ){
                     wp_schedule_single_event( time() + $seconds + 1, 'better_messages_clean_expired_ban', [ $thread_id, $user_id ] );
+                }
+
+                if ( $type === 'mute' ) {
+                    do_action( 'better_messages_user_muted', $thread_id, $user_id, $admin_id, $seconds );
+                } elseif ( $type === 'ban' ) {
+                    do_action( 'better_messages_user_banned', $thread_id, $user_id, $admin_id, $seconds );
                 }
             }
 
@@ -1241,10 +1349,8 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
                 return;
             }
 
-            // Get sender information using rest_user_item (handles both regular users and guests)
             $sender_id = $message->sender_id;
-            $sender_item = Better_Messages()->functions->rest_user_item( $sender_id, false );
-            $sender_name = $sender_item['name'];
+            $sender_name = Better_Messages()->functions->get_plain_name( $sender_id );
 
             $thread_id = $message->thread_id;
             $moderation_url = admin_url( 'admin.php?page=better-messages-viewer' );
@@ -1329,16 +1435,22 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
                 return;
             }
 
-            // Get reporter information using rest_user_item (handles both regular users and guests)
-            $reporter_item = Better_Messages()->functions->rest_user_item( $reporter_user_id, false );
-            $reporter_name = $reporter_item['name'];
+            $reporter_name = Better_Messages()->functions->get_plain_name( $reporter_user_id );
 
-            // Get message sender information using rest_user_item (handles both regular users and guests)
             $sender_id = $message->sender_id;
-            $sender_item = Better_Messages()->functions->rest_user_item( $sender_id, false );
-            $sender_name = $sender_item['name'];
+            $sender_name = Better_Messages()->functions->get_plain_name( $sender_id );
 
             $moderation_url = admin_url( 'admin.php?page=better-messages-viewer' );
+
+            $category_label = $category;
+
+            if ( class_exists( 'Better_Messages_User_Reports' ) ) {
+                $categories = Better_Messages_User_Reports::instance()->get_categories( $message_id, $thread_id );
+
+                if ( isset( $categories[ $category ] ) ) {
+                    $category_label = $categories[ $category ];
+                }
+            }
 
             $subject = sprintf(
                 _x( '[%s] Message reported', 'Moderation email subject', 'bp-better-messages' ),
@@ -1355,7 +1467,7 @@ if ( !class_exists( 'Better_Messages_Moderation' ) ):
                 _x( "A message has been reported on %s\n\nReported by: %s\nReason: %s\nDescription: %s\n\nOriginal message from: %s\nMessage: %s\n\nTotal reports for this message: %d\n\nModeration panel: %s", 'Moderation email body', 'bp-better-messages' ),
                 get_bloginfo( 'name' ),
                 $reporter_name,
-                $category,
+                $category_label,
                 $description,
                 $sender_name,
                 $message_content,

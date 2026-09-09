@@ -85,6 +85,25 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
             return Better_Messages()->settings['guestChat'] === '1';
         }
 
+        public function chat_page_is_public_wp_page(){
+            $chat_page = Better_Messages()->settings['chatPage'];
+            return is_numeric( $chat_page ) && (int) $chat_page > 0;
+        }
+
+        public function guest_chat_page_id(){
+            if ( ! $this->guest_access_enabled() ) return 0;
+            if ( $this->chat_page_is_public_wp_page() ) return 0;
+            $id = (int) Better_Messages()->settings['guestChatPage'];
+            return $id > 0 ? $id : 0;
+        }
+
+        public function guest_has_entry_point(){
+            if ( ! $this->guest_access_enabled() ) return false;
+            if ( $this->chat_page_is_public_wp_page() ) return true;
+            if ( $this->guest_chat_page_id() ) return true;
+            return Better_Messages()->settings['miniChatsEnable'] === '1';
+        }
+
         public function guest_user_id( $user_id ){
             if( is_user_logged_in() ){
                 return $user_id;
@@ -276,7 +295,7 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
                         }
                     }
                 } else if( ! empty( $guest_user->email ) ){
-                    $avatar = get_avatar_url( $guest_user->email );
+                    $avatar = Better_Messages()->functions->avatar_url( get_avatar_url( $guest_user->email ) );
                     if( $avatar ){
                         $item['avatar'] = $avatar;
                     }
@@ -334,7 +353,7 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
             if( ! empty( $name ) ){
                 $data['name'] = $name;
 
-                if( $this->check_if_name_already_used( $name ) ){
+                if( $this->names_must_be_unique() && $this->check_if_name_already_used( $name ) ){
                     return new WP_Error(
                         'rest_forbidden',
                         _x( 'Sorry, such this name already used by someone else. Please try to use other name.', 'Rest API Error', 'bp-better-messages' ),
@@ -343,37 +362,35 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
                 }
             }
 
-            $return = false;
-
             if( count( $data ) > 0 ) {
                 $result = $wpdb->update( bm_get_table('guests'), $data, [ 'id' => absint($user_id) ] );
                 if ( false !== $result ) {
                     Better_Messages()->users->update_last_changed( absint($user_id) * -1 );
-
                     wp_cache_delete( 'guest_user_' . absint($user_id), 'bm_messages' );
-
                     $guest_user = $this->get_guest_user( $user_id );
-
-                    $user_item = Better_Messages()->functions->rest_user_item( $user_id );
-
-                    $return = [
-                        'id'     => (int) $guest_user->id,
-                        'secret' => $guest_user->secret,
-                        'name'   => $guest_user->name,
-                        'email'  => $guest_user->email,
-                        'user'   => $user_item
-                    ];
-
-                    if ( Better_Messages()->websocket ) {
-                        $ws_profile = Better_Messages()->functions->build_ws_profile( $user_id, $user_item );
-                        $return['pd']  = $ws_profile['pd'];
-                        $return['pdh'] = $ws_profile['pdh'];
-                        $return['pds'] = $ws_profile['pds'];
-                    }
 
                     do_action( 'better_messages_guest_updated', $user_id );
                     do_action( 'better_messages_user_updated', $user_id );
                 }
+            }
+
+            $user_item = Better_Messages()->functions->rest_user_item( $user_id );
+
+            $return = [
+                'id'     => (int) $guest_user->id,
+                'secret' => $guest_user->secret,
+                'name'   => $guest_user->name,
+                'email'  => $guest_user->email,
+                'user'   => $user_item
+            ];
+
+            if ( Better_Messages()->websocket ) {
+                $ws_profile = Better_Messages()->functions->build_ws_profile( $user_id, $user_item );
+                $return['pd']  = $ws_profile['pd'];
+                $return['pdh'] = $ws_profile['pdh'];
+                $return['pds'] = $ws_profile['pds'];
+                $return['role_hashes']     = $ws_profile['role_hashes'];
+                $return['role_hashes_sig'] = $ws_profile['role_hashes_sig'];
             }
 
             return $return;
@@ -382,8 +399,13 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
         public function check_if_name_already_used($name)
         {
             global $wpdb;
-            $sql = $wpdb->prepare("SELECT COUNT(*) FROM `{$this->table}` WHERE `name` LIKE %s", $name );
+            $sql = $wpdb->prepare("SELECT COUNT(*) FROM `{$this->table}` WHERE `name` LIKE %s", $wpdb->esc_like( $name ) );
             return (bool) $wpdb->get_var( $sql );
+        }
+
+        public function names_must_be_unique()
+        {
+            return Better_Messages()->settings['guestUniqueNames'] === '1';
         }
 
         public function register( WP_REST_Request $request ){
@@ -412,7 +434,7 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
                 if( isset( $registerData['name'] ) ){
                     $name = trim( sanitize_text_field( $registerData['name'] ) );
 
-                    if( $name && $this->check_if_name_already_used( $name ) ){
+                    if( $name && $this->names_must_be_unique() && $this->check_if_name_already_used( $name ) ){
                         return new WP_Error(
                             'rest_forbidden',
                             _x( 'Sorry, such this name already used by someone else. Please try to use other name.', 'Rest API Error', 'bp-better-messages' ),
@@ -465,6 +487,8 @@ if ( !class_exists( 'Better_Messages_Guests' ) ):
                     $return['pd']  = $ws_profile['pd'];
                     $return['pdh'] = $ws_profile['pdh'];
                     $return['pds'] = $ws_profile['pds'];
+                    $return['role_hashes']     = $ws_profile['role_hashes'];
+                    $return['role_hashes_sig'] = $ws_profile['role_hashes_sig'];
                 }
 
                 return $return;
