@@ -46,7 +46,7 @@ if ( !class_exists( 'Better_Messages_Bulk_Sender' ) ):
                 $now, $now
             ) );
 
-            $job = Better_Messages()->encryption->open_bulk_row( $wpdb->get_row( "SELECT * FROM `{$table}` WHERE `status` = 'processing' ORDER BY `id` ASC LIMIT 1" ), true );
+            $job = $wpdb->get_row( "SELECT * FROM `{$table}` WHERE `status` = 'processing' ORDER BY `id` ASC LIMIT 1" );
 
             if ( ! $job ) {
                 delete_transient( 'better_messages_bulk_processing_lock' );
@@ -56,21 +56,11 @@ if ( !class_exists( 'Better_Messages_Bulk_Sender' ) ):
             set_time_limit( 0 );
             ignore_user_abort( true );
 
-            $realtime = Better_Messages()->realtime && isset( Better_Messages()->websocket );
-
-            if ( $realtime ) {
-                Better_Messages()->websocket->hold_sends();
-            }
-
             try {
                 $this->process_job( $job );
             } catch ( \Throwable $e ) {
                 $this->log_error( $job->id, 0, $e->getMessage() );
             } finally {
-                if ( $realtime ) {
-                    Better_Messages()->websocket->release_sends();
-                }
-
                 delete_transient( 'better_messages_bulk_processing_lock' );
             }
         }
@@ -585,9 +575,6 @@ if ( !class_exists( 'Better_Messages_Bulk_Sender' ) ):
                     $placeholders = implode( ',', array_fill( 0, count( $roles ), '%s' ) );
                     $params = array_merge( $roles, [ $sender_id ] );
 
-                    $except = isset( $selectors['exclude_roles'] ) && is_array( $selectors['exclude_roles'] ) ? array_map( 'sanitize_key', $selectors['exclude_roles'] ) : [];
-                    $except_sql = isset( Better_Messages()->chats ) ? Better_Messages()->chats->deny_users_sql( $except, "`{$roles_table}`.`user_id`" ) : '';
-
                     if ( $activity_sql !== '' || $exclude_sql !== '' ) {
                         $role_join     = " INNER JOIN `{$users_table}` AS `u` ON `u`.`ID` = `{$roles_table}`.`user_id`";
                         $role_activity = str_replace( '`last_activity`', '`u`.`last_activity`', $activity_sql );
@@ -599,20 +586,20 @@ if ( !class_exists( 'Better_Messages_Bulk_Sender' ) ):
                     }
 
                     $result->total_users = (int) $wpdb->get_var( $wpdb->prepare(
-                        "SELECT COUNT(DISTINCT `user_id`) FROM `{$roles_table}`" . $role_join . " WHERE `role` IN ({$placeholders}) AND `user_id` != %d" . $role_activity . $role_exclude . $except_sql,
+                        "SELECT COUNT(DISTINCT `user_id`) FROM `{$roles_table}`" . $role_join . " WHERE `role` IN ({$placeholders}) AND `user_id` != %d" . $role_activity . $role_exclude,
                         ...$params
                     ));
 
                     if( $real_query && $result->total_users > 0 ){
                         if( $per_page === -1 ){
                             $result->results = $wpdb->get_col( $wpdb->prepare(
-                                "SELECT DISTINCT `user_id` FROM `{$roles_table}`" . $role_join . " WHERE `role` IN ({$placeholders}) AND `user_id` != %d" . $role_activity . $role_exclude . $except_sql . " ORDER BY `user_id`",
+                                "SELECT DISTINCT `user_id` FROM `{$roles_table}`" . $role_join . " WHERE `role` IN ({$placeholders}) AND `user_id` != %d" . $role_activity . $role_exclude . " ORDER BY `user_id`",
                                 ...$params
                             ));
                         } else {
                             $offset = ( $page - 1 ) * $per_page;
                             $result->results = $wpdb->get_col( $wpdb->prepare(
-                                "SELECT DISTINCT `user_id` FROM `{$roles_table}`" . $role_join . " WHERE `role` IN ({$placeholders}) AND `user_id` != %d" . $role_activity . $role_exclude . $except_sql . " ORDER BY `user_id` LIMIT %d OFFSET %d",
+                                "SELECT DISTINCT `user_id` FROM `{$roles_table}`" . $role_join . " WHERE `role` IN ({$placeholders}) AND `user_id` != %d" . $role_activity . $role_exclude . " ORDER BY `user_id` LIMIT %d OFFSET %d",
                                 ...array_merge( $params, [ $per_page, $offset ] )
                             ));
                         }

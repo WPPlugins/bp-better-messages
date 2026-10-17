@@ -89,6 +89,9 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
 
             add_filter( 'youzify_get_send_message_button', array( $this, 'modify_youzify_button' ), 20 );
 
+            add_action('better_messages_mobile_settings', array($this, 'mobile_settings'), 5, 1);
+            add_action('bp_init', array($this, 'mobile_app_web_auth'), 10 );
+
             add_filter('better_messages_rest_user_item', array( $this, 'rest_user_item'), 20, 3 );
 
             add_action( 'better_messages_mobile_app_auth', array( $this, 'mobile_app_auth' ), 10, 2 );
@@ -113,6 +116,35 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
         public function rest_user_item( $item, $user_id, $include_personal ){
             $item['url'] = Better_Messages()->functions->bp_core_get_user_domain( $user_id );
             return $item;
+        }
+
+        public function mobile_app_web_auth()
+        {
+            if( isset( $_REQUEST['bm_app_delete_account'] ) ){
+                $user_id = Better_Messages()->functions->get_current_user_id();
+                if( $user_id > 0 ) {
+                    $user_domain = bp_members_get_user_url( (int) $user_id );
+                    $delete_account_link = trailingslashit($user_domain) . 'settings/delete-account/';
+                    wp_redirect($delete_account_link);
+                    exit;
+                }
+            }
+        }
+
+        public function mobile_settings( $settings )
+        {
+            $user_is_able_to_delete_account = ! bp_disable_account_deletion();
+
+            if( $user_is_able_to_delete_account ){
+                $deleteAccountUrl = add_query_arg([
+                    'bm_app_delete_account' => true,
+                    'bm_app_auth_token' => '=',
+                ], site_url('/'));
+
+                $settings['deleteAccount'] = $deleteAccountUrl;
+            }
+
+            return $settings;
         }
 
         public function modify_youzify_button($args){
@@ -199,15 +231,6 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
             }
 
             $args['link_href'] = $this->pm_link();
-
-            if ( isset( $args['link_class'] ) && is_string( $args['link_class'] ) && strpos( $args['link_class'], 'bb-rl-send-message-disabled' ) !== false ) {
-                $member_id   = Better_Messages()->functions->get_member_id();
-                $only_friends = apply_filters( 'better_messages_only_friends_mode', false );
-
-                if ( ! $only_friends || ( $member_id > 0 && function_exists( 'friends_check_friendship' ) && friends_check_friendship( get_current_user_id(), $member_id ) ) ) {
-                    $args['link_class'] = trim( preg_replace( '/(^|\s)bb-rl-send-message-disabled(?=\s|$)/', '$1send-message', $args['link_class'] ) );
-                }
-            }
 
             if( BP_Better_Messages()->settings['bpForceMiniChat'] === '1' && function_exists('bp_displayed_user_id') ) {
                 $args['link_class'] .= ' bm-pm-button open-mini-chat bm-no-loader';
@@ -335,11 +358,7 @@ if ( !class_exists( 'Better_Messages_BuddyPress' ) ) {
 
                     $args['recipients'] = $bm_recipients;
 
-                    $limit = Better_Messages()->functions->get_max_participants( (int) $message->sender_id );
-
-                    if( $limit === 0 || count( Better_Messages()->functions->new_participant_ids( $bm_recipients, array( (int) $message->sender_id ) ) ) + 1 <= $limit ) {
-                        Better_Messages()->functions->new_message($args);
-                    }
+                    Better_Messages()->functions->new_message($args);
                     $message->recipients = [];
                 }
 

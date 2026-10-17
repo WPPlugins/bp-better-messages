@@ -28,17 +28,15 @@ if ( ! class_exists( 'WordPlus_SDK_Cloud_Files' ) ) {
         {
             $cdn = self::cdn_url( $url );
 
-            $ask = array( 'service' => 'wordplus-cloud', 'credentials' => 'none', 'does' => 'read', 'safe' => true );
-
             if ( $cdn !== $url ) {
-                $response = WordPlus_SDK::remote( 'GET', $cdn, $args, $ask );
+                $response = wp_safe_remote_get( $cdn, $args );
 
                 if ( self::missing( $response ) || ( ! is_wp_error( $response ) && 200 === (int) wp_remote_retrieve_response_code( $response ) && ( null === $valid || $valid( (string) wp_remote_retrieve_body( $response ) ) ) ) ) {
                     return $response;
                 }
             }
 
-            return WordPlus_SDK::remote( 'GET', $url, $args, $ask );
+            return wp_safe_remote_get( $url, $args );
         }
 
         public static function download( $url, $timeout, $origin_timeout, array $headers = array(), $valid = null )
@@ -75,7 +73,7 @@ if ( ! class_exists( 'WordPlus_SDK_Cloud_Files' ) ) {
             };
 
             add_filter( 'http_request_args', $with_headers, 10, 2 );
-            $file = WordPlus_SDK::download( $url, $timeout, array( 'service' => 'wordplus-cloud', 'credentials' => 'none', 'does' => 'read' ) );
+            $file = download_url( $url, $timeout );
             remove_filter( 'http_request_args', $with_headers, 10 );
 
             return $file;

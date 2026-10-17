@@ -197,47 +197,6 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
             return $wpError;
         }
 
-        public function api_error( $response )
-        {
-            if ( is_wp_error( $response ) ) {
-                return new WP_Error( 'request_failed', sprintf( _x( 'The site could not reach Apple: %s', 'WP Admin (Mobile App)', 'bp-better-messages' ), $response->get_error_message() ) );
-            }
-
-            $status = (int) wp_remote_retrieve_response_code( $response );
-
-            if ( $status >= 200 && $status < 300 ) {
-                return false;
-            }
-
-            $body  = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-            $error = is_array( $body ) && isset( $body['errors'][0] ) && is_array( $body['errors'][0] ) ? $body['errors'][0] : array();
-
-            $reason = array();
-
-            foreach ( array( 'title', 'detail' ) as $key ) {
-                if ( isset( $error[ $key ] ) && is_string( $error[ $key ] ) && trim( $error[ $key ] ) !== '' ) {
-                    $reason[] = rtrim( trim( $error[ $key ] ), '.' ) . '.';
-                }
-            }
-
-            $reason = implode( ' ', array_unique( $reason ) );
-            $code   = isset( $error['code'] ) && is_string( $error['code'] ) ? $error['code'] : '';
-
-            if ( preg_match( '/agreement/i', $code . ' ' . $reason ) ) {
-                return new WP_Error( 'apple_agreement', _x( 'Apple refuses this request until the account holder accepts an updated agreement. Sign in to developer.apple.com/account and to App Store Connect as the account holder, accept the agreements shown there, then try again.', 'WP Admin (Mobile App)', 'bp-better-messages' ) );
-            }
-
-            if ( $status === 401 ) {
-                return new WP_Error( 'unauthorized', _x( 'Apple did not accept the App Store Connect API key. Check that the Issuer ID and the Key ID belong to that key and that it is still active in App Store Connect, under Users and Access → Integrations → Team Keys.', 'WP Admin (Mobile App)', 'bp-better-messages' ) );
-            }
-
-            if ( $reason === '' ) {
-                return new WP_Error( 'apple_error', sprintf( _x( 'Apple answered HTTP %d without a reason.', 'WP Admin (Mobile App)', 'bp-better-messages' ), $status ) );
-            }
-
-            return new WP_Error( 'apple_error', sprintf( _x( 'Apple answered HTTP %1$d: %2$s', 'WP Admin (Mobile App)', 'bp-better-messages' ), $status, $reason ) );
-        }
-
         public function get_app_id_from_bundle( $bundleId )
         {
             $jwt = $this->get_jwt();
@@ -250,10 +209,8 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 ),
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
+            if( is_wp_error(Better_Messages()->functions->is_response_good($response)) ) {
+                return Better_Messages()->functions->is_response_good($response);
             }
 
             $response = json_decode($response['body'], true);
@@ -288,10 +245,8 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 ),
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
+            if( is_wp_error(Better_Messages()->functions->is_response_good($response)) ) {
+                return Better_Messages()->functions->is_response_good($response);
             }
 
             $response = json_decode($response['body'], true);
@@ -325,10 +280,8 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 ),
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
+            if( is_wp_error(Better_Messages()->functions->is_response_good($response)) ) {
+                return Better_Messages()->functions->is_response_good($response);
             }
 
             $response = json_decode($response['body'], true);
@@ -354,199 +307,6 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
             }
         }
 
-        public function store_version_closed_states(): array
-        {
-            return array(
-                'ACCEPTED',
-                'PENDING_APPLE_RELEASE',
-                'PENDING_DEVELOPER_RELEASE',
-                'PROCESSING_FOR_DISTRIBUTION',
-                'PROCESSING_FOR_APP_STORE',
-                'READY_FOR_DISTRIBUTION',
-                'READY_FOR_SALE',
-                'REPLACED_WITH_NEW_VERSION',
-                'REMOVED_FROM_SALE',
-                'DEVELOPER_REMOVED_FROM_SALE',
-            );
-        }
-
-        public function store_version_editable_states(): array
-        {
-            return array(
-                'PREPARE_FOR_SUBMISSION',
-                'DEVELOPER_REJECTED',
-                'REJECTED',
-                'METADATA_REJECTED',
-                'INVALID_BINARY',
-            );
-        }
-
-        private function store_version_state( array $version ): string
-        {
-            $attributes = isset( $version['attributes'] ) && is_array( $version['attributes'] ) ? $version['attributes'] : array();
-
-            if( ! empty( $attributes['appVersionState'] ) ){
-                return (string) $attributes['appVersionState'];
-            }
-
-            return isset( $attributes['appStoreState'] ) ? (string) $attributes['appStoreState'] : '';
-        }
-
-        private function store_request( string $method, string $path, $body = null )
-        {
-            $args = array(
-                'method'  => $method,
-                'timeout' => 30,
-                'headers' => array(
-                    'Authorization' => 'Bearer ' . $this->get_jwt(),
-                    'Content-Type'  => 'application/json',
-                ),
-            );
-
-            if( $body !== null ){
-                $args['body'] = wp_json_encode( $body );
-            }
-
-            $response = wp_remote_request( 'https://api.appstoreconnect.apple.com' . $path, $args );
-
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
-            }
-
-            $decoded = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-
-            return is_array( $decoded ) ? $decoded : array();
-        }
-
-        public function store_version_url( string $app_id ): string
-        {
-            return 'https://appstoreconnect.apple.com/apps/' . rawurlencode( $app_id ) . '/distribution/ios/version/inflight';
-        }
-
-        public function prepare_store_version( string $bundle_identifier, string $marketing_version, string $build_number ): array
-        {
-            $result = array(
-                'state'   => 'error',
-                'version' => $marketing_version,
-            );
-
-            if( $bundle_identifier === '' || $marketing_version === '' || $build_number === '' ){
-                $result['message'] = _x( 'The build does not say which app and version it is.', 'WP Admin (Mobile App)', 'bp-better-messages' );
-                return $result;
-            }
-
-            $app_id = $this->get_app_id_from_bundle( $bundle_identifier );
-
-            if( is_wp_error( $app_id ) ){
-                $result['message'] = $app_id->get_error_message();
-                return $result;
-            }
-
-            $result['app_id'] = (string) $app_id;
-            $result['url']    = $this->store_version_url( (string) $app_id );
-
-            $versions = $this->store_request( 'GET', '/v1/apps/' . rawurlencode( $app_id ) . '/appStoreVersions?filter[platform]=IOS&limit=50' );
-
-            if( is_wp_error( $versions ) ){
-                $result['message'] = $versions->get_error_message();
-                return $result;
-            }
-
-            $closed = $this->store_version_closed_states();
-            $target = null;
-            $other  = null;
-
-            foreach( isset( $versions['data'] ) && is_array( $versions['data'] ) ? $versions['data'] : array() as $version ){
-                $string = isset( $version['attributes']['versionString'] ) ? (string) $version['attributes']['versionString'] : '';
-
-                if( $string === $marketing_version ){
-                    $target = $version;
-                } else if( $other === null && ! in_array( $this->store_version_state( $version ), $closed, true ) ){
-                    $other = $version;
-                }
-            }
-
-            if( $target === null && $other !== null ){
-                $result['state'] = 'other_open';
-                $result['other'] = (string) $other['attributes']['versionString'];
-                return $result;
-            }
-
-            if( $target === null ){
-                $created = $this->store_request( 'POST', '/v1/appStoreVersions', array(
-                    'data' => array(
-                        'type'          => 'appStoreVersions',
-                        'attributes'    => array(
-                            'platform'      => 'IOS',
-                            'versionString' => $marketing_version,
-                        ),
-                        'relationships' => array(
-                            'app' => array(
-                                'data' => array( 'type' => 'apps', 'id' => (string) $app_id ),
-                            ),
-                        ),
-                    ),
-                ) );
-
-                if( is_wp_error( $created ) ){
-                    $result['message'] = $created->get_error_message();
-                    return $result;
-                }
-
-                if( empty( $created['data']['id'] ) ){
-                    $result['message'] = _x( 'Apple did not create the version.', 'WP Admin (Mobile App)', 'bp-better-messages' );
-                    return $result;
-                }
-
-                $target = $created['data'];
-                $result['created'] = true;
-            }
-
-            $state = $this->store_version_state( $target );
-
-            if( ! in_array( $state, $this->store_version_editable_states(), true ) ){
-                $result['state']        = in_array( $state, $closed, true ) ? 'closed' : 'locked';
-                $result['store_state'] = $state;
-                return $result;
-            }
-
-            $builds = $this->store_request( 'GET', '/v1/builds?filter[app]=' . rawurlencode( $app_id ) . '&filter[version]=' . rawurlencode( $build_number ) . '&filter[preReleaseVersion.version]=' . rawurlencode( $marketing_version ) . '&limit=1' );
-
-            if( is_wp_error( $builds ) ){
-                $result['message'] = $builds->get_error_message();
-                return $result;
-            }
-
-            $build = isset( $builds['data'][0] ) && is_array( $builds['data'][0] ) ? $builds['data'][0] : null;
-            $processing = $build && isset( $build['attributes']['processingState'] ) ? (string) $build['attributes']['processingState'] : '';
-
-            if( ! $build || $processing === 'PROCESSING' ){
-                $result['state'] = 'processing';
-                return $result;
-            }
-
-            if( $processing !== 'VALID' ){
-                $result['state']       = 'build_invalid';
-                $result['store_state'] = $processing;
-                return $result;
-            }
-
-            $attached = $this->store_request( 'PATCH', '/v1/appStoreVersions/' . rawurlencode( $target['id'] ) . '/relationships/build', array(
-                'data' => array( 'type' => 'builds', 'id' => (string) $build['id'] ),
-            ) );
-
-            if( is_wp_error( $attached ) ){
-                $result['message'] = $attached->get_error_message();
-                return $result;
-            }
-
-            $result['state'] = 'ready';
-
-            return $result;
-        }
-
         public function get_certificate( string $certificateId )
         {
             $jwt = $this->get_jwt();
@@ -563,10 +323,8 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 ),
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
+            if( is_wp_error(Better_Messages()->functions->is_response_good($response)) ) {
+                return Better_Messages()->functions->is_response_good($response);
             }
 
             $response = json_decode( $response['body'], true );
@@ -604,15 +362,13 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 ),
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
+            if( is_wp_error( Better_Messages()->functions->is_response_good($response)) ) {
+                return Better_Messages()->functions->is_response_good($response);
             }
 
             $response = json_decode( $response['body'], true );
 
-            if( is_array( $response ) && ! empty( $response['data'][0] ) ){
+            if( $response['data'] ){
                 $bundleData = $response['data'][0];
 
                 $capabilitiesUrl = 'https://api.appstoreconnect.apple.com/v1/bundleIds/' . $bundleData['id'] . '/bundleIdCapabilities';
@@ -622,17 +378,15 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                     ),
                 ]);
 
-                $apple_error = $this->api_error( $capabilitiesResponse );
-
-                if( $apple_error ){
-                    return $apple_error;
+                if( is_wp_error(Better_Messages()->functions->is_response_good($capabilitiesResponse)) ) {
+                    return Better_Messages()->functions->is_response_good($capabilitiesResponse);
                 }
 
                 $capabilitiesResponse = json_decode( $capabilitiesResponse['body'], true );
 
                 $capabilities = array_map(function($capability) {
                     return $capability['attributes']['capabilityType'];
-                }, is_array( $capabilitiesResponse ) && isset( $capabilitiesResponse['data'] ) && is_array( $capabilitiesResponse['data'] ) ? $capabilitiesResponse['data'] : array());
+                }, $capabilitiesResponse['data']);
 
                 return [
                     'id' => $bundleData['id'],
@@ -642,7 +396,7 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                     'capabilities' => $capabilities,
                 ];
             } else {
-                return new WP_Error('bundle_not_found', _x( 'An App ID selected in the iOS tab is not in the Apple Developer account any more. Choose the App IDs again in the iOS tab, then try again.', 'WP Admin (Mobile App)', 'bp-better-messages' ));
+                return new WP_Error('bundle_not_found', 'The requested bundle was not found.');
             }
         }
 
@@ -663,10 +417,8 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 ),
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
+            if( is_wp_error(Better_Messages()->functions->is_response_good($response)) ) {
+                return Better_Messages()->functions->is_response_good($response);
             }
 
             $response = json_decode( $response['body'], true );
@@ -743,10 +495,8 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 'body' => json_encode($data)
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
+            if (is_wp_error($response)) {
+                return new WP_Error('request_failed', 'The network request failed.');
             }
 
             $response = json_decode($response['body'], true);
@@ -766,12 +516,6 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                     'Authorization' => 'Bearer ' . $jwt,
                 ),
             ]);
-
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
-            }
 
             $response = json_decode($response['body'], true);
             $data = isset( $response['data'] ) ? $response['data'] : [];
@@ -914,12 +658,6 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 ),
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
-            }
-
             $response = json_decode($response['body']);
             $data = $response->data;
 
@@ -981,12 +719,6 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 )
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
-            }
-
             $response = json_decode($response['body']);
             $data = $response->data;
 
@@ -1036,10 +768,8 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 )
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
+            if( is_wp_error( Better_Messages()->functions->is_response_good($response)) ) {
+                return Better_Messages()->functions->is_response_good($response);
             }
 
             $response = json_decode($response['body']);
@@ -1079,12 +809,6 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                     'Content-Type' => 'application/json'
                 )
             ]);
-
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
-            }
 
             $response = json_decode($response['body']);
             $data = $response->data;
@@ -1175,10 +899,8 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 ]),
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
+            if( is_wp_error(Better_Messages()->functions->is_response_good($response)) ) {
+                return Better_Messages()->functions->is_response_good($response);
             }
 
             $response = json_decode($response['body']);
@@ -1417,12 +1139,6 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 'body'        => json_encode($args),
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
-            }
-
             $response = json_decode($response['body']);
             $item = $response->data;
             $profile = [
@@ -1463,10 +1179,8 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 ),
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
+            if( is_wp_error(Better_Messages()->functions->is_response_good($response)) ) {
+                return Better_Messages()->functions->is_response_good($response);
             }
 
             if( $response['response'] ){
@@ -1515,10 +1229,8 @@ if (!class_exists('Better_Messages_Mobile_App_IOS')):
                 ),
             ]);
 
-            $apple_error = $this->api_error( $response );
-
-            if( $apple_error ){
-                return $apple_error;
+            if( is_wp_error(Better_Messages()->functions->is_response_good($response)) ) {
+                return Better_Messages()->functions->is_response_good($response);
             }
 
             if( $response['response'] ){

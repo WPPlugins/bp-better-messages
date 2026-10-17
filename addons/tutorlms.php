@@ -299,7 +299,6 @@ if ( ! class_exists( 'Better_Messages_TutorLMS' ) ) {
             if ( ! $course_id ) return false;
 
             $members = $this->get_course_members( $course_id );
-            $members = Better_Messages()->moderation->without_banned( (int) $thread_id, (array) $members );
 
             global $wpdb;
             $array       = array();

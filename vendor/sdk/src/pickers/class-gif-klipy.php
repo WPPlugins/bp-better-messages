@@ -107,7 +107,7 @@ if ( ! class_exists( 'WordPlus_SDK_Gif_Klipy' ) ) {
                 'customer_id' => $this->get_customer_id( $user_id ),
             ) );
 
-            $request = $this->fetch( $endpoint, 2 );
+            $request = wp_remote_get( $endpoint, array( 'timeout' => 2 ) );
 
             if ( is_wp_error( $request ) ) {
                 return false;
@@ -139,7 +139,7 @@ if ( ! class_exists( 'WordPlus_SDK_Gif_Klipy' ) ) {
                 'format_filter' => self::FORMAT_LIST,
             ) );
 
-            $request = $this->fetch( $endpoint, 3 );
+            $request = wp_remote_get( $endpoint, array( 'timeout' => 3 ) );
 
             if ( is_wp_error( $request ) ) {
                 update_option(
@@ -178,7 +178,7 @@ if ( ! class_exists( 'WordPlus_SDK_Gif_Klipy' ) ) {
 
         protected function fetch_and_format( $endpoint )
         {
-            $request = $this->fetch( $endpoint, 3 );
+            $request = wp_remote_get( $endpoint, array( 'timeout' => 3 ) );
 
             if ( is_wp_error( $request ) ) {
                 return $this->empty_response( $request->get_error_message() );
@@ -237,7 +237,6 @@ if ( ! class_exists( 'WordPlus_SDK_Gif_Klipy' ) ) {
                 'id'     => (string) $item->id,
                 'width'  => 0,
                 'height' => 0,
-                'title'  => isset( $item->title ) && is_string( $item->title ) ? trim( $item->title ) : '',
             );
 
             $thumb = $this->pick_asset( $item->file, array( 'md', 'sm', 'xs' ), array( 'webp', 'gif' ) );

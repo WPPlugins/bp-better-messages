@@ -32,8 +32,6 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
             'didnt_work', 'dont_share_info', 'temporary', 'other',
         );
 
-        const EVENTS = array( 'activated', 'deactivated', 'uninstalled', 'trial_notice_shown', 'trial_notice_started', 'trial_notice_later' );
-
         const SNOOZES = array( 3600, 86400, 604800 );
 
         const PRIVACY_URL = 'https://www.wordplus.cloud/privacy';
@@ -43,8 +41,6 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
         private $sdk;
 
         private $stores = array();
-
-        private $read_none = array();
 
         private $hooked = false;
 
@@ -105,9 +101,8 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
             $key = $network ? 'network' : 'site';
 
             if ( ! isset( $this->stores[ $key ] ) ) {
-                $data                    = $network ? get_site_option( self::OPTION, null ) : get_option( self::OPTION, null );
-                $this->stores[ $key ]    = is_array( $data ) ? $data : array();
-                $this->read_none[ $key ] = ! is_array( $data );
+                $data                 = $network ? get_site_option( self::OPTION, array() ) : get_option( self::OPTION, array() );
+                $this->stores[ $key ] = is_array( $data ) ? $data : array();
             }
 
             return $this->stores[ $key ];
@@ -115,28 +110,13 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
 
         private function write( $network, array $data )
         {
-            $key = $network ? 'network' : 'site';
-
-            if ( ! empty( $this->read_none[ $key ] ) && method_exists( 'WordPlus_SDK', 'stored_option' ) ) {
-                $stored = $network ? WordPlus_SDK::stored_site_option( self::OPTION, null ) : WordPlus_SDK::stored_option( self::OPTION, null );
-
-                if ( is_wp_error( $stored ) || is_array( $stored ) ) {
-                    unset( $this->stores[ $key ] );
-
-                    return false;
-                }
-            }
-
-            $this->read_none[ $key ] = false;
-            $this->stores[ $key ]    = $data;
+            $this->stores[ $network ? 'network' : 'site' ] = $data;
 
             if ( $network ) {
                 update_site_option( self::OPTION, $data );
             } else {
                 update_option( self::OPTION, $data, false );
             }
-
-            return true;
         }
 
         public function entry( WordPlus_SDK_Product $product, $network = null )
@@ -593,19 +573,6 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
             return true;
         }
 
-        public function queue( WordPlus_SDK_Product $product, $event )
-        {
-            if ( ! $this->enabled( $product ) || self::IN !== $this->state( $product ) || ! in_array( $event, self::EVENTS, true ) ) {
-                return false;
-            }
-
-            $entry             = $this->entry( $product );
-            $entry['events'][] = array( 'type' => (string) $event, 'at' => time() );
-            $this->save( $product, $entry );
-
-            return true;
-        }
-
         public function run_sync()
         {
             $registered = array();
@@ -725,11 +692,11 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
                 $headers['X-WordPlus-Signature'] = hash_hmac( 'sha256', implode( "\n", array( $timestamp, 'POST', $uri, hash( 'sha256', (string) $json ) ) ), (string) $install['secret'] );
             }
 
-            $response = WordPlus_SDK::remote( 'POST', $this->sdk->server() . $path, array(
+            $response = wp_remote_post( $this->sdk->server() . $path, array(
                 'timeout' => (int) $timeout,
                 'headers' => $headers,
                 'body'    => $json,
-            ), array( 'part' => 'tracking', 'service' => 'wordplus-cloud', 'credentials' => 'live', 'does' => 'change' ) );
+            ) );
 
             if ( is_wp_error( $response ) ) {
                 return new WP_Error( 'unreachable', $response->get_error_message() );
@@ -802,18 +769,10 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
                     $first = $this->entry( $parent );
                     $this->opt_in( $product, $this->permissions( $parent ), isset( $first['source'] ) ? (string) $first['source'] : 'screen', isset( $first['profile'] ) ? (array) $first['profile'] : array(), 0, 0 );
                 }
-            } elseif ( '' === $state && ! $product->is_paid_build() && false !== $product->get( 'optin_redirect', true ) && get_current_user_id() ) {
+            } elseif ( '' === $state && ! $product->is_paid_build() && get_current_user_id() ) {
                 $entry             = $this->entry( $product, $network );
                 $entry['redirect'] = get_current_user_id();
                 $this->save( $product, $entry, $network );
-
-                add_action( 'shutdown', function () use ( $product, $network ) {
-                    if ( WordPlus_SDK::several_activated() ) {
-                        $entry = $this->entry( $product, $network );
-                        unset( $entry['redirect'] );
-                        $this->save( $product, $entry, $network );
-                    }
-                } );
             }
         }
 
@@ -1025,24 +984,19 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
 
         private function handle_link()
         {
-            if ( ! isset( $_GET['wordplus_sdk_tracking'], $_GET['_wpnonce'] ) ) {
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended
+            if ( ! isset( $_GET['wordplus_sdk_tracking'], $_GET['plugin'], $_GET['_wpnonce'] ) ) {
                 return;
             }
 
-            $product = null;
+            $action  = sanitize_key( wp_unslash( $_GET['wordplus_sdk_tracking'] ) );
+            $product = $this->sdk->product( sanitize_key( wp_unslash( $_GET['plugin'] ) ) );
+            $nonce   = sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) );
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-            foreach ( $this->sdk->products() as $candidate ) {
-                if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'wordplus_sdk_tracking_' . $candidate->slug() ) ) {
-                    $product = $candidate;
-                    break;
-                }
-            }
-
-            if ( null === $product || ! $this->asks( $product ) || ! $this->can_choose( $product ) ) {
+            if ( null === $product || ! $this->asks( $product ) || ! $this->can_choose( $product ) || ! wp_verify_nonce( $nonce, 'wordplus_sdk_tracking_' . $product->slug() ) ) {
                 return;
             }
-
-            $action = sanitize_key( wp_unslash( $_GET['wordplus_sdk_tracking'] ) );
 
             if ( 'skip' === $action && '' === $this->state( $product ) ) {
                 $this->skip( $product );
@@ -1085,7 +1039,8 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
                 unset( $entry['redirect'] );
                 $this->save( $product, $entry );
 
-                if ( '' !== $this->state( $product ) || '' === $this->page( $product ) || ! $this->can_choose( $product ) ) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+                if ( '' !== $this->state( $product ) || isset( $_GET['activate-multi'] ) || '' === $this->page( $product ) || ! $this->can_choose( $product ) ) {
                     continue;
                 }
 
@@ -1102,64 +1057,25 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
                     continue;
                 }
 
-                $admin = $product->admin();
                 $title = _x( 'Usage data', 'Admin page title', 'wordplus-sdk' );
-                $hook  = add_submenu_page( '', $title, $title, $this->capability( $product ), $this->page( $product ), $admin ? array( $admin, 'render' ) : array( $this, 'render' ) );
+                $hook  = add_submenu_page( '', $title, $title, $this->capability( $product ), $this->page( $product ), array( $product->admin(), 'render' ) );
 
                 if ( $hook ) {
-                    add_action( 'load-' . $hook, function () use ( $product, $admin ) {
+                    add_action( 'load-' . $hook, function () use ( $product ) {
                         if ( empty( $GLOBALS['title'] ) ) {
                             /* translators: %s: the plugin's name */
                             $GLOBALS['title'] = sprintf( _x( '%s Usage Data', 'Admin page title', 'wordplus-sdk' ), $product->name() );
                         }
 
-                        if ( $admin ) {
-                            WordPlus_SDK_UI::enqueue_page( $this->page_data( $product ) );
-                        } else {
-                            WordPlus_SDK_UI::enqueue_optin( $this->page_data( $product ) );
-                        }
+                        WordPlus_SDK_UI::enqueue_page( $this->page_data( $product ) );
                     } );
                 }
             }
         }
 
-        public function render()
-        {
-            echo '<div id="wordplus-sdk-optin" class="wplus-root"></div>';
-        }
-
         public function page_data( WordPlus_SDK_Product $product )
         {
-            $admin = $product->admin();
-
-            if ( $admin ) {
-                $data = $admin->page_data( 'optin' );
-            } else {
-                $user     = wp_get_current_user();
-                $settings = (string) $product->get( 'urls.settings' );
-                $data     = array(
-                    'page'    => 'optin',
-                    'rest'    => array(
-                        'root'  => '/' . trim( (string) $product->get( 'rest.namespace' ), '/' ) . '/' . trim( (string) $product->get( 'rest.base' ), '/' ),
-                        'nonce' => wp_create_nonce( 'wp_rest' ),
-                    ),
-                    'product' => array(
-                        'slug'    => $product->slug(),
-                        'name'    => $product->name(),
-                        'icon'    => (string) $product->get( 'icon' ),
-                        'version' => $product->version(),
-                    ),
-                    'urls'    => array(
-                        'settings' => '' !== $settings ? $settings : admin_url( 'admin.php?page=' . (string) $product->get( 'menu.parent' ) ),
-                        'plugins'  => admin_url( 'plugins.php' ),
-                    ),
-                    'user'    => array(
-                        'email' => $user ? $user->user_email : '',
-                        'name'  => $user ? $user->display_name : '',
-                    ),
-                );
-            }
-
+            $data             = $product->admin()->page_data( 'optin' );
             $data['tracking'] = $this->summary( $product );
 
             return $data;
@@ -1270,9 +1186,8 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
 
         private function on_screen( WordPlus_SDK_Product $product )
         {
-            global $plugin_page;
-
-            return '' !== $this->page( $product ) && is_string( $plugin_page ) && $this->page( $product ) === $plugin_page;
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            return '' !== $this->page( $product ) && isset( $_GET['page'] ) && $this->page( $product ) === sanitize_text_field( wp_unslash( $_GET['page'] ) );
         }
 
         private function on_own_screen( WordPlus_SDK_Product $product )
@@ -1285,7 +1200,7 @@ if ( ! class_exists( 'WordPlus_SDK_Tracking' ) ) {
                 return true;
             }
 
-            return '' !== $parent && ( false !== strpos( $id, '_page_' . $parent ) || 'toplevel_page_' . $parent === $id || ( $product->admin() && $product->admin()->is_page_screen( $id ) ) );
+            return '' !== $parent && ( false !== strpos( $id, '_page_' . $parent ) || 'toplevel_page_' . $parent === $id || $product->admin()->is_page_screen( $id ) );
         }
 
         public function action_links( $links, $file )
