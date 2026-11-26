@@ -6,6 +6,10 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
     class Better_Messages_Hooks
     {
 
+        private $bad_words_patterns = null;
+
+        private $bad_words_list = null;
+
         public static function instance()
         {
 
@@ -25,18 +29,20 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
             add_filter( 'cron_schedules', array( $this, 'cron_intervals' ) );
 
-            add_action('pre_get_posts', array($this, 'exclude_attachments_global'));
+            add_action('pre_get_posts', array($this, 'exclude_attachments_global'), PHP_INT_MAX );
 
             add_filter('rest_attachment_query', array($this, 'exclude_attachments_rest'));
 
             if( Better_Messages()->settings['attachmentsHide'] === '1' ) {
-                add_action('ajax_query_attachments_args', array($this, 'exclude_attachments'));
+                add_action('ajax_query_attachments_args', array($this, 'exclude_attachments'), PHP_INT_MAX );
             }
 
             add_action( 'wp_head', array( $this, 'themes_adaptation' ) );
 
             if( Better_Messages()->settings['chatPage'] !== '0' || (int) Better_Messages()->settings['guestChatPage'] > 0 ){
                 add_filter( 'the_content', array( $this, 'chat_page' ), 12 );
+                add_action( 'awb_remove_third_party_the_content_changes', array( $this, 'pause_chat_page_for_avada_section' ) );
+                add_action( 'awb_readd_third_party_the_content_changes', array( $this, 'resume_chat_page_after_avada_section' ) );
             }
 
             add_action( 'admin_notices', array( $this, 'admin_notice') );
@@ -55,17 +61,11 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
             add_filter( 'better_messages_can_send_message', array( $this, 'disable_archived_reply' ), 10, 3);
 
-            if( isset(Better_Messages()->settings['restrictNewReplies'])
-                && is_array(Better_Messages()->settings['restrictNewReplies'])
-                && count(Better_Messages()->settings['restrictNewReplies']) > 0
-            ) {
+            if( Better_Messages()->functions->role_list_active( 'restrictNewReplies' ) ) {
                 add_filter( 'better_messages_can_send_message', array( $this, 'disable_message_for_blocked_restricted_role' ), 10, 3);
             }
 
-            if( isset(Better_Messages()->settings['restrictNewThreads'])
-                && is_array(Better_Messages()->settings['restrictNewThreads'])
-                && count(Better_Messages()->settings['restrictNewThreads']) > 0
-            ) {
+            if( Better_Messages()->functions->role_list_active( 'restrictNewThreads' ) ) {
                 add_action( 'better_messages_before_new_thread', array( $this, 'disable_thread_for_blocked_restricted_role' ), 10, 2);
 
                 if( Better_Messages()->settings['restrictNewThreadsRemoveNewThreadButton'] === '1' ){
@@ -73,12 +73,16 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 }
             }
 
-            if( isset(Better_Messages()->settings['restrictViewMessages'])
-                && is_array(Better_Messages()->settings['restrictViewMessages'])
-                && count(Better_Messages()->settings['restrictViewMessages']) > 0
-            ) {
+            if( Better_Messages()->functions->role_list_active( 'restrictViewMessages' ) ) {
                 add_filter( 'bp_better_messages_after_format_message', array( $this, 'hide_message_for_restricted_role' ), 10, 4 );
+                add_filter( 'better_messages_rest_message_meta', array( $this, 'hide_text_meta_for_restricted_role' ), 100, 4 );
                 add_filter( 'bp_better_messages_fast', array( $this, 'disable_fast_mode' ), 10, 1 );
+            }
+
+            if( Better_Messages()->functions->role_list_active( 'restrictVoiceMessages' ) || Better_Messages()->functions->role_list_active( 'restrictVideoMessages' ) ) {
+                add_action( 'better_messages_before_message_send', array( $this, 'disable_restricted_voice_video_messages' ), 10, 2 );
+                add_action( 'better_messages_before_new_thread', array( $this, 'disable_restricted_voice_video_messages' ), 10, 2 );
+                add_filter( 'bp_better_messages_script_variable', array( $this, 'restricted_voice_video_script_variables' ), 10, 1 );
             }
 
             if(
@@ -109,6 +113,10 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
             if( Better_Messages()->settings['disableGroupThreads'] == '1' ) {
                 add_action( 'better_messages_before_new_thread', array( $this, 'disable_group_threads' ), 10, 2 );
+            }
+
+            if( (int) Better_Messages()->settings['maxParticipants'] > 0 ) {
+                add_action( 'better_messages_before_new_thread', array( $this, 'limit_new_thread_participants' ), 10, 2 );
             }
 
             if( Better_Messages()->settings['mechanism'] == 'websocket' && Better_Messages()->settings['messagesStatus'] == '0'){
@@ -169,6 +177,8 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
             add_action( 'better_messages_before_message_send',  array( $this, 'new_replies_rate_limit' ), 10, 2 );
             add_filter( 'better_messages_can_send_message', array( $this, 'disable_message_for_new_replies_rate_limited' ), 10, 3 );
+            add_action( 'better_messages_message_sent', array( $this, 'release_rate_limit_locks' ), 1 );
+            add_action( 'better_messages_message_pending', array( $this, 'release_rate_limit_locks' ), 1 );
 
             if( Better_Messages()->settings['enableReplies'] === '1' ) {
                 add_filter('bp_better_messages_after_format_message', array($this, 'reply_message_formatting'), 101, 4);
@@ -177,6 +187,8 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             if( ! empty( Better_Messages()->settings['badWordsList'] ) ){
                 add_action( 'better_messages_before_new_thread',  array( $this, 'disable_new_thread_with_bad_word' ), 10, 2 );
                 add_action( 'better_messages_before_message_send', array( $this, 'disable_reply_with_bad_word' ), 10, 2 );
+                add_action( 'better_messages_before_message_edit', array( $this, 'disable_reply_with_bad_word' ), 10, 2 );
+                add_action( 'better_messages_before_subject_change', array( $this, 'disable_subject_with_bad_word' ), 10, 2 );
             }
 
             if( class_exists('WooCommerce') && Better_Messages()->settings['chatPage'] === 'woocommerce' ) {
@@ -332,6 +344,11 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 Better_Messages_TutorLMS::instance();
             }
 
+            if( defined('AMELIA_VERSION') || defined('LATEPOINT_VERSION') || defined('FLUENT_BOOKING_VERSION') || defined('SSA_PLUGIN_BASENAME') ){
+                require_once Better_Messages()->path . 'addons/bookings.php';
+                Better_Messages_Bookings::instance();
+            }
+
             if( defined('LEARNDASH_VERSION') ){
                 require_once Better_Messages()->path . 'addons/learndash.php';
                 Better_Messages_LearnDash::instance();
@@ -371,6 +388,11 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 Better_Messages_Fluent_Community::instance();
             }
 
+            if( function_exists('Poly_Community') ){
+                require_once Better_Messages()->path . 'addons/poly-community/poly-community.php';
+                Better_Messages_Poly_Community::instance();
+            }
+
             if( defined('SUREDASHBOARD_VER') ){
                 require_once Better_Messages()->path . 'addons/suredash.php';
                 Better_Messages_SureDash::instance();
@@ -406,6 +428,8 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
             add_action( 'deleted_user', array( $this, 'wp_on_deleted_user' ), 10, 3 );
             add_action( 'better_messages_on_deleted_user', array( $this, 'bm_on_deleted_user'), 10, 1 );
+            add_action( 'admin_init', array( $this, 'schedule_deleted_senders_unread' ) );
+            add_action( 'better_messages_deleted_senders_unread', array( $this, 'clear_unread_of_deleted_senders' ) );
 
             add_filter('bp_better_messages_after_format_message', array($this, 'system_message_formatting'), 101, 4);
             add_filter('better_messages_rest_message_meta', array($this, 'system_message_meta'), 10, 4);
@@ -463,8 +487,29 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                     return $call_type === 'audio'
                         ? sprintf(__('%s started an audio call', 'bp-better-messages'), $name)
                         : sprintf(__('%s started a video call', 'bp-better-messages'), $name);
+                case 'call_recording':
+                    $data = Better_Messages()->functions->get_message_meta($message_id, 'system_data', true);
+                    $title   = is_array($data) && isset($data['type']) && 'audio' === $data['type'] ? _x('Audio call recording', 'Call recording', 'bp-better-messages') : _x('Video call recording', 'Call recording', 'bp-better-messages');
+                    $seconds = is_array($data) && isset($data['seconds']) ? max( 0, (int) $data['seconds'] ) : 0;
+                    if ( $seconds === 0 ) {
+                        return $title;
+                    }
+                    $length = $seconds >= 3600 ? sprintf( '%d:%02d:%02d', intdiv( $seconds, 3600 ), intdiv( $seconds % 3600, 60 ), $seconds % 60 ) : sprintf( '%d:%02d', intdiv( $seconds, 60 ), $seconds % 60 );
+                    return $title . ' · ' . $length;
+                case 'call_recording_started':
+                case 'call_recording_stopped':
+                    $data = Better_Messages()->functions->get_message_meta($message_id, 'system_data', true);
+                    $name = is_array($data) && ! empty($data['user_name']) ? wp_strip_all_tags($data['user_name']) : '';
+                    if ( $type === 'call_recording_started' ) {
+                        return sprintf(_x('%s started recording', 'Call recording', 'bp-better-messages'), $name !== '' ? $name : __('A user', 'bp-better-messages'));
+                    }
+                    return $name !== '' ? sprintf(_x('%s stopped recording', 'Call recording', 'bp-better-messages'), $name) : _x('Recording stopped', 'Call recording', 'bp-better-messages');
+                case 'user_kicked':
+                case 'user_muted':
+                case 'user_banned':
+                    return Better_Messages()->system_messages->moderation_text($type, Better_Messages()->functions->get_message_meta($message_id, 'system_data', true));
                 default:
-                    return '';
+                    return (string) apply_filters( 'better_messages_system_message_text', '', $type, Better_Messages()->functions->get_message_meta($message_id, 'system_data', true) );
             }
         }
 
@@ -490,8 +535,86 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
         }
 
         public function wp_on_deleted_user( $user_id, $reassign = null, $user = null ){
-            if( Better_Messages()->settings['deleteMessagesOnUserDelete'] === '1' && ! wp_get_scheduled_event( 'better_messages_on_deleted_user', [ $user_id ] ) ){
+            if( ! wp_get_scheduled_event( 'better_messages_on_deleted_user', [ $user_id ] ) ){
                 wp_schedule_single_event( time(), 'better_messages_on_deleted_user', [ $user_id ] );
+            }
+        }
+
+        public function clear_unread_of_sender( $sender_id ){
+            global $wpdb;
+
+            $sender_id = (int) $sender_id;
+            if( $sender_id === 0 ) return 0;
+
+            $rows = $wpdb->get_results( $wpdb->prepare( "
+                SELECT `recipients`.`thread_id`, `recipients`.`user_id`, `recipients`.`unread_count`, COUNT(`messages`.`id`) as `unread_from_sender`
+                FROM `" . bm_get_table('recipients') . "` `recipients`
+                INNER JOIN `" . bm_get_table('messages') . "` `messages`
+                    ON `messages`.`thread_id` = `recipients`.`thread_id`
+                    AND `messages`.`sender_id` = %d
+                    AND `messages`.`date_sent` > `recipients`.`last_read`
+                    AND `messages`.`is_pending` = 0
+                WHERE `recipients`.`unread_count` > 0
+                AND `recipients`.`user_id` != %d
+                GROUP BY `recipients`.`thread_id`, `recipients`.`user_id`, `recipients`.`unread_count`", $sender_id, $sender_id ) );
+
+            $by_thread = [];
+
+            foreach( $rows as $row ){
+                $by_thread[ (int) $row->thread_id ][ (int) $row->user_id ] = max( 0, (int) $row->unread_count - (int) $row->unread_from_sender );
+            }
+
+            foreach( $by_thread as $thread_id => $counts ){
+                if( count( $counts ) <= 100 ){
+                    foreach( $counts as $user_id => $unread ){
+                        Better_Messages()->functions->set_user_unread_count_for_thread( $user_id, $thread_id, $unread );
+                    }
+                    continue;
+                }
+
+                foreach( array_chunk( $counts, 500, true ) as $chunk ){
+                    $cases = '';
+                    foreach( $chunk as $user_id => $unread ){
+                        $cases .= $wpdb->prepare( ' WHEN %d THEN %d', $user_id, $unread );
+                    }
+
+                    $wpdb->query( $wpdb->prepare( "UPDATE `" . bm_get_table('recipients') . "`
+                        SET `unread_count` = CASE `user_id`{$cases} ELSE `unread_count` END
+                        WHERE `thread_id` = %d
+                        AND `user_id` IN (" . implode( ',', array_map( 'intval', array_keys( $chunk ) ) ) . ")", $thread_id ) );
+                }
+
+                do_action( 'better_messages_thread_updated', $thread_id );
+            }
+
+            return count( $rows );
+        }
+
+        public function schedule_deleted_senders_unread(){
+            if( get_option( 'better_messages_deleted_senders_unread' ) ) return;
+            if( wp_get_scheduled_event( 'better_messages_deleted_senders_unread' ) ) return;
+            wp_schedule_single_event( time(), 'better_messages_deleted_senders_unread' );
+        }
+
+        public function clear_unread_of_deleted_senders(){
+            global $wpdb;
+            ignore_user_abort(true);
+            set_time_limit(0);
+
+            if( get_option( 'better_messages_deleted_senders_unread' ) ) return;
+
+            $sender_ids = $wpdb->get_col( "
+                SELECT `senders`.`sender_id`
+                FROM ( SELECT DISTINCT `sender_id` FROM `" . bm_get_table('messages') . "` WHERE `sender_id` > 0 ) `senders`
+                LEFT JOIN `{$wpdb->users}` `users` ON `users`.`ID` = `senders`.`sender_id`
+                WHERE `users`.`ID` IS NULL" );
+
+            if( ! empty( $wpdb->last_error ) ) return;
+
+            update_option( 'better_messages_deleted_senders_unread', time(), false );
+
+            foreach( $sender_ids as $sender_id ){
+                $this->clear_unread_of_sender( (int) $sender_id );
             }
         }
 
@@ -500,13 +623,20 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             ignore_user_abort(true);
             set_time_limit(0);
 
+            if( get_userdata( $user_id ) ) return;
+
+            $this->clear_unread_of_sender( $user_id );
+
+            if( Better_Messages()->settings['deleteMessagesOnUserDelete'] !== '1' ) return;
+
             $messages = $wpdb->get_results( $wpdb->prepare("SELECT id, thread_id FROM `" . bm_get_table('messages') . "` WHERE `sender_id` = %d", $user_id) );
 
             $thread_ids = [];
 
             if( count( $messages ) > 0 ) {
                 foreach ($messages as $message) {
-                    Better_Messages()->functions->delete_message($message->id, $message->thread_id, false, 'replace');
+                    $method = Better_Messages()->moderation->waits_for_review( (int) $message->id ) ? 'delete' : 'replace';
+                    Better_Messages()->functions->delete_message($message->id, $message->thread_id, false, $method);
                     $thread_ids[] = $message->thread_id;
                 }
 
@@ -591,7 +721,6 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
         public function script_variables( $script_variables ){
             $user_id = Better_Messages()->functions->get_current_user_id();
-            $roles = Better_Messages()->functions->get_user_roles( $user_id );
 
             $restrict_map = array(
                 array( 'miniMessages',      'restrictViewMiniThreads' ),
@@ -622,16 +751,8 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                     continue;
                 }
 
-                $restricted_roles = isset( Better_Messages()->settings[ $setting_key ] ) ? Better_Messages()->settings[ $setting_key ] : array();
-                if ( ! is_array( $restricted_roles ) || count( $restricted_roles ) === 0 ) {
-                    continue;
-                }
-
-                foreach ( $restricted_roles as $restricted_role ) {
-                    if ( in_array( $restricted_role, $roles, true ) ) {
-                        $script_variables[ $var_key ] = '0';
-                        break;
-                    }
+                if ( Better_Messages()->functions->role_list_restricts( $setting_key, $user_id ) ) {
+                    $script_variables[ $var_key ] = '0';
                 }
             }
 
@@ -835,7 +956,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
         public function redirect_unlogged()
         {
-            if( Better_Messages()->guests->guest_access_enabled() ) return;
+            if( Better_Messages()->guests->page_access() ) return;
 
             $page_id = Better_Messages()->settings['chatPage'];
 
@@ -1144,7 +1265,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             if( ! $reply_message_id ) return $message;
 
             global $wpdb;
-            $reply_message = $wpdb->get_row($wpdb->prepare("SELECT sender_id, message FROM " . bm_get_table('messages') . " WHERE `id` = %d", $reply_message_id));
+            $reply_message = Better_Messages()->encryption->open_row( $wpdb->get_row($wpdb->prepare("SELECT sender_id, thread_id, message FROM " . bm_get_table('messages') . " WHERE `id` = %d", $reply_message_id)) );
             if( ! $reply_message ) return $message;
 
             $sender_id       = $reply_message->sender_id;
@@ -1171,6 +1292,16 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
         public function new_thread_record_last_thread_time($sent, $bpbm_last_message_id){
             $user_id = Better_Messages()->functions->get_current_user_id();
             Better_Messages()->functions->update_user_meta( $user_id, 'bpbm_last_thread_created', time() );
+            Better_Messages()->functions->release_lock( 'new_thread_rate_limit|' . (int) $user_id );
+        }
+
+        public function release_rate_limit_locks( $message ){
+            if ( ! is_object( $message ) || empty( $message->sender_id ) ) {
+                return;
+            }
+
+            Better_Messages()->functions->release_lock( 'reply_rate_limit|' . (int) $message->sender_id );
+            Better_Messages()->functions->release_lock( 'new_thread_rate_limit|' . (int) $message->sender_id );
         }
 
         public function new_replies_rate_limit( &$args, &$errors ){
@@ -1181,6 +1312,24 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             $user_roles = Better_Messages()->functions->get_user_roles( $sender_id );
 
             if( count( $user_roles ) === 0 ){
+                return;
+            }
+
+            $limited = false;
+
+            foreach( $user_roles as $user_role ){
+                if( isset( $rate_limit_reply[ $user_role ] ) && (int) $rate_limit_reply[ $user_role ]['value'] > 0 ){
+                    $limited = true;
+                    break;
+                }
+            }
+
+            if( ! $limited ){
+                return;
+            }
+
+            if( Better_Messages()->functions->hold_lock( 'reply_rate_limit|' . (int) $sender_id ) === false ){
+                $errors['restrictRateLimitReply'] = _x( 'Please try again in a moment.', 'Rest API Error', 'bp-better-messages' );
                 return;
             }
 
@@ -1221,51 +1370,133 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
         }
 
         public function disable_new_thread_with_bad_word( &$args, &$errors ){
-            if( Better_Messages()->settings['badWordsSkipAdmins'] === '1' && current_user_can('manage_options') ){
+            if( $this->skips_bad_words() ){
                 return;
             }
 
-            $words_list = array_map('trim', explode("\n", Better_Messages()->settings['badWordsList']));
+            $content = isset( $args['content'] ) ? $this->bad_words_text( $args['content'] ) : '';
+            $subject = isset( $args['subject'] ) ? $this->bad_words_text( $args['subject'] ) : '';
 
-            $contains_word = false;
-
-            if( isset( $args['content'] ) ) {
-                $message = strip_tags($args['content']);
-
-                foreach ($words_list as $word) {
-                    if ( preg_match('/\b' . $word . '\b/iu', $message ) ) {
-                        $contains_word = true;
-                        break;
-                    }
-                }
-            }
-
-            if( $contains_word ) {
+            if( $this->contains_bad_word( $content ) || $this->contains_bad_word( $subject ) ) {
                 $errors['restrictBadWord'] = Better_Messages()->settings['restrictBadWordsList'];
             }
         }
 
         public function disable_reply_with_bad_word( &$args, &$errors ){
-            if( Better_Messages()->settings['badWordsSkipAdmins'] === '1' && current_user_can('manage_options') ){
+            if( $this->skips_bad_words() ){
                 return;
             }
 
-            $words_list = array_map('trim', explode("\n", Better_Messages()->settings['badWordsList']));
+            $content = isset( $args['content'] ) ? $this->bad_words_text( $args['content'] ) : '';
 
-            $contains_word = false;
+            if( $this->contains_bad_word( $content ) ) {
+                $errors['restrictBadWord'] = Better_Messages()->settings['restrictBadWordsList'];
+            }
+        }
 
-            $message = strip_tags($args['content']);
+        public function disable_subject_with_bad_word( &$args, &$errors ){
+            if( $this->skips_bad_words() ){
+                return;
+            }
 
-            foreach ($words_list as $word) {
-                if ( preg_match('/\b' . $word . '\b/iu', $message ) ) {
-                    $contains_word = true;
-                    break;
+            if( isset( $args['subject'] ) && $this->contains_bad_word( $this->bad_words_text( $args['subject'] ) ) ) {
+                $errors['restrictBadWord'] = Better_Messages()->settings['restrictBadWordsList'];
+            }
+        }
+
+        private function skips_bad_words(){
+            return Better_Messages()->settings['badWordsSkipAdmins'] === '1' && current_user_can('manage_options');
+        }
+
+        private function bad_words_text( $content ){
+            $content = (string) $content;
+
+            if( class_exists( 'Better_Messages_E2E_Encryption' ) && Better_Messages_E2E_Encryption::is_valid_e2e_ciphertext( $content ) ){
+                return '';
+            }
+
+            return html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+        }
+
+        public function contains_bad_word( $text ){
+            $text = $this->normalize_bad_words_text( (string) $text );
+
+            if( $text === '' ){
+                return false;
+            }
+
+            foreach( $this->bad_words_patterns() as $pattern ){
+                if( preg_match( $pattern, $text ) === 1 ){
+                    return true;
                 }
             }
 
-            if( $contains_word ) {
-                $errors['restrictBadWord'] = Better_Messages()->settings['restrictBadWordsList'];
+            return false;
+        }
+
+        private function normalize_bad_words_text( $text ){
+            if( class_exists( 'Normalizer' ) ){
+                $normalized = Normalizer::normalize( $text, Normalizer::FORM_KC );
+
+                if( is_string( $normalized ) ){
+                    $text = $normalized;
+                }
             }
+
+            $stripped = preg_replace( '/[\x{00AD}\x{200B}-\x{200F}\x{2060}-\x{2064}\x{FEFF}]/u', '', $text );
+
+            if( is_string( $stripped ) ){
+                $text = $stripped;
+            }
+
+            $collapsed = preg_replace( '/\s+/u', ' ', $text );
+
+            return trim( is_string( $collapsed ) ? $collapsed : $text );
+        }
+
+        private function bad_words_patterns(){
+            $list = (string) Better_Messages()->settings['badWordsList'];
+
+            if( $this->bad_words_patterns !== null && $this->bad_words_list === $list ){
+                return $this->bad_words_patterns;
+            }
+
+            $letter   = '[\p{L}\p{N}_]';
+            $unspaced = '/^[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]$/u';
+            $pieces   = array();
+
+            foreach( explode( "\n", $list ) as $word ){
+                $word = $this->normalize_bad_words_text( $word );
+
+                if( $word === '' ){
+                    continue;
+                }
+
+                $piece = preg_quote( $word, '/' );
+                $first = mb_substr( $word, 0, 1 );
+                $last  = mb_substr( $word, -1 );
+
+                if( preg_match( '/^' . $letter . '$/u', $first ) === 1 && preg_match( $unspaced, $first ) !== 1 ){
+                    $piece = '(?<!' . $letter . ')' . $piece;
+                }
+
+                if( preg_match( '/^' . $letter . '$/u', $last ) === 1 && preg_match( $unspaced, $last ) !== 1 ){
+                    $piece .= '(?!' . $letter . ')';
+                }
+
+                $pieces[] = $piece;
+            }
+
+            $patterns = array();
+
+            foreach( array_chunk( $pieces, 200 ) as $chunk ){
+                $patterns[] = '/' . implode( '|', $chunk ) . '/iu';
+            }
+
+            $this->bad_words_list     = $list;
+            $this->bad_words_patterns = $patterns;
+
+            return $patterns;
         }
 
         public function disable_message_for_new_replies_rate_limited( $allowed, $user_id, $thread_id ){
@@ -1326,6 +1557,16 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             if( current_user_can('manage_options' ) ) return false;
 
             $user_id = Better_Messages()->functions->get_current_user_id();
+            $probe   = isset( $args['action'] ) && $args['action'] === 'probe';
+
+            if( ! $probe && (int) $user_id !== 0 && Better_Messages()->functions->hold_lock( 'new_thread_rate_limit|' . (int) $user_id ) === false ){
+                $errors['restrictNewThreadsRateLimit'] = _x( 'Please try again in a moment.', 'Rest API Error', 'bp-better-messages' );
+                return;
+            }
+
+            if( $user_id > 0 ){
+                wp_cache_delete( $user_id, 'user_meta' );
+            }
 
             $last_thread_created = (int) Better_Messages()->functions->get_user_meta( $user_id, 'bpbm_last_thread_created', true );
 
@@ -1576,7 +1817,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             if( is_user_logged_in() ) {
                 Better_Messages()->users->update_last_activity( $user_id );
 
-                if( function_exists('bp_update_user_last_activity') ) {
+                if( function_exists('bp_update_user_last_activity') && apply_filters( 'better_messages_update_last_activity', true, (int) $user_id ) ) {
                     bp_update_user_last_activity($user_id);
                 }
             }
@@ -1592,20 +1833,8 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             if( ! $preview && Better_Messages()->settings['mobilePopup'] == '0' ) return '';
 
             $user_id = Better_Messages()->functions->get_current_user_id();
-            $restricted_roles = Better_Messages()->settings['restrictMobilePopup'];
-
-            if( ! $preview && count($restricted_roles) > 0 ) {
-                $roles = Better_Messages()->functions->get_user_roles( $user_id );
-
-                $is_restricted = false;
-
-                foreach ($restricted_roles as $restricted_role) {
-                    if (in_array($restricted_role, $roles)) {
-                        $is_restricted = true;
-                    }
-                }
-
-                if( $is_restricted ) return '';
+            if( ! $preview && Better_Messages()->functions->role_list_restricts( 'restrictMobilePopup', $user_id ) ) {
+                return '';
             }
 
 
@@ -1614,6 +1843,8 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             } else {
                 $count = Better_Messages()->functions->get_total_threads_for_user( $user_id,  'unread' );
             }
+
+            $count = max( 0, (int) apply_filters( 'better_messages_total_unread', (int) $count, $user_id ) );
 
             $class = ($count === 0) ? 'no-count' : '';
 
@@ -1833,19 +2064,28 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             }
         }
 
-        public function disable_message_for_blocked_restricted_role( $allowed, $user_id, $thread_id ){
-            $user_id = Better_Messages()->functions->get_current_user_id();
-            $restricted_roles = (array)  Better_Messages()->settings['restrictNewReplies'];
-            $user_roles       = Better_Messages()->functions->get_user_roles( $user_id );
+        public function limit_new_thread_participants( &$args, &$errors ){
+            $sender_id = isset( $args['sender_id'] ) ? (int) $args['sender_id'] : (int) Better_Messages()->functions->get_current_user_id();
+            $limit     = Better_Messages()->functions->get_max_participants( $sender_id );
 
-            $is_restricted = false;
-            foreach( $user_roles as $user_role ){
-                if( in_array( $user_role, $restricted_roles ) ){
-                    $is_restricted = true;
-                }
+            if( $limit === 0 ){
+                return;
             }
 
-            if( $is_restricted ) {
+            $count = count( Better_Messages()->functions->new_participant_ids( isset( $args['recipients'] ) ? $args['recipients'] : array(), array( $sender_id ) ) ) + 1;
+
+            if( $count > $limit ){
+                $errors['maxParticipants'] = sprintf(
+                    _x( 'A conversation can have up to %s participants, including you.', 'Error message when a new conversation has too many participants', 'bp-better-messages' ),
+                    number_format_i18n( $limit )
+                );
+            }
+        }
+
+        public function disable_message_for_blocked_restricted_role( $allowed, $user_id, $thread_id ){
+            $user_id = Better_Messages()->functions->get_current_user_id();
+
+            if( Better_Messages()->functions->role_list_restricts( 'restrictNewReplies', $user_id ) ) {
                 $allowed = false;
                 global $bp_better_messages_restrict_send_message;
                 $bp_better_messages_restrict_send_message['role_reply_restricted'] = Better_Messages()->settings['restrictNewRepliesMessage'];
@@ -1855,45 +2095,45 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
         }
 
         public function disable_fast_mode( $enabled ){
-            $user_id          = Better_Messages()->functions->get_current_user_id();
-            $restricted_roles = (array) Better_Messages()->settings['restrictViewMessages'];
-            $user_roles       = Better_Messages()->functions->get_user_roles( $user_id );
-
-            $is_restricted = false;
-            foreach( $user_roles as $user_role ){
-                if( in_array( $user_role, $restricted_roles ) ){
-                    $is_restricted = true;
-                }
-            }
-
-            if( $is_restricted ){
-                return '0';
-            }
-
-            return $enabled;
+            return '0';
         }
 
         public function hide_message_for_restricted_role( $message, $message_id, $context, $user_id ){
-            if( ! Better_Messages()->functions->is_valid_user_id( $user_id ) ){
-                return $message;
-            }
-
-            $restricted_roles = (array) Better_Messages()->settings['restrictViewMessages'];
-
-            $user_roles       = Better_Messages()->functions->get_user_roles( $user_id );
-
-            $is_restricted = false;
-            foreach( $user_roles as $user_role ){
-                if( in_array( $user_role, $restricted_roles ) ){
-                    $is_restricted = true;
-                }
-            }
-
-            if( $is_restricted ){
+            if( $this->is_view_restricted( $user_id ) ){
                 return Better_Messages()->settings['restrictViewMessagesMessage'];
             }
 
             return $message;
+        }
+
+        public function is_view_restricted( $user_id ){
+            if( ! Better_Messages()->functions->role_list_active( 'restrictViewMessages' ) || ! Better_Messages()->functions->is_valid_user_id( $user_id ) ){
+                return false;
+            }
+
+            return Better_Messages()->functions->role_list_restricts( 'restrictViewMessages', $user_id );
+        }
+
+        public function hide_text_meta( $meta ){
+            $meta = (array) $meta;
+
+            foreach( array( 'translation', 'translations', 'translationSkipped', 'translationsSkipped', 'translationPending', 'translationsPending', 'transcription', 'transcribing', 'poll' ) as $key ){
+                unset( $meta[ $key ] );
+            }
+
+            if( isset( $meta['canTranscribe'] ) ){
+                $meta['canTranscribe'] = false;
+            }
+
+            return $meta;
+        }
+
+        public function hide_text_meta_for_restricted_role( $meta, $message_id, $thread_id, $content ){
+            if( ! is_array( $meta ) || ! $this->is_view_restricted( Better_Messages()->functions->get_current_user_id() ) ){
+                return $meta;
+            }
+
+            return $this->hide_text_meta( $meta );
         }
 
         public function disable_new_thread_button_if_needed( $vars ){
@@ -1901,17 +2141,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
             if( $user_id > 0 && user_can( $user_id, 'manage_options' ) ) return $vars;
 
-            $restricted_roles = (array)  Better_Messages()->settings['restrictNewThreads'];
-            $user_roles       = Better_Messages()->functions->get_user_roles( $user_id );
-
-            $is_restricted = false;
-            foreach( $user_roles as $user_role ){
-                if( in_array( $user_role, $restricted_roles ) ){
-                    $is_restricted = true;
-                }
-            }
-
-            if( $is_restricted ) {
+            if( Better_Messages()->functions->role_list_restricts( 'restrictNewThreads', $user_id ) ) {
                 $vars['newThread'] = '0';
             }
 
@@ -1931,19 +2161,38 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
         public function disable_thread_for_blocked_restricted_role( &$args, &$errors ){
             $user_id          = Better_Messages()->functions->get_current_user_id();
-            $restricted_roles = (array)  Better_Messages()->settings['restrictNewThreads'];
-            $user_roles       = Better_Messages()->functions->get_user_roles( $user_id );
 
-            $is_restricted = false;
-            foreach( $user_roles as $user_role ){
-                if( in_array( $user_role, $restricted_roles ) ){
-                    $is_restricted = true;
-                }
-            }
-
-            if( $is_restricted ) {
+            if( Better_Messages()->functions->role_list_restricts( 'restrictNewThreads', $user_id ) ) {
                 $errors['restrictNewThreadsMessage'] = Better_Messages()->settings['restrictNewThreadsMessage'];
             }
+        }
+
+        public function disable_restricted_voice_video_messages( &$args, &$errors ){
+            if( empty( $args['meta_data'] ) || ! is_array( $args['meta_data'] ) || isset( $args['meta_data']['forwarded_from_message'] ) ) return;
+
+            $user_id = isset( $args['sender_id'] ) ? (int) $args['sender_id'] : Better_Messages()->functions->get_current_user_id();
+
+            if( ! empty( $args['meta_data']['bpbm_voice_messages'] ) && Better_Messages()->functions->role_list_restricts( 'restrictVoiceMessages', $user_id ) ) {
+                $errors['restrictVoiceMessages'] = _x( 'Sorry, you are not allowed to send voice messages', 'Rest API Error', 'bp-better-messages' );
+            }
+
+            if( ! empty( $args['meta_data']['bpbm_video_messages'] ) && Better_Messages()->functions->role_list_restricts( 'restrictVideoMessages', $user_id ) ) {
+                $errors['restrictVideoMessages'] = _x( 'Sorry, you are not allowed to send video messages', 'Rest API Error', 'bp-better-messages' );
+            }
+        }
+
+        public function restricted_voice_video_script_variables( $vars ){
+            $user_id = Better_Messages()->functions->get_current_user_id();
+
+            if( Better_Messages()->functions->role_list_restricts( 'restrictVoiceMessages', $user_id ) ) {
+                $vars['preventVoiceMessages'] = '1';
+            }
+
+            if( Better_Messages()->functions->role_list_restricts( 'restrictVideoMessages', $user_id ) ) {
+                $vars['preventVideoMessages'] = '1';
+            }
+
+            return $vars;
         }
 
         public function disable_archived_reply($allowed, $user_id, $thread_id){
@@ -2157,13 +2406,11 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 echo '</div>';
             }
 
-            if( ! class_exists('BuddyPress') && ! defined('ultimatemember_version') ){
-                if( Better_Messages()->settings['chatPage'] == '0' ){
-                    echo '<div class="notice notice-error">';
-                    echo '<p><b>Better Messages</b> require <b><a href="'. admin_url('admin.php?page=better-messages#/general').'">installing Messages Location</a></b>.</p>';
-                    echo '</div>';
-                }
-            } else {
+            if( current_user_can( 'manage_options' ) && Better_Messages_Get_Started()->messages_page_missing() ){
+                $this->messages_page_notice();
+            }
+
+            if( class_exists('BuddyPress') || defined('ultimatemember_version') ){
                 if( ! bm_bp_is_active('messages') && ! defined('ultimatemember_version') ) {
                     $url = admin_url('options-general.php?page=bp-components');
                     if( defined('BP_PLATFORM_VERSION') ){
@@ -2174,6 +2421,39 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                     echo '</div>';
                 }
             }
+        }
+
+        private function messages_page_notice(){
+            $config = array(
+                'url'        => esc_url_raw( rest_url( 'better-messages/v1/admin/settings/createPage' ) ),
+                'nonce'      => wp_create_nonce( 'wp_rest' ),
+                'getStarted' => admin_url( 'admin.php?page=better-messages#/get-started' ),
+                'label'      => _x( 'Create the Messages page', 'Admin notice', 'bp-better-messages' ),
+                'busy'       => _x( 'Creating the page...', 'Admin notice', 'bp-better-messages' ),
+                'done'       => _x( 'The Messages page is ready. Members read and answer their messages there.', 'Admin notice', 'bp-better-messages' ),
+                'view'       => _x( 'View the page', 'Admin notice', 'bp-better-messages' ),
+                'next'       => _x( 'Get started', 'Admin notice', 'bp-better-messages' ),
+                'failed'     => _x( 'The page could not be created. Choose a page in the settings instead.', 'Admin notice', 'bp-better-messages' ),
+            );
+
+            echo '<div class="notice notice-warning" id="bm-messages-page-notice">';
+            echo '<p><strong>Better Messages</strong> ' . esc_html_x( 'needs a page where members read and answer their messages.', 'Admin notice', 'bp-better-messages' ) . '</p>';
+            echo '<p><button type="button" class="button button-primary bm-create-messages-page">' . esc_html( $config['label'] ) . '</button> ';
+            echo '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=better-messages#/general' ) ) . '">' . esc_html_x( 'Choose an existing page', 'Admin notice', 'bp-better-messages' ) . '</a></p>';
+            echo '</div>';
+
+            wp_print_inline_script_tag( '(function(d,c){'
+                . 'var n=d.getElementById("bm-messages-page-notice");if(!n)return;'
+                . 'var b=n.querySelector(".bm-create-messages-page"),p=n.getElementsByTagName("p");'
+                . 'var link=function(href,text,primary){var a=d.createElement("a");a.className="button"+(primary?" button-primary":"");a.href=href;a.textContent=text;return a;};'
+                . 'b.addEventListener("click",function(){'
+                . 'b.disabled=true;b.textContent=c.busy;'
+                . 'fetch(c.url,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-WP-Nonce":c.nonce},body:JSON.stringify({target:"chatPage"})})'
+                . '.then(function(r){return r.json().then(function(j){if(!r.ok||!j.pageUrl)throw j;return j;});})'
+                . '.then(function(j){n.className="notice notice-success";p[0].textContent=c.done;p[1].textContent="";p[1].appendChild(link(j.pageUrl,c.view,true));p[1].appendChild(d.createTextNode(" "));p[1].appendChild(link(c.getStarted,c.next,false));})'
+                . '.catch(function(){b.disabled=false;b.textContent=c.label;p[0].textContent=c.failed;});'
+                . '});'
+                . '})(document,' . wp_json_encode( $config ) . ');' );
         }
 
         public function chat_page($content){
@@ -2199,7 +2479,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
 
             if( ! in_array( $page_id, $candidate_ids, true ) ) return $content;
 
-            if( ! is_user_logged_in() && ! Better_Messages()->guests->guest_access_enabled() ){
+            if( ! is_user_logged_in() && ! Better_Messages()->guests->page_access() ){
                 $messages_content = Better_Messages()->functions->render_login_form();
 
                 if( strpos($content, '[bp-better-messages]') !== FALSE ){
@@ -2215,7 +2495,7 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
                 if( ! $hasaccess ) return $content;
             }
 
-            $messages_content = Better_Messages()->functions->get_page();
+            $messages_content = Better_Messages()->guests->embedded_for_visitors( Better_Messages()->functions->get_page() );
 
             if( strpos($content, '[bp-better-messages]') !== FALSE || strpos($content, 'wp-block-better-messages-user-inbox') !== FALSE ){
                 $content = str_replace( '[bp-better-messages]', $messages_content, $content );
@@ -2224,6 +2504,20 @@ if ( !class_exists( 'Better_Messages_Hooks' ) ):
             }
 
             return $content;
+        }
+
+        public function pause_chat_page_for_avada_section(){
+            if( ! function_exists( 'Fusion_Template_Builder' ) ) return;
+
+            $builder = Fusion_Template_Builder();
+
+            if( ! method_exists( $builder, 'get_current_override_name' ) || $builder->get_current_override_name() === 'content' ) return;
+
+            remove_filter( 'the_content', array( $this, 'chat_page' ), 12 );
+        }
+
+        public function resume_chat_page_after_avada_section(){
+            add_filter( 'the_content', array( $this, 'chat_page' ), 12 );
         }
 
         public function exclude_attachments_global( $query ){

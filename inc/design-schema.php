@@ -216,7 +216,7 @@ function better_messages_design_widget_icon_controls() {
     $has_fluent_community = defined( 'FLUENT_COMMUNITY_PLUGIN_VERSION' );
     $widgets = array(
         array( 'key' => 'widgetIconMessages',  'placeholder' => 'conversations', 'label' => _x( 'Conversations', 'Settings page', 'bp-better-messages' ), 'available' => true ),
-        array( 'key' => 'widgetIconFriends',   'placeholder' => 'friends',       'label' => _x( 'Friends', 'Settings page', 'bp-better-messages' ),       'available' => function_exists( 'friends_check_friendship' ) || class_exists( 'UM_Friends_API' ) || class_exists( 'PeepSoFriendsPlugin' ) ),
+        array( 'key' => 'widgetIconFriends',   'placeholder' => 'friends',       'label' => _x( 'Friends', 'Settings page', 'bp-better-messages' ),       'available' => Better_Messages()->functions->is_friends_active() || function_exists( 'friends_check_friendship' ) || class_exists( 'UM_Friends_API' ) || class_exists( 'PeepSoFriendsPlugin' ) ),
         array( 'key' => 'widgetIconGroups',    'placeholder' => 'groups',        'label' => _x( 'Groups', 'Settings page', 'bp-better-messages' ),        'available' => ( function_exists( 'bm_bp_is_active' ) && bm_bp_is_active( 'groups' ) ) || class_exists( 'UM_Groups' ) || class_exists( 'PeepSoGroupsPlugin' ) || class_exists( 'PeepSoGroup' ) || $has_fluent_community ),
         array( 'key' => 'widgetIconCourses',   'placeholder' => 'courses',       'label' => _x( 'Courses', 'Settings page', 'bp-better-messages' ),       'available' => class_exists( 'LearnPress' ) || defined( 'TUTOR_VERSION' ) || defined( 'LEARNDASH_VERSION' ) || defined( 'STM_LMS_VERSION' ) || ( $has_fluent_community && class_exists( 'FluentCommunity\\Modules\\Course\\Model\\Course' ) ) ),
         array( 'key' => 'widgetIconAIBots',    'placeholder' => 'ai-bots',       'label' => _x( 'AI Bots', 'Settings page', 'bp-better-messages' ),       'available' => post_type_exists( 'bm-ai-chat-bot' ) || class_exists( 'Better_Messages_AI' ) ),
@@ -1480,7 +1480,7 @@ function better_messages_design_schema() {
 
                 array(
                     'label'       => _x( 'Side panel', 'Settings page', 'bp-better-messages' ),
-                    'description' => _x( 'The vertical tab strip beside the side list, shown when more than one widget is on it. Drag to reorder: the first tab is the one the messenger opens on. The gear opens the widget\'s own page', 'Settings page', 'bp-better-messages' ),
+                    'description' => _x( 'The vertical tab strip beside the side list, shown when more than one tab is on it. Drag to reorder: the first tab is the one the messenger opens on. The pencil renames a tab, the gear opens the settings of the widget, and Add tab adds a tab of your own', 'Settings page', 'bp-better-messages' ),
                     'controls'    => array(
                         array(
                             'id'        => 'sidePanelTabsOrder',
@@ -1811,7 +1811,7 @@ function better_messages_design_schema() {
 
                 array(
                     'label'       => _x( 'Widget bar', 'Settings page', 'bp-better-messages' ),
-                    'description' => _x( 'Drag to reorder: the first tab is the one the bubble opens on. The gear opens the widget\'s own page. An icon picked here is used on the side panel and the mobile tab bar too', 'Settings page', 'bp-better-messages' ),
+                    'description' => _x( 'Drag to reorder: the first tab is the one the bubble opens on. The pencil renames a tab, the gear opens the settings of the widget, and Add tab adds a tab of your own. An icon or a name given here is used on the side panel and the mobile tab bar too', 'Settings page', 'bp-better-messages' ),
                     'controls'    => array_merge( array(
                         array(
                             'id'      => 'miniWidgetsOrder',
@@ -1875,6 +1875,18 @@ function better_messages_design_schema() {
                             'label'     => _x( 'Close button', 'Settings page', 'bp-better-messages' ),
                             'help'      => _x( 'A close button on an expanded widget', 'Settings page', 'bp-better-messages' ),
                             'default'   => '0',
+                        ),
+                        array(
+                            'id'        => 'enableMiniMaximizeButton',
+                            'kind'      => 'switch',
+                            'source'    => 'setting',
+                            'scriptVar' => 'miniMaximize',
+                            'requires'  => 'websocket',
+                            'label'     => _x( 'Maximize button', 'Settings page', 'bp-better-messages' ),
+                            'help'      => _x( 'A button on an expanded widget that opens the full messenger over the page', 'Settings page', 'bp-better-messages' ),
+                            'default'   => '1',
+                            'appliesWhen' => array( 'miniThreadsEnable' => array( '1' ) ),
+                            'appliesNote' => _x( 'Needs the Conversations widget on', 'Settings page', 'bp-better-messages' ),
                         ),
                         array(
                             'id'        => 'miniWidgetsAnimation',
@@ -2056,6 +2068,16 @@ function better_messages_design_schema() {
                             'previewThread' => 'group',
                             'label'     => _x( 'Group video call button', 'Settings page', 'bp-better-messages' ),
                             'help'      => _x( 'In the header of a group mini chat', 'Settings page', 'bp-better-messages' ),
+                            'default'   => '0',
+                        ),
+                        array(
+                            'id'        => 'miniChatMaximize',
+                            'kind'      => 'switch',
+                            'source'    => 'setting',
+                            'scriptVar' => 'miniChatMaximize',
+                            'requires'  => 'websocket',
+                            'label'     => _x( 'Maximize button', 'Settings page', 'bp-better-messages' ),
+                            'help'      => _x( 'In the header of a mini chat. Opens the conversation in the full messenger over the page', 'Settings page', 'bp-better-messages' ),
                             'default'   => '0',
                         ),
                     ),
@@ -2340,7 +2362,7 @@ function better_messages_design_schema() {
 
                 array(
                     'label'       => _x( 'Tab bar', 'Settings page', 'bp-better-messages' ),
-                    'description' => _x( 'The bottom bar of the full screen messenger. Drag to reorder: the first tab is the one the messenger opens on. The gear opens the widget\'s own page', 'Settings page', 'bp-better-messages' ),
+                    'description' => _x( 'The bottom bar of the full screen messenger. Drag to reorder: the first tab is the one the messenger opens on. The pencil renames a tab, the gear opens the settings of the widget, and Add tab adds a tab of your own', 'Settings page', 'bp-better-messages' ),
                     'controls'    => array(
                         array(
                             'id'        => 'mobileTabsOrder',

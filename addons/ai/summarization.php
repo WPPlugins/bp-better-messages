@@ -275,11 +275,18 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             }
 
             $provider_id = ! empty( $bot_settings['provider'] ) ? $bot_settings['provider'] : 'openai';
-            $api_key = ! empty( $bot_settings['apiKey'] ) ? $bot_settings['apiKey'] : Better_Messages_AI_Provider_Factory::get_global_api_key( $provider_id );
+            $api_key = ! empty( $bot_settings['apiKey'] ) || Better_Messages_AI_Provider_Factory::has_key( $provider_id, $bot_id );
 
             if ( empty( $api_key ) ) {
                 delete_transient( $lock_key );
                 return new \WP_Error( 'no_api_key', __( 'No API key configured', 'bp-better-messages' ), array( 'status' => 400 ) );
+            }
+
+            $capped = ! empty( Better_Messages()->ai->caps ) ? Better_Messages()->ai->caps->refusal( $bot_id ) : null;
+
+            if ( $capped ) {
+                delete_transient( $lock_key );
+                return $capped;
             }
 
             $model = ! empty( $bot_settings['summarizationModel'] ) ? $bot_settings['summarizationModel'] : $bot_settings['model'];
@@ -301,7 +308,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
             $result = $this->generate_summary( $thread_id );
             if ( is_wp_error( $result ) ) {
-                $this->log_bot_error( $bot_id, $thread_id, 'summary', $result->get_error_message() );
+                $this->log_bot_error( $bot_id, $thread_id, 'summary', $result );
             }
             delete_transient( $lock_key );
 
@@ -385,11 +392,18 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             }
 
             $provider_id = ! empty( $bot_settings['provider'] ) ? $bot_settings['provider'] : 'openai';
-            $api_key = ! empty( $bot_settings['apiKey'] ) ? $bot_settings['apiKey'] : Better_Messages_AI_Provider_Factory::get_global_api_key( $provider_id );
+            $api_key = ! empty( $bot_settings['apiKey'] ) || Better_Messages_AI_Provider_Factory::has_key( $provider_id, $bot_id );
 
             if ( empty( $api_key ) ) {
                 delete_transient( $lock_key );
                 return new \WP_Error( 'no_api_key', __( 'No API key configured', 'bp-better-messages' ), array( 'status' => 400 ) );
+            }
+
+            $capped = ! empty( Better_Messages()->ai->caps ) ? Better_Messages()->ai->caps->refusal( $bot_id ) : null;
+
+            if ( $capped ) {
+                delete_transient( $lock_key );
+                return $capped;
             }
 
             $model = ! empty( $bot_settings['digestModel'] ) ? $bot_settings['digestModel'] : $bot_settings['model'];
@@ -402,7 +416,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
             $result = $this->generate_digest( $thread_id );
             if ( is_wp_error( $result ) ) {
-                $this->log_bot_error( $bot_id, $thread_id, 'digest', $result->get_error_message() );
+                $this->log_bot_error( $bot_id, $thread_id, 'digest', $result );
             }
             delete_transient( $lock_key );
 
@@ -507,7 +521,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             $bot_user_id = -1 * absint( $bot_user->id );
 
             $provider_id = ! empty( $bot_settings['provider'] ) ? $bot_settings['provider'] : 'openai';
-            $api_key = ! empty( $bot_settings['apiKey'] ) ? $bot_settings['apiKey'] : Better_Messages_AI_Provider_Factory::get_global_api_key( $provider_id );
+            $api_key = ! empty( $bot_settings['apiKey'] ) || Better_Messages_AI_Provider_Factory::has_key( $provider_id, $bot_id );
 
             if ( empty( $api_key ) ) {
                 return new \WP_Error( 'no_api_key', 'No API key configured for provider: ' . $provider_id );
@@ -529,7 +543,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                 ? $wpdb->prepare( " AND created_at > %d", $last_summary_created_at )
                 : '';
 
-            $thread_messages = $wpdb->get_results( $wpdb->prepare(
+            $thread_messages = Better_Messages()->encryption->open_thread_rows( $wpdb->get_results( $wpdb->prepare(
                 "SELECT id, sender_id, message
                 FROM `{$messages_table}`
                 WHERE thread_id = %d
@@ -537,7 +551,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                 {$where_after}
                 ORDER BY `created_at` ASC",
                 $thread_id, $now
-            ) );
+            ) ), $thread_id );
 
             if ( empty( $thread_messages ) ) {
                 return new \WP_Error( 'no_messages', 'No messages to summarize' );
@@ -558,13 +572,20 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             $messages_text = $this->build_messages_text( $thread_messages, $sender_names );
             $system_prompt = $this->build_system_prompt( $bot_settings, $sender_names );
 
+            $capped = ! empty( Better_Messages()->ai->caps ) ? Better_Messages()->ai->caps->refusal( $bot_id ) : null;
+
+            if ( $capped ) {
+                return $capped;
+            }
+
             $provider = Better_Messages_AI_Provider_Factory::create( $provider_id );
 
             if ( ! $provider ) {
                 return new \WP_Error( 'invalid_provider', 'Provider not found: ' . $provider_id );
             }
 
-            $provider->set_api_key( $api_key );
+            $provider->set_bot( $bot_id );
+            $provider->set_bot_api_key( $bot_settings['apiKey'] ?? '' );
 
             $custom_max_tokens = $bot_settings['summarizationMaxTokens'] ?? '';
             if ( $custom_max_tokens !== '' && (int) $custom_max_tokens > 0 ) {
@@ -665,7 +686,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             $bot_user_id = -1 * absint( $bot_user->id );
 
             $provider_id = ! empty( $bot_settings['provider'] ) ? $bot_settings['provider'] : 'openai';
-            $api_key = ! empty( $bot_settings['apiKey'] ) ? $bot_settings['apiKey'] : Better_Messages_AI_Provider_Factory::get_global_api_key( $provider_id );
+            $api_key = ! empty( $bot_settings['apiKey'] ) || Better_Messages_AI_Provider_Factory::has_key( $provider_id, $bot_id );
 
             if ( empty( $api_key ) ) {
                 return new \WP_Error( 'no_api_key', 'No API key configured for provider: ' . $provider_id );
@@ -677,13 +698,20 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                 return new \WP_Error( 'no_model', 'No model configured' );
             }
 
+            $capped = ! empty( Better_Messages()->ai->caps ) ? Better_Messages()->ai->caps->refusal( $bot_id ) : null;
+
+            if ( $capped ) {
+                return $capped;
+            }
+
             $provider = Better_Messages_AI_Provider_Factory::create( $provider_id );
 
             if ( ! $provider ) {
                 return new \WP_Error( 'invalid_provider', 'Provider not found: ' . $provider_id );
             }
 
-            $provider->set_api_key( $api_key );
+            $provider->set_bot( $bot_id );
+            $provider->set_bot_api_key( $bot_settings['apiKey'] ?? '' );
 
             $custom_max_tokens = $bot_settings['digestMaxTokens'] ?? '';
             $max_tokens = ( $custom_max_tokens !== '' && (int) $custom_max_tokens > 0 ) ? (int) $custom_max_tokens : 32000;
@@ -777,7 +805,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
         {
             global $wpdb;
 
-            $rows = $wpdb->get_results( $wpdb->prepare(
+            $rows = Better_Messages()->encryption->open_thread_rows( $wpdb->get_results( $wpdb->prepare(
                 "SELECT m.message, m.created_at
                 FROM `" . bm_get_table( 'messages' ) . "` m
                 INNER JOIN `" . bm_get_table( 'meta' ) . "` mt ON mt.bm_message_id = m.id
@@ -786,7 +814,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
                 ORDER BY m.created_at DESC
                 LIMIT %d",
                 $thread_id, $limit
-            ) );
+            ) ), $thread_id );
 
             if ( empty( $rows ) ) {
                 return array();
@@ -1042,6 +1070,27 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
         private function log_bot_error( $bot_id, $thread_id, $type, $error_message )
         {
+            if ( is_wp_error( $error_message ) ) {
+                $error = $error_message;
+                $code  = (string) $error->get_error_code();
+                $kinds = array( 'no_api_key' => 'key', 'empty_summary' => 'empty', 'empty_digest' => 'empty', 'ai_unavailable' => 'request' );
+
+                if ( ( 0 === strpos( $code, 'wordplus_ai_' ) || isset( $kinds[ $code ] ) ) && ! empty( Better_Messages()->ai->failures ) ) {
+                    $settings = Better_Messages()->ai->get_bot_settings( $bot_id );
+
+                    Better_Messages()->ai->failures->record( array(
+                        'bot_id'    => (int) $bot_id,
+                        'area'      => 'digest' === $type ? 'digest' : 'summary',
+                        'error'     => $error,
+                        'kind'      => isset( $kinds[ $code ] ) ? $kinds[ $code ] : '',
+                        'model'     => ! empty( $settings['summarizationModel'] ) ? $settings['summarizationModel'] : ( isset( $settings['model'] ) ? $settings['model'] : '' ),
+                        'thread_id' => (int) $thread_id,
+                    ) );
+                }
+
+                $error_message = $error->get_error_message();
+            }
+
             $meta_key = '_bm_ai_errors';
             $errors = get_post_meta( $bot_id, $meta_key, true );
 
@@ -1094,7 +1143,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
             if ( is_wp_error( $result ) ) {
                 $config = $this->get_thread_config( $thread_id );
                 if ( $config && ! empty( $config['botId'] ) ) {
-                    $this->log_bot_error( (int) $config['botId'], $thread_id, 'summary', $result->get_error_message() );
+                    $this->log_bot_error( (int) $config['botId'], $thread_id, 'summary', $result );
                 }
             }
         }
@@ -1135,7 +1184,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
                     $result = $this->generate_summary( $thread_id );
                     if ( is_wp_error( $result ) ) {
-                        $this->log_bot_error( (int) $config['botId'], $thread_id, 'summary', $result->get_error_message() );
+                        $this->log_bot_error( (int) $config['botId'], $thread_id, 'summary', $result );
                     }
                 }
             }
@@ -1186,7 +1235,7 @@ if ( ! class_exists( 'Better_Messages_AI_Summarization' ) ) {
 
                 $result = $this->generate_digest( $thread_id );
                 if ( is_wp_error( $result ) ) {
-                    $this->log_bot_error( (int) $config['botId'], $thread_id, 'digest', $result->get_error_message() );
+                    $this->log_bot_error( (int) $config['botId'], $thread_id, 'digest', $result );
                 }
             }
         }

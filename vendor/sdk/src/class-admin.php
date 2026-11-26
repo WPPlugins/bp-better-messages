@@ -23,8 +23,8 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
 
             add_action( 'admin_menu', array( $this, 'menu' ), 30 );
             add_action( 'network_admin_menu', array( $this, 'menu' ), 30 );
-            add_action( 'admin_notices', array( $this, 'copy_notice' ) );
             add_action( 'admin_init', array( $this, 'maybe_welcome' ), 98 );
+            $product->trial()->admin_hooks();
 
             if ( array() !== (array) $product->get( 'assistant', array() ) ) {
                 add_action( 'admin_init', function () {
@@ -58,6 +58,30 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
 
             $waiting[ $this->product->slug() ] = time();
             update_user_meta( $user_id, self::WELCOME_META, $waiting );
+
+            add_action( 'shutdown', array( $this, 'forget_welcome_after_bulk' ) );
+        }
+
+        public function forget_welcome_after_bulk()
+        {
+            if ( ! WordPlus_SDK::several_activated() ) {
+                return;
+            }
+
+            $user_id = get_current_user_id();
+            $waiting = get_user_meta( $user_id, self::WELCOME_META, true );
+
+            if ( ! is_array( $waiting ) || ! isset( $waiting[ $this->product->slug() ] ) ) {
+                return;
+            }
+
+            unset( $waiting[ $this->product->slug() ] );
+
+            if ( array() === $waiting ) {
+                delete_user_meta( $user_id, self::WELCOME_META );
+            } else {
+                update_user_meta( $user_id, self::WELCOME_META, $waiting );
+            }
         }
 
         public function maybe_welcome()
@@ -84,8 +108,7 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
                 update_user_meta( $user_id, self::WELCOME_META, $waiting );
             }
 
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            if ( isset( $_GET['activate-multi'] ) || $since < time() - DAY_IN_SECONDS || ! $this->needs_licence() || ! $this->can_change_license() ) {
+            if ( $since < time() - DAY_IN_SECONDS || ! $this->needs_licence() || ! $this->can_change_license() ) {
                 return;
             }
 
@@ -124,69 +147,40 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
 
         public function copy_notice()
         {
-            $licence = $this->product->licence();
+            WordPlus_SDK::instance()->site()->notice();
+        }
 
-            if ( $licence->lead() !== $this->product || ! $this->can_change_license() ) {
+        const COPY_SCRIPT = '( function ( config ) {
+            var box = document.getElementById( config.id );
+            if ( ! box ) {
                 return;
             }
-
-            $copy = $licence->copy_state();
-
-            if ( null === $copy ) {
-                return;
-            }
-
-            $here = (string) wp_parse_url( $licence->url(), PHP_URL_HOST );
-            $path = '/' . trim( (string) $this->product->get( 'rest.namespace' ), '/' ) . '/' . trim( (string) $this->product->get( 'rest.base' ), '/' ) . '/copy';
-            $id   = 'wordplus-copy-' . $this->product->slug();
-            ?>
-            <div class="notice notice-warning" id="<?php echo esc_attr( $id ); ?>">
-                <p><strong><?php
-                    /* translators: 1: this site's address, 2: the site it was copied from */
-                    echo esc_html( sprintf( __( '%1$s is a copy of %2$s. What is it?', 'wordplus-sdk' ), $here, $copy['of'] ) );
-                ?></strong></p>
-                <p><?php
-                    echo esc_html( '' !== $copy['refused']
-                        ? __( 'The licence can\'t keep it as a staging copy now, so the cloud is off here until you answer.', 'wordplus-sdk' )
-                        : __( 'Until you answer, the cloud works here as on a staging copy, with limits.', 'wordplus-sdk' ) );
-                ?></p>
-                <p>
-                    <button type="button" class="button button-primary" data-answer="move"><?php esc_html_e( 'The site moved here', 'wordplus-sdk' ); ?></button>
-                    <button type="button" class="button" data-answer="separate"><?php esc_html_e( 'A separate site', 'wordplus-sdk' ); ?></button>
-                    <button type="button" class="button" data-answer="staging"><?php esc_html_e( 'A staging copy', 'wordplus-sdk' ); ?></button>
-                </p>
-                <p class="description"><?php esc_html_e( 'Moved here: the site keeps its cloud data, and its old address stops using the licence. A separate site takes a place on the licence. A staging copy takes none and has the cloud with limits.', 'wordplus-sdk' ); ?></p>
-            </div>
-            <script>
-            ( function () {
-                var box = document.getElementById( <?php echo wp_json_encode( $id ); ?> );
-                box.querySelectorAll( 'button[data-answer]' ).forEach( function ( button ) {
-                    button.addEventListener( 'click', function () {
-                        box.querySelectorAll( 'button' ).forEach( function ( each ) { each.disabled = true; } );
-                        window.fetch( <?php echo wp_json_encode( rest_url( ltrim( $path, '/' ) ) ); ?>, {
-                            method: 'POST',
-                            credentials: 'same-origin',
-                            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': <?php echo wp_json_encode( wp_create_nonce( 'wp_rest' ) ); ?> },
-                            body: JSON.stringify( { answer: button.getAttribute( 'data-answer' ) } )
-                        } ).then( function ( response ) {
-                            return response.json().then( function ( body ) { return { ok: response.ok, body: body }; } );
-                        } ).then( function ( result ) {
-                            if ( result.ok ) {
-                                window.location.reload();
-                                return;
-                            }
-                            var note = document.createElement( 'p' );
-                            note.style.color = '#b32d2e';
-                            note.textContent = result.body && result.body.message ? result.body.message : <?php echo wp_json_encode( __( 'WordPlus Cloud could not be reached. Please try again in a minute.', 'wordplus-sdk' ) ); ?>;
-                            box.appendChild( note );
-                            box.querySelectorAll( 'button' ).forEach( function ( each ) { each.disabled = false; } );
-                        } );
+            box.querySelectorAll( "button[data-answer]" ).forEach( function ( button ) {
+                button.addEventListener( "click", function () {
+                    box.querySelectorAll( "button" ).forEach( function ( each ) { each.disabled = true; } );
+                    window.fetch( config.url, {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: { "Content-Type": "application/json", "X-WP-Nonce": config.nonce },
+                        body: JSON.stringify( { answer: button.getAttribute( "data-answer" ) } )
+                    } ).then( function ( response ) {
+                        return response.json().then( function ( body ) { return { ok: response.ok, body: body }; } );
+                    } ).then( function ( result ) {
+                        if ( result.ok ) {
+                            window.location.reload();
+                            return;
+                        }
+                        var note = document.createElement( "p" );
+                        note.style.color = "#b32d2e";
+                        note.textContent = result.body && result.body.message ? result.body.message : config.failed;
+                        box.appendChild( note );
+                        box.querySelectorAll( "button" ).forEach( function ( each ) { each.disabled = false; } );
                     } );
                 } );
-            } )();
-            </script>
-            <?php
-        }
+            } );
+        } )';
+
+        const ROCKET = '&nbsp;<svg class="wordplus-sdk-rocket" width="11" height="11" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" focusable="false" style="vertical-align:-1px"><path d="M505.12019,19.09375c-1.18945-5.53125-6.65819-11-12.207-12.1875C460.716,0,435.507,0,410.40747,0,307.17523,0,245.26909,55.20312,199.05238,128H94.83772c-16.34763.01562-35.55658,11.875-42.88664,26.48438L2.51562,253.29688A28.4,28.4,0,0,0,0,264a24.00867,24.00867,0,0,0,24.00582,24H127.81618l-22.47457,22.46875c-11.36521,11.36133-12.99607,32.25781,0,45.25L156.24582,406.625c11.15623,11.1875,32.15619,13.15625,45.27726,0l22.47457-22.46875V488a24.00867,24.00867,0,0,0,24.00581,24,28.55934,28.55934,0,0,0,10.707-2.51562l98.72834-49.39063c14.62888-7.29687,26.50776-26.5,26.50776-42.85937V312.79688c72.59753-46.3125,128.03493-108.40626,128.03493-211.09376C512.07526,76.5,512.07526,51.29688,505.12019,19.09375ZM384.04033,168A40,40,0,1,1,424.05,128,40.02322,40.02322,0,0,1,384.04033,168Z"/></svg>';
 
         public function state_meta()
         {
@@ -212,8 +206,25 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
             }
 
             if ( '' !== $this->product->page( 'pricing' ) ) {
-                $label            = $this->product->has_access() ? _x( 'Pricing', 'Admin menu', 'wordplus-sdk' ) : _x( 'Upgrade', 'Admin menu', 'wordplus-sdk' );
-                $hooks['pricing'] = add_submenu_page( $parent, $label, $label . '&nbsp;&#x27a4;', $licensing, $this->product->page( 'pricing' ), $render, 93 );
+                $slug    = $this->product->page( 'pricing' );
+                $upgrade = ! $this->product->has_access() && false !== $this->product->get( 'menu.upgrade' );
+                $label   = $upgrade ? _x( 'Upgrade', 'Admin menu', 'wordplus-sdk' ) : _x( 'Pricing', 'Admin menu', 'wordplus-sdk' );
+
+                $hooks['pricing'] = add_submenu_page( $parent, $label, $label . ( $upgrade ? self::ROCKET : '&nbsp;&#x27a4;' ), $licensing, $slug, $render, 93 );
+
+                if ( $this->product->trial()->in_menu() ) {
+                    $trial = _x( 'Start trial', 'Admin menu', 'wordplus-sdk' );
+                    $link  = 'admin.php?page=' . $slug . '&trial=1';
+
+                    add_submenu_page( $parent, $trial, $trial . self::ROCKET, $licensing, $link, '', 93 );
+
+                    add_action( 'admin_head', function () use ( $parent, $slug ) {
+                        remove_submenu_page( $parent, $slug );
+                    } );
+                    add_filter( 'submenu_file', function ( $submenu_file ) use ( $slug, $link ) {
+                        return isset( $GLOBALS['plugin_page'] ) && $slug === $GLOBALS['plugin_page'] ? $link : $submenu_file;
+                    } );
+                }
             }
 
             foreach ( $hooks as $page => $hook ) {
@@ -236,8 +247,19 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
                             $this->assistant()->enqueue();
                         }
                     } );
+
+                    if ( 'contact' === $page ) {
+                        add_action( 'load-' . $hook, array( $this, 'keep_contact_message' ) );
+                    }
                 }
             }
+        }
+
+        public function keep_contact_message()
+        {
+            add_filter( 'removable_query_args', function ( $args ) {
+                return array_values( array_diff( (array) $args, array( 'message' ) ) );
+            } );
         }
 
         public function is_page_screen( $screen_id )
@@ -272,22 +294,7 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
         {
             $licence = $this->product->licence();
             $user    = wp_get_current_user();
-            $install = null;
             $words   = $this->product->words();
-
-            if ( 'pricing' === $page && '' !== $this->query( 'wordplus_code' ) ) {
-                $install = array(
-                    'result' => 'claim',
-                    'code'   => $this->query( 'wordplus_code' ),
-                    'state'  => $this->query( 'state' ),
-                );
-            } elseif ( 'pricing' === $page && '' !== $this->query( 'wordplus_installed' ) ) {
-                $install = array( 'result' => 'installed' );
-            } elseif ( 'pricing' === $page && '' !== $this->query( 'wordplus_saved' ) ) {
-                $install = array( 'result' => 'saved' );
-            }
-
-            $topic = sanitize_key( $this->query( 'topic' ) );
 
             $settings = (string) $this->product->get( 'urls.settings' );
             $support  = array();
@@ -302,13 +309,13 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
                     'root'  => '/' . trim( (string) $this->product->get( 'rest.namespace' ), '/' ) . '/' . trim( (string) $this->product->get( 'rest.base' ), '/' ),
                     'nonce' => wp_create_nonce( 'wp_rest' ),
                 ),
-                'assets'   => WordPlus_SDK::instance()->url( 'pages/images/' ),
                 'product'  => array(
                     'slug'          => $this->product->slug(),
                     'name'          => $this->product->name(),
                     'icon'          => (string) $this->product->get( 'icon' ),
                     'version'       => $this->product->version(),
                     'paidBuild'     => $this->product->is_paid_build(),
+                    'upgrade'       => false !== $this->product->get( 'menu.upgrade' ),
                     'canActivate'   => $this->product->can_activate(),
                     'equivalentPlans' => (object) array_map( 'strval', (array) $this->product->get( 'equivalent_plans', array() ) ),
                     'forceConstant' => (string) $this->product->get( 'force_key' ),
@@ -336,18 +343,15 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
                 'checkout' => array(
                     'site'    => $licence->url(),
                     'return'  => $this->product->page_url( 'pricing' ),
-                    'state'   => 'pricing' === $page && null === $install ? $this->checkout_state() : '',
-                    'trial'   => '' !== $this->query( 'trial' ),
+                    'state'   => 'pricing' === $page ? $this->checkout_state() : '',
+                    'trial'   => false,
                     'install' => ! $this->product->is_paid_build() && $this->product->install() && $this->product->install()->can_install() ? $this->product->install()->endpoint() : '',
                 ),
-                'install'  => $install,
-                'welcome'  => 'account' === $page && $this->product->slug() === $this->query( 'welcome' ) && $this->needs_licence(),
+                'install'  => null,
+                'needsLicence' => 'account' === $page && $this->needs_licence(),
+                'welcome'  => false,
                 'support'  => 'contact' === $page ? array(
-                    'prefill'  => array(
-                        'topic'   => in_array( $topic, self::SUPPORT_TYPES, true ) ? $topic : '',
-                        'summary' => $this->query( 'summary' ),
-                        'message' => $this->query( 'message', true ),
-                    ),
+                    'prefill'  => array( 'topic' => '', 'summary' => '', 'message' => '' ),
                     'siteInfo' => $this->site_info(),
                     'limits'   => $this->support_limits(),
                 ) : null,
@@ -364,16 +368,6 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
             );
         }
 
-        private function query( $key, $multiline = false )
-        {
-            // phpcs:disable WordPress.Security.NonceVerification.Recommended
-            if ( ! isset( $_GET[ $key ] ) || ! is_string( $_GET[ $key ] ) ) {
-                return '';
-            }
-
-            return $multiline ? sanitize_textarea_field( wp_unslash( $_GET[ $key ] ) ) : sanitize_text_field( wp_unslash( $_GET[ $key ] ) );
-            // phpcs:enable WordPress.Security.NonceVerification.Recommended
-        }
 
         public function summary()
         {
@@ -402,7 +396,7 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
                 'migrated'      => ! empty( $data['migrated_from'] ),
                 'checkedAt'     => isset( $data['checked_at'] ) ? (int) $data['checked_at'] : null,
                 'checkDue'      => $this->can_change_license() && $licence->check_due(),
-                'trialUsed'     => ! empty( $data['had_license'] ),
+                'trialUsed'     => $this->product->trial()->used(),
                 'beta'          => $this->product->wants_beta(),
                 'betaOffered'   => false !== $this->product->updater(),
                 'staging'       => ! empty( $data['activations'][ $url ]['staging'] ),
@@ -500,6 +494,24 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
                 'args'                => array( 'enabled' => array( 'required' => true, 'type' => 'boolean' ) ),
             ) );
 
+            if ( $this->product->updater() ) {
+                register_rest_route( $namespace, $base . '/updates', array(
+                    'methods'             => 'POST',
+                    'callback'            => function () {
+                        $plugins = array();
+
+                        foreach ( WordPlus_SDK::instance()->products_on( $this->product->licence_store() ) as $product ) {
+                            if ( $product->updater() ) {
+                                $plugins[] = $product->updater()->check_at_once();
+                            }
+                        }
+
+                        return array( 'plugins' => $plugins );
+                    },
+                    'permission_callback' => $licensing,
+                ) );
+            }
+
             register_rest_route( $namespace, $base . '/sites', array(
                 'methods'             => 'GET',
                 'callback'            => function () {
@@ -513,7 +525,13 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
             register_rest_route( $namespace, $base . '/pricing', array(
                 'methods'             => 'GET',
                 'callback'            => function () {
-                    return $this->cached_get( 'api/v1/plugins/' . rawurlencode( $this->product->slug() ) . '/pricing', 'wordplus_sdk_pricing_' . str_replace( '-', '_', $this->product->slug() ), HOUR_IN_SECONDS );
+                    $locale  = (string) preg_replace( '/[^A-Za-z_]/', '', determine_locale() );
+                    $kept    = 'wordplus_sdk_pricing_' . str_replace( '-', '_', $this->product->slug() ) . ( 'en_US' === $locale ? '' : '_' . strtolower( $locale ) );
+                    $pricing = $this->cached_get( 'api/v1/plugins/' . rawurlencode( $this->product->slug() ) . '/pricing?lang=' . rawurlencode( $locale ), $kept, HOUR_IN_SECONDS );
+
+                    $this->product->trial()->remember( $pricing );
+
+                    return $pricing;
                 },
                 'permission_callback' => $admin,
             ) );
@@ -542,7 +560,15 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
             register_rest_route( $namespace, $base . '/copy', array(
                 'methods'             => 'POST',
                 'callback'            => function ( WP_REST_Request $request ) {
-                    $result = $this->product->licence()->answer_copy( (string) $request->get_param( 'answer' ) );
+                    $answer = (string) $request->get_param( 'answer' );
+
+                    if ( WordPlus_SDK::is_copy() ) {
+                        $result = WordPlus_SDK::instance()->site()->answer( $answer, get_current_user_id() );
+
+                        return is_wp_error( $result ) ? $result : $this->summary();
+                    }
+
+                    $result = $this->product->licence()->answer_copy( $answer );
 
                     return is_wp_error( $result ) ? $this->error( $result ) : $this->summary();
                 },
@@ -630,15 +656,19 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
                 'site_info'      => wp_list_pluck( $this->site_info(), 'value', 'label' ),
             );
 
+            if ( WordPlus_SDK::is_copy() ) {
+                $fields['site_info']['Staging copy'] = WordPlus_SDK::site_state()['here'] . ' (' . WordPlus_SDK::site_state()['of'] . ')';
+            }
+
             $boundary = 'wplus' . wp_generate_password( 24, false );
-            $response = wp_remote_post( $licence->server() . 'api/v1/support', array(
+            $response = WordPlus_SDK::remote( 'POST', $licence->server() . 'api/v1/support', array(
                 'timeout' => 60,
                 'headers' => array(
                     'Content-Type' => 'multipart/form-data; boundary=' . $boundary,
                     'Accept'       => 'application/json',
                 ),
                 'body'    => $this->multipart( $fields, $files, $boundary ),
-            ) );
+            ), array( 'part' => 'support', 'service' => 'wordplus-cloud', 'credentials' => 'none', 'does' => 'person', 'asked' => true ) );
 
             if ( is_wp_error( $response ) ) {
                 return $this->error( new WP_Error( 'unreachable', $response->get_error_message() ) );
@@ -763,7 +793,8 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
                 'PHP'            => PHP_VERSION . ', memory ' . ( '-1' === (string) ini_get( 'memory_limit' ) ? 'unlimited' : ini_get( 'memory_limit' ) ) . ', uploads ' . size_format( wp_max_upload_size() ),
                 'Database'       => method_exists( $wpdb, 'db_server_info' ) ? (string) $wpdb->db_server_info() : (string) $wpdb->db_version(),
                 'Web server'     => isset( $_SERVER['SERVER_SOFTWARE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ) ) : '',
-                'Theme'          => $theme->get( 'Name' ) . ' ' . $theme->get( 'Version' ) . ( $theme->parent() ? ' (child of ' . $theme->parent()->get( 'Name' ) . ' ' . $theme->parent()->get( 'Version' ) . ')' : '' ),
+                'Browser'        => isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '',
+                'Theme'        => $theme->get( 'Name' ) . ' ' . $theme->get( 'Version' ) . ( $theme->parent() ? ' (child of ' . $theme->parent()->get( 'Name' ) . ' ' . $theme->parent()->get( 'Version' ) . ')' : '' ),
                 'Active plugins' => implode( ', ', $plugins ),
             ) );
 
@@ -888,7 +919,7 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
                 return $cached;
             }
 
-            $response = wp_remote_get( $this->product->licence()->server() . $path, array( 'timeout' => 15 ) );
+            $response = WordPlus_SDK::remote( 'GET', $this->product->licence()->server() . $path, array( 'timeout' => 15 ), array( 'service' => 'wordplus-cloud', 'credentials' => 'none', 'does' => 'read' ) );
             $data     = is_wp_error( $response ) ? null : json_decode( wp_remote_retrieve_body( $response ), true );
 
             if ( 200 !== (int) wp_remote_retrieve_response_code( $response ) || ! is_array( $data ) ) {
@@ -918,9 +949,23 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
                 'trial_used'           => __( 'A trial can\'t be used on a site that had a licence before. Once the trial\'s first payment is made, the licence works here.', 'wordplus-sdk' ),
                 'unreachable'          => __( 'WordPlus Cloud could not be reached. Please try again in a minute.', 'wordplus-sdk' ),
                 'try_later'            => __( 'WordPlus Cloud could not check this right now. Please try again in a minute.', 'wordplus-sdk' ),
+                'invalid_url'          => __( 'WordPlus Cloud could not read the address of this site. Check the Site Address in Settings, General, then activate again.', 'wordplus-sdk' ),
+                'site_inactive'        => __( 'This site was deactivated on the licence. Activate the licence again to use it here.', 'wordplus-sdk' ),
+                'deactivate_in_account' => __( 'This site is already active on the licence. Deactivate it in your WordPlus Cloud account first, then activate again.', 'wordplus-sdk' ),
+                'not_included'         => __( 'This licence does not include this. Upgrade the licence in your WordPlus Cloud account to use it.', 'wordplus-sdk' ),
+                'missing_signature'    => __( 'WordPlus Cloud could not tell which site asked. Refresh the licence, then try again.', 'wordplus-sdk' ),
+                'bad_signature'        => __( 'WordPlus Cloud could not tell which site asked. Refresh the licence, then try again.', 'wordplus-sdk' ),
+                'stale_signature'      => __( 'The clock of this server is not right, so WordPlus Cloud refused the request. Set the time of the server, then try again.', 'wordplus-sdk' ),
+                'unknown_site'         => __( 'WordPlus Cloud does not know this site on the licence. Activate the licence again.', 'wordplus-sdk' ),
             );
             $code     = $error->get_error_code();
             $data     = array( 'status' => 400 );
+
+            if ( ! isset( $messages[ $code ] ) && ( 0 === strpos( (string) $code, 'http_' ) || $error->get_error_message() === $code ) ) {
+                $status = 0 === strpos( (string) $code, 'http_' ) ? (int) substr( (string) $code, 5 ) : 0;
+
+                return new WP_Error( $code, $this->unexplained( $status, $error->get_error_data() ), $data );
+            }
 
             if ( 'license_utilized' === $code ) {
                 $refusal            = $error->get_error_data();
@@ -937,6 +982,55 @@ if ( ! class_exists( 'WordPlus_SDK_Admin' ) ) {
             }
 
             return new WP_Error( $code, isset( $messages[ $code ] ) ? $messages[ $code ] : $error->get_error_message(), $data );
+        }
+
+        private function unexplained( $status, $answer )
+        {
+            $answer = is_array( $answer ) ? $answer : array();
+            $fields = isset( $answer['errors'] ) && is_array( $answer['errors'] ) ? $answer['errors'] : array();
+
+            if ( isset( $fields['plugin'] ) ) {
+                /* translators: %s: the plugin's name, such as Better Messages. */
+                return sprintf( __( 'WordPlus Cloud does not offer %s yet, so its licence cannot be activated. Please try again later, or write to WordPlus support.', 'wordplus-sdk' ), $this->product->name() );
+            }
+
+            if ( isset( $fields['license_key'] ) ) {
+                return __( 'This licence key is not valid.', 'wordplus-sdk' );
+            }
+
+            if ( isset( $fields['url'] ) ) {
+                return __( 'WordPlus Cloud could not read the address of this site. Check the Site Address in Settings, General, then activate again.', 'wordplus-sdk' );
+            }
+
+            $reason = '';
+            foreach ( $fields as $said ) {
+                $said = is_array( $said ) ? reset( $said ) : $said;
+                if ( is_string( $said ) && '' !== trim( $said ) ) {
+                    $reason = $said;
+                    break;
+                }
+            }
+            if ( '' === $reason && isset( $answer['message'] ) && is_string( $answer['message'] ) ) {
+                $reason = $answer['message'];
+            }
+            $reason = trim( wp_strip_all_tags( $reason ) );
+            if ( strlen( $reason ) > 300 ) {
+                $reason = substr( $reason, 0, 300 );
+            }
+            if ( '' !== $reason ) {
+                /* translators: %s: the reason WordPlus Cloud gave, in its own words. */
+                return sprintf( __( 'WordPlus Cloud refused the request: %s', 'wordplus-sdk' ), $reason );
+            }
+
+            if ( 429 === $status || $status >= 500 ) {
+                return __( 'WordPlus Cloud could not check this right now. Please try again in a minute.', 'wordplus-sdk' );
+            }
+
+            if ( 404 === $status ) {
+                return __( 'WordPlus Cloud does not know this request. Update the plugin, then try again.', 'wordplus-sdk' );
+            }
+
+            return __( 'WordPlus Cloud refused the request without saying why. Please try again, or write to WordPlus support.', 'wordplus-sdk' );
         }
     }
 }
